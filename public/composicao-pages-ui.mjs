@@ -711,7 +711,15 @@ async function deskThumbnail(id,preview=false){
   const index=pages.findIndex(page=>page.id===id);if(index<0)throw Error('Página não encontrada.');
   const original=current,state=copy(bridge().snapshot().state);busy=true;switching=true;
   try{current=index;const photoCatalog=privatePhotoCatalog(pages[index].composition,bridge().snapshot().photoCatalog);registerPhotos(photoCatalog);bridge().restore(verifyRoundTrip(pages[index].composition,photoCatalog));await settled();applySectionVisual();renderMotions();renderBackgroundVideo();await settled();const scene=await window.LabRenderer.capture({edge:1920,ask:false});const canvas=await sceneCanvas(scene,preview?1920:640);return canvas.toDataURL('image/webp',preview ? .93 : .86);}
-  finally{current=original;bridge().restore(state);await settled();applySectionVisual();renderMotions();renderBackgroundVideo();switching=false;busy=false;}
+  finally{
+    try{
+      current=original;bridge().restore(state);await settled();applySectionVisual();renderMotions();renderBackgroundVideo();
+    }finally{
+      switching=false;busy=false;
+      const status=by('labExportStatus');
+      status.dataset.state=status.dataset.state||'idle';
+    }
+  }
 }
 
 async function loadMotionCatalog(){

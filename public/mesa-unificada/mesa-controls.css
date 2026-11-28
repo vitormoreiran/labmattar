@@ -107,7 +107,7 @@ body[data-mesa-controls] :is(.view-switch, .inspector-tabs, .viewport-switch) {
   border-radius: 10px;
   background: var(--mesa-control-hover);
 }
-body[data-mesa-controls] :is(.view-switch, .inspector-tabs, .viewport-switch) button {
+body[data-mesa-controls] :is(#montar-outline .view-switch, #inspector .inspector-tabs, .viewport-switch) button {
   --button-fill: transparent;
   --button-border: transparent;
   --button-text: var(--mesa-control-muted);
@@ -117,7 +117,7 @@ body[data-mesa-controls] :is(.view-switch, .inspector-tabs, .viewport-switch) bu
   border-radius: 7px;
   font-size: .78rem;
 }
-body[data-mesa-controls] :is(.view-switch, .inspector-tabs, .viewport-switch) button[aria-pressed="true"] {
+body[data-mesa-controls] :is(#montar-outline .view-switch, #inspector .inspector-tabs, .viewport-switch) button[aria-pressed="true"] {
   --button-hover: #fff;
   border-color: #e5dfd4;
   background-color: #fff;
@@ -226,6 +226,11 @@ body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #
   }
   body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #montar-next-page, .montar-more > summary, #close-outline) {
     width: 44px;
+  }
+}
+@media (min-width: 801px) {
+  body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#close-outline, #montar-stage-outline) {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

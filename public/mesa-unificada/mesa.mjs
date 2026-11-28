@@ -48,12 +48,32 @@ function route() {
 function styleTool(frame,screen) {
   const tool = tools[screen];
   const doc = frame.contentDocument;
-  if (!tool.style || !doc?.body || new URL(doc.URL).origin !== location.origin || doc.body.dataset.mesaTool) return;
-  doc.body.dataset.mesaTool = tool.style;
-  const sheet = doc.createElement('link');
-  sheet.rel = 'stylesheet';
-  sheet.href = '/mesa-unificada/mesa-tools.css';
-  doc.head.append(sheet);
+  if (!doc?.body || new URL(doc.URL).origin !== location.origin || doc.body.dataset.mesaControls!==undefined) return;
+  if (tool.style) doc.body.dataset.mesaTool = tool.style;
+  doc.body.dataset.mesaControls = '';
+  for (const name of tool.style ? ['mesa-tools','mesa-controls'] : ['mesa-controls']) {
+    const sheet = doc.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = '/mesa-unificada/'+name+'.css';
+    doc.head.append(sheet);
+  }
+  const transientMenus = 'details:is(.montar-files,.montar-more,.editorMore,.insertion)[open]';
+  doc.addEventListener('click',event=>{
+    for(const menu of doc.querySelectorAll(transientMenus)){
+      const action=event.target.closest('button:not(:disabled), a[href]');
+      if(menu.contains(event.target)&&!menu.contains(action))continue;
+      menu.open=false;
+      if(menu.contains(doc.activeElement))menu.querySelector('summary').focus();
+    }
+  });
+  doc.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||event.defaultPrevented)return;
+    const menu=event.target.closest(transientMenus)||doc.querySelector(transientMenus);
+    if(!menu)return;
+    event.preventDefault();
+    menu.open=false;
+    menu.querySelector('summary').focus();
+  },true);
 }
 
 function frameFor(screen) {
@@ -78,7 +98,10 @@ async function showDrafts(screen) {
         const length=draft.document.pages.length;
         title.append(node('strong',draft.name),node('small',length+(length===1?' página':' páginas')));
         link.href='#montar/rascunho/'+draft.id;
-        link.append(title,node('span','↗'));
+        const arrow=node('span','','mesa-icon');
+        arrow.dataset.icon='next';
+        arrow.setAttribute('aria-hidden','true');
+        link.append(title,arrow);
         return link;
       });
       get('montar-drafts').replaceChildren(...(entries.length?entries:[node('p','Nenhum rascunho neste navegador.','creation-empty')]));
@@ -211,20 +234,21 @@ draftForm.addEventListener('submit',event=>{
 });
 
 function setContext(screen) {
-  const back = get('mesa-back'), detail = get('mesa-detailbar');
+  const back = get('mesa-back'), label = get('mesa-back-label'), detail = get('mesa-detailbar');
   detail.hidden = !['obra','capitulo','montar','nova'].includes(screen);
   if (detail.hidden) return;
   if (screen==='montar'||screen==='nova') {
-    back.href='#montar';back.textContent='← Criações';get('mesa-destination').textContent=screen==='montar'?'Edição':'Nova criação';
+    back.href='#montar';label.textContent='Criações';get('mesa-destination').textContent=screen==='montar'?'Edição':'Nova criação';
     return;
   }
   const portfolio = screen==='obra';
   back.href = portfolio?'#portfolio':'#site';
-  back.textContent = portfolio?'← Obras do Portfólio':'← Capítulos do site';
+  label.textContent = portfolio?'Obras do Portfólio':'Capítulos do site';
   get('mesa-destination').textContent = portfolio?'Ficha e galeria':'Capítulo 03';
 }
 
-function render() {
+function render(event) {
+  const previousFocus = document.activeElement;
   const {area,screen,action,kind} = route();
   if (tools[screen]) {
     frameFor(screen);
@@ -241,6 +265,11 @@ function render() {
   setContext(screen);
   document.title = (tools[screen]?.title || ({site:'Capítulos do site',portfolio:'Obras do Portfólio'})[screen] || 'Mesa Unificada')+' · LABMATTAR';
   window.scrollTo(0,0);
+  if(event && previousFocus?.closest('[hidden]')){
+    const heading=screens[screen]?.querySelector('h1');
+    if(heading)heading.tabIndex=-1;
+    (heading||frames.get(screen))?.focus({preventScroll:true});
+  }
   pendingPortfolio = screen==='obra' ? action : undefined;
   pendingCreation = screen==='montar' ? action : undefined;
   forwardPortfolio();

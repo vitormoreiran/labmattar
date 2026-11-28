@@ -9,9 +9,10 @@
   <link rel="icon" href="/identidade/M.svg">
   <link rel="stylesheet" href="/manual-headings.css">
   <link rel="stylesheet" href="/mesa-unificada/mesa.css">
+  <link rel="stylesheet" href="/mesa-unificada/mesa-controls.css">
   <script type="module" src="/mesa-unificada/mesa.mjs"></script>
 </head>
-<body>
+<body data-mesa-controls>
   <header class="mesa-top">
     <div class="mesa-toolbar">
       <a class="mesa-brand" href="#inicio" aria-label="Início da Mesa LABMATTAR"><img src="/identidade/mattar.svg" alt="Mattar" width="121" height="29"></a>
@@ -25,7 +26,7 @@
       <span class="mesa-env">Prévia</span>
     </div>
     <div class="mesa-detailbar" id="mesa-detailbar" hidden>
-      <a id="mesa-back" href="#inicio">← Início</a>
+      <a id="mesa-back" class="mesa-back" href="#inicio"><span class="mesa-icon" data-icon="back" aria-hidden="true"></span><span id="mesa-back-label">Início</span></a>
       <span id="mesa-destination"></span>
     </div>
   </header>
@@ -40,26 +41,26 @@
           <a class="resume-row" href="#portfolio/aleteia">
             <img src="/presentation-models/covers/aleteia.webp" alt="" width="120" height="70">
             <div><strong>Aleteia</strong><small>Portfólio · Ficha e galeria da obra</small></div>
-            <span class="resume-arrow" aria-hidden="true">↗</span>
+            <span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
           </a>
           <a class="resume-row" href="#site/como-trabalhamos">
             <img src="/assets/casa-das-palmeiras.jpg" alt="" width="120" height="70">
             <div><strong>Como trabalhamos</strong><small>Site · Capítulo 03</small></div>
-            <span class="resume-arrow" aria-hidden="true">↗</span>
+            <span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
           </a>
           <a class="resume-row" id="resume-montar" href="#montar">
             <span class="resume-mark" aria-hidden="true">M</span>
             <div><strong id="resume-project-name">Apresentações de referência</strong><small id="resume-project-meta">Montar · Laboratório de Composição</small></div>
-            <span class="resume-arrow" aria-hidden="true">↗</span>
+            <span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
           </a>
         </section>
         <section class="mesa-start" aria-labelledby="start-title">
           <h2 class="screen-section-title" id="start-title">Começar uma criação</h2>
           <a class="start-action start-primary" href="#montar">
-            <div><strong>Nova criação</strong><small>Página ou apresentação</small></div><span aria-hidden="true">＋</span>
+            <div><strong>Nova criação</strong><small>Página ou apresentação</small></div><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>
           </a>
           <a class="start-action" href="#acervo">
-            <div><strong>Explorar modelos</strong><small>Páginas e documentos prontos para editar</small></div><span aria-hidden="true">↗</span>
+            <div><strong>Explorar modelos</strong><small>Páginas e documentos prontos para editar</small></div><span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
           </a>
         </section>
       </div>
@@ -70,11 +71,11 @@
       <div class="create-entry">
         <a class="create-feature" href="#montar/nova/apresentacao">
           <span><strong>Nova apresentação</strong><small>Comece com capa e introdução.</small></span>
-          <span aria-hidden="true">＋</span>
+          <span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>
         </a>
         <div class="create-alternatives">
-          <a class="start-action" href="#montar/nova/pagina"><strong>Página avulsa</strong><span aria-hidden="true">＋</span></a>
-          <a class="start-action" href="#acervo"><strong>Modelos do Acervo</strong><span aria-hidden="true">↗</span></a>
+          <a class="start-action" href="#montar/nova/pagina"><strong>Página avulsa</strong><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span></a>
+          <a class="start-action" href="#acervo"><strong>Modelos do Acervo</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
         </div>
       </div>
       <div class="creation-library">
@@ -84,9 +85,9 @@
         </section>
         <section aria-labelledby="references-title">
           <h2 class="screen-section-title" id="references-title">Referências</h2>
-          <a class="creation-row" href="#montar/referencia/aleteia"><img src="/presentation-models/covers/aleteia.webp" alt=""><strong>Aleteia</strong><span aria-hidden="true">↗</span></a>
-          <a class="creation-row" href="#montar/referencia/poiesis"><img src="/presentation-models/covers/poiesis.webp" alt=""><strong>Poiésis</strong><span aria-hidden="true">↗</span></a>
-          <a class="creation-row" href="#montar/referencia/cada-corpo-abre-um-mundo"><img src="/presentation-models/covers/cada-corpo-abre-um-mundo.webp" alt=""><strong>Cada Corpo Abre um Mundo</strong><span aria-hidden="true">↗</span></a>
+          <a class="creation-row" href="#montar/referencia/aleteia"><img src="/presentation-models/covers/aleteia.webp" alt=""><strong>Aleteia</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+          <a class="creation-row" href="#montar/referencia/poiesis"><img src="/presentation-models/covers/poiesis.webp" alt=""><strong>Poiésis</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+          <a class="creation-row" href="#montar/referencia/cada-corpo-abre-um-mundo"><img src="/presentation-models/covers/cada-corpo-abre-um-mundo.webp" alt=""><strong>Cada Corpo Abre um Mundo</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
         </section>
       </div>
     </section>
@@ -111,7 +112,7 @@
       <header class="screen-heading"><h1 id="site-title" class="screen-title">Capítulos do <span>site</span></h1></header>
       <ol class="chapters-list">
         <li><span class="chapter-number" aria-hidden="true">01</span><div><strong>Gastroperformance</strong><small>Manifesto, conceito e biografia</small></div><span class="index-state">Em preparação</span></li>
-        <li><span class="chapter-number" aria-hidden="true">02</span><div><strong>Portfólio</strong><small>Obras, capas e galerias</small></div><a class="index-action" href="#portfolio">Abrir Portfólio ↗</a></li>
+        <li><span class="chapter-number" aria-hidden="true">02</span><div><strong>Portfólio</strong><small>Obras, capas e galerias</small></div><a class="index-action" href="#portfolio">Abrir Portfólio<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
         <li><span class="chapter-number" aria-hidden="true">03</span><div><strong>Como trabalhamos</strong><small>Abertura, obras comissionadas e processo criativo</small></div><a class="index-action primary" href="#site/como-trabalhamos">Editar capítulo</a></li>
         <li><span class="chapter-number" aria-hidden="true">04</span><div><strong>Apresentação</strong><small>Entrada e apresentações por convite</small></div><span class="index-state">Em preparação</span></li>
         <li><span class="chapter-number" aria-hidden="true">05</span><div><strong>Contato</strong><small>Texto, canais e assinatura</small></div><span class="index-state">Em preparação</span></li>
@@ -121,7 +122,7 @@
     <section id="mesa-portfolio" class="mesa-screen mesa-index-screen" aria-labelledby="portfolio-title" hidden>
       <header class="screen-heading">
         <h1 id="portfolio-title" class="screen-title">Obras do <span>Portfólio</span></h1>
-        <a class="index-action" href="#portfolio/nova">＋ Nova obra</a>
+        <a class="index-action primary" href="#portfolio/nova"><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>Nova obra</a>
       </header>
       <div class="portfolio-tools">
         <label class="visually-hidden" for="mesa-project-search">Buscar obra ou categoria</label>

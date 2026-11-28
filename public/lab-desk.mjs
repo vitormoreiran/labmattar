@@ -38,7 +38,6 @@ function renderGallery(){
     $('project-kind').textContent=currentKey.startsWith('reference:')?'Apresentação de referência':documentValue.story?'Rascunho de apresentação':rows.length===1?'Rascunho de página':'Rascunho de documento';
     $('newSection').hidden=!documentValue.story;
     if($('edit-story-section'))$('edit-story-section').hidden=!documentValue.story;
-    $('newPage').textContent='＋ Página';
     $('sectionFilter').hidden=!hasSections;
     document.querySelector('.view-switch').hidden=!hasSections;
     document.querySelector('.sequence-caption > span').textContent=documentValue.story?'Sequência da apresentação':'Páginas do projeto';
@@ -67,7 +66,18 @@ function showPageImage(src,item){
   if(inMesa)$('montar-stage-image').src=stagePreview?.key===pageKey(item)&&stagePreview.data ? stagePreview.data : src;
 }
 function renderInspector(){const item=row();if(!item)return;$('pageTitle').textContent='Página '+String(item.index+1).padStart(2,'0');$('pageSection').textContent=item.section+' · '+(formatName[item.format]||item.format);showPageImage(thumbnail(item),item);
-if(inMesa)$('montar-stage-page').textContent='Página '+(item.index+1)+' de '+rows.length;
+if(inMesa){
+  const counter=$('montar-stage-page'), position='Página '+(item.index+1)+' de '+rows.length;
+  if(counter.textContent!==position)counter.textContent=position;
+  for(const [id,atEnd,alternative] of [
+    ['montar-prev-page',item.index===0,'montar-next-page'],
+    ['montar-next-page',item.index===rows.length-1,'montar-prev-page']
+  ]){
+    const control=$(id), hadFocus=document.activeElement===control;
+    control.disabled=atEnd;
+    if(atEnd&&hadFocus)$(alternative).focus();
+  }
+}
 const key=item.id+':'+panel;if(fieldKey!==key){fieldKey=key;if(panel==='content')$('inspectorFields').innerHTML='<label for="deskTitle">Título'+(documentValue.story?' da seção':'')+'<textarea id="deskTitle" rows="2" maxlength="120"></textarea></label><label for="deskBody">Texto'+(documentValue.story?' da seção':' da página')+'<textarea id="deskBody" rows="7" maxlength="24000"></textarea></label>'+(documentValue.story&&item.isPhoto?'<label for="deskCaption">Legenda desta imagem<textarea id="deskCaption" rows="2" maxlength="380"></textarea></label>':'');if(panel==='layout')$('inspectorFields').innerHTML='<div class="property"><span>Formato</span><span>'+esc(formatName[item.format])+'</span></div><div class="property"><span>Fundo</span><span>'+esc(item.background==='photo'?'Fotografia / vídeo':'Cor')+'</span></div><div class="property"><span>M</span><span>'+esc(item.m==='off'?'Sem M':item.m==='photo'?'Imagem no M':'M sólido')+'</span></div><button class="configure-action" data-config="edit">Configurar composição</button>';if(panel==='motion')$('inspectorFields').innerHTML='<div class="property"><span>Motions da página</span><span>'+item.motions+'</span></div><button class="configure-action" data-config="motion">Configurar motion</button>';}
 if(panel==='content'&&!pendingText){for(const [id,value]of [['deskTitle',item.title],['deskBody',item.body],['deskCaption',item.caption]])if($(id)&&document.activeElement!==$(id))$(id).value=value;}
 $('back').disabled=item.index===0;$('forward').disabled=item.index===rows.length-1;$('duplicate').disabled=documentValue.story&&!item.isPhoto;$('remove').disabled=rows.length===1;}
@@ -106,7 +116,18 @@ async function renderThumb(){
 }
 async function apply(next,id=selectedId){history.push({document:documentValue,id:selectedId});if(history.length>8)history.shift();await api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(p=>p.id===id))});api.persist();read();render();await saveCurrent();}
 async function flushText(){clearTimeout(inputTimer);if(!pendingText||panel!=='content')return;const id=selectedId,value={title:$('deskTitle').value,body:$('deskBody').value,...($('deskCaption')?{caption:$('deskCaption').value}:{})};pendingText=false;try{await native(()=>apply(changeContent(api.snapshot().document,id,value,context().photoCatalog),id));}catch(error){pendingText=true;throw error;}}
-async function select(id){await flushText();await native(()=>api.selectPage(id));read();fieldKey='';render();if(inMesa)setPageOutline(false);else if(innerWidth<=800)document.body.dataset.inspectorOpen='true';}
+async function select(id){
+  const restorePageFocus=inMesa&&$('gallery').contains(document.activeElement);
+  await flushText();
+  await native(()=>api.selectPage(id));
+  read();fieldKey='';render();
+  if(inMesa){
+    const drawerOpen=document.body.hasAttribute('data-montar-outline-open');
+    setPageOutline(false);
+    if(drawerOpen)$('montar-stage-outline').focus();
+    else if(restorePageFocus)$('gallery').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  }else if(innerWidth<=800)document.body.dataset.inspectorOpen='true';
+}
 function setMode(value){mode=value;document.body.dataset.mode=value;$('returnToPages').hidden=value==='desk';$('configurationName').textContent=documentValue.name+' / '+row()?.section+' / Página '+String((row()?.index||0)+1).padStart(2,'0');}
 async function configure(target='edit'){await flushText();await native(async()=>{await api.selectPage(selectedId);api.workspace(target);setMode('configure');});}
 async function backToPages(){if(api.isBusy()){toast('Aguarde a operação atual terminar.');return;}const dialog=host.document.getElementById('labDeliveryDialog');if(dialog.open)host.document.getElementById('labDeliveryBack').click();setMode('desk');read();fieldKey='';render();await saveCurrent();}
@@ -210,7 +231,7 @@ $('newPage').onclick=()=>run(async()=>{
   await flushText();
   if(documentValue.story&&inMesa){
     await native(async()=>{const result=insertStoryPage(api.snapshot().document,selectedId,context().photoCatalog);await apply(result.document,result.id);});
-    setPageOutline(false);
+    if(document.body.hasAttribute('data-montar-outline-open'))$('close-outline').click();
   }else if(documentValue.story)await editStorySection();
   else{await native(()=>api.selectPage(selectedId));host.document.getElementById('labPageAdd').click();scheduleRead();setPageOutline(false);}
 });
@@ -231,6 +252,7 @@ function setPageInspector(open){
 function setPageOutline(open){
   document.body.toggleAttribute('data-montar-outline-open',open);
   $('montar-stage-outline')?.setAttribute('aria-expanded',open);
+  if(inMesa)$('montar-outline-backdrop').hidden=!open;
 }
 async function editStorySection(){
   const topic=documentValue.story?.topics.find(item=>item.pageIds.includes(selectedId));
@@ -256,24 +278,57 @@ function connectMesaLibrary(){
   $('save').textContent='Baixar projeto';
   $('configure').textContent='Editar no Compor';
   const outline=$('montar-outline');
+  const makeIcon=name=>{
+    const icon=document.createElement('span');
+    icon.className='mesa-icon';
+    icon.dataset.icon=name;
+    icon.setAttribute('aria-hidden','true');
+    return icon;
+  };
   outline.hidden=false;
-  $('newSection').textContent='＋ Seção';
+  $('newPage').replaceChildren(makeIcon('plus'),'Página');
+  $('newPage').title='Adicionar página depois da selecionada';
+  $('newSection').replaceChildren(makeIcon('plus'),'Seção');
+  $('newSection').title='Adicionar seção depois da selecionada';
+  document.querySelector('[data-view="all"]').textContent='Todas';
   $('montar-outline-actions').append($('newPage'),$('newSection'));
   outline.append(document.querySelector('.sequence-toolbar'),$('presentationSettings'),$('gallery'));
   const files=document.createElement('details'), filesLabel=document.createElement('summary'), filesMenu=document.createElement('div');
-  files.className='montar-files';filesLabel.textContent='Arquivo';
+  files.className='montar-files';filesLabel.append('Arquivo',makeIcon('down'));
   filesMenu.append($('import'),$('save'),$('export'));
   files.append(filesLabel,filesMenu);
   document.querySelector('.top-actions').append(files,$('present'));
-  filesMenu.addEventListener('click',()=>{files.open=false;});
   $('montar-stage').hidden=false;
   new ResizeObserver(()=>{clearTimeout(thumbTimer);thumbTimer=setTimeout(renderThumb,200);}).observe($('montar-stage-image'));
+  for(const [id,direction] of [['montar-prev-page',-1],['montar-next-page',1]]){
+    $(id).onclick=()=>run(async()=>{
+      const adjacent=rows[row()?.index+direction];
+      if(adjacent)await select(adjacent.id);
+    });
+  }
   $('montar-stage-edit').onclick=()=>run(()=>configure());
   $('inspectorBackdrop').setAttribute('aria-hidden','true');
   $('inspectorBackdrop').tabIndex=-1;
-  $('montar-stage-content').onclick=()=>{setPageOutline(false);setPageInspector(true);$('closeInspector').focus();};
-  $('montar-stage-outline').onclick=()=>{setPageInspector(false);setPageOutline(true);$('close-outline').focus();};
+  $('montar-stage-content').onclick=()=>{
+    const open=$('montar-stage-content').getAttribute('aria-expanded')!=='true';
+    setPageOutline(false);setPageInspector(open);
+    if(open)$('closeInspector').focus();
+  };
+  $('montar-stage-outline').onclick=()=>{
+    const open=$('montar-stage-outline').getAttribute('aria-expanded')!=='true';
+    setPageInspector(false);setPageOutline(open);
+    if(open)$('close-outline').focus();
+  };
   $('close-outline').onclick=()=>{setPageOutline(false);$('montar-stage-outline').focus();};
+  $('montar-outline-backdrop').onclick=()=>$('close-outline').click();
+  matchMedia('(max-width:800px)').addEventListener('change',event=>{
+    if(!event.matches)setPageOutline(false);
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||event.defaultPrevented||mode!=='desk'||document.querySelector('dialog[open]'))return;
+    if(document.body.hasAttribute('data-inspector-open'))$('closeInspector').click();
+    else if(document.body.hasAttribute('data-montar-outline-open'))$('close-outline').click();
+  });
   const sectionEdit=document.createElement('button');
   sectionEdit.type='button';sectionEdit.id='edit-story-section';sectionEdit.textContent='Editar seção';
   sectionEdit.onclick=()=>run(async()=>{await flushText();await editStorySection();});
@@ -281,8 +336,9 @@ function connectMesaLibrary(){
   const choose=document.createElement('button');
   choose.type='button';choose.textContent='Imagem de fundo';
   const button=document.createElement('button');
-  button.type='button';button.textContent='Aplicar imagem do Portfólio';button.hidden=true;
-  document.querySelector('.montar-page-actions').prepend(choose,button);
+  button.type='button';button.id='montar-apply-portfolio';button.textContent='Aplicar imagem do Portfólio';button.hidden=true;
+  $('montar-more-options').append(choose);
+  document.querySelector('.montar-page-actions').prepend(button);
   render();
   let importedImage;
   async function applyToPage(uri,name){

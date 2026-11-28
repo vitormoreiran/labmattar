@@ -1,0 +1,235 @@
+/* The controls are mounted only in the Mesa and its editing workspaces. */
+:root {
+  --mesa-control-text: #24221f;
+  --mesa-control-muted: #655f55;
+  --mesa-control-line: #ded9cf;
+  --mesa-control-fill: #fdfbf7;
+  --mesa-control-hover: #eeebe3;
+  --mesa-control-active: #e6e0d5;
+  --mesa-control-ink: #25231f;
+  --mesa-control-accent: #c52c22;
+  --mesa-control-radius: 9px;
+  --mesa-control-ease: 140ms ease;
+  --mesa-popover-shadow: 0 4px 12px #29201510, 0 18px 40px #29201516;
+}
+
+body[data-mesa-controls] :is(
+  button:not(.page-card, .card, .project, .coverChoice, #inspectorBackdrop, .montar-backdrop),
+  summary:not(.block-card > summary), .index-action, .save-actions a, #siteLink
+) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .45em;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--button-border, var(--mesa-control-line));
+  border-radius: var(--mesa-control-radius);
+  background: var(--button-fill, var(--mesa-control-fill));
+  color: var(--button-text, var(--mesa-control-text));
+  box-shadow: none;
+  text-decoration: none;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 500;
+  line-height: 1.18;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: background-color var(--mesa-control-ease), border-color var(--mesa-control-ease),
+    color var(--mesa-control-ease), box-shadow var(--mesa-control-ease);
+}
+
+body[data-mesa-controls] :is(.primary, .model-primary, .configure-action, #montar-stage-edit, #start-draft) {
+  --button-fill: var(--mesa-control-ink);
+  --button-hover: #39352e;
+  --button-active: #151410;
+  --button-border: transparent;
+  --button-text: #fff;
+}
+body[data-mesa-controls] :is(#siteLink, #closeInspector, #close-outline) {
+  --button-fill: transparent;
+}
+body[data-mesa-controls] #addImages {
+  --button-fill: var(--mesa-control-fill);
+  --button-hover: var(--mesa-control-hover);
+  --button-active: var(--mesa-control-active);
+  --button-border: var(--mesa-control-line);
+  --button-text: var(--mesa-control-text);
+}
+body[data-mesa-controls] :is(.danger, .remove, #remove-section, #deleteSlide) {
+  --button-fill: transparent;
+  --button-border: transparent;
+  --button-text: #a0221b;
+  --button-hover: #f6e9e4;
+  --button-active: #efd9d2;
+}
+body[data-mesa-controls] :is(button:not(:disabled, .page-card, .card, .project, #inspectorBackdrop, .montar-backdrop), summary:not(.block-card > summary), .index-action, .save-actions a, #siteLink):hover {
+  background-color: var(--button-hover, var(--mesa-control-hover));
+}
+body[data-mesa-controls] :is(button:not(:disabled, .page-card, .card, .project, #inspectorBackdrop, .montar-backdrop), summary:not(.block-card > summary), .index-action, .save-actions a, #siteLink):active {
+  background-color: var(--button-active, var(--mesa-control-active));
+}
+body[data-mesa-controls] :is(button:disabled, [aria-disabled="true"]) {
+  opacity: .46;
+  cursor: default;
+}
+body[data-mesa-controls].model-library #model-collection button {
+  --button-fill: transparent;
+  --button-border: transparent;
+  justify-content: flex-start;
+  margin-block: 3px;
+}
+body[data-mesa-controls].model-library #model-collection button[aria-pressed="true"] {
+  background: var(--mesa-control-active);
+  border-color: #e0d7c9;
+  box-shadow: inset 2px 0 var(--mesa-control-accent);
+}
+body[data-mesa-controls] :is(a, button, summary, input, textarea, select, [role="button"]):focus-visible {
+  outline: 2px solid var(--mesa-control-accent);
+  outline-offset: 3px;
+}
+
+body[data-mesa-controls] :is(
+  input:not([type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select
+) {
+  border-color: var(--mesa-control-line);
+  border-radius: var(--mesa-control-radius);
+}
+
+body[data-mesa-controls] :is(.view-switch, .inspector-tabs, .viewport-switch) {
+  display: inline-flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--mesa-control-hover);
+}
+body[data-mesa-controls] :is(.view-switch, .inspector-tabs, .viewport-switch) button {
+  --button-fill: transparent;
+  --button-border: transparent;
+  --button-text: var(--mesa-control-muted);
+  flex: 1 0 auto;
+  min-height: 34px;
+  padding-inline: 10px;
+  border-radius: 7px;
+  font-size: .78rem;
+}
+body[data-mesa-controls] :is(.view-switch, .inspector-tabs, .viewport-switch) button[aria-pressed="true"] {
+  --button-hover: #fff;
+  border-color: #e5dfd4;
+  background-color: #fff;
+  color: var(--mesa-control-text);
+  box-shadow: 0 1px 2px #29201512;
+}
+body[data-mesa-controls] :is(.viewport-switch, .inspector-tabs, .view-switch) button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: 0;
+}
+
+body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore) > div,
+body[data-mesa-controls] .insert-options {
+  padding: 5px;
+  border: 1px solid var(--mesa-control-line);
+  border-radius: 12px;
+  background: var(--mesa-control-fill);
+  box-shadow: var(--mesa-popover-shadow);
+}
+body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore, .insertion) > summary {
+  list-style: none;
+}
+body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore, .insertion) > summary::-webkit-details-marker {
+  display: none;
+}
+body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore, .insertion)[open] > summary,
+body[data-mesa-controls] :is(#montar-stage-content, #montar-stage-outline, #toggle-editor)[aria-expanded="true"] {
+  border-color: #d7d0c3;
+  background: var(--mesa-control-active);
+}
+body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore) > div > button,
+body[data-mesa-controls] .insert-options button {
+  --button-fill: transparent;
+  --button-border: transparent;
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #montar-next-page, .montar-more > summary, #close-outline) {
+  width: 40px;
+  padding: 0;
+}
+body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #montar-next-page) {
+  --button-fill: transparent;
+  --button-border: transparent;
+}
+
+.mesa-icon {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  position: relative;
+  color: inherit;
+}
+.mesa-icon::before { content: ""; position: absolute; }
+.mesa-icon[data-icon="back"]::before,
+.mesa-icon[data-icon="next"]::before,
+.mesa-icon[data-icon="down"]::before {
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  inset: auto;
+  left: 4px;
+  top: 4px;
+  transform: rotate(135deg);
+}
+.mesa-icon[data-icon="next"]::before { transform: rotate(-45deg); }
+.mesa-icon[data-icon="down"]::before { transform: rotate(45deg); top: 2px; }
+.mesa-icon[data-icon="plus"]::before {
+  inset: 2px;
+  background: linear-gradient(currentColor,currentColor) center / 100% 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) center / 1.5px 100% no-repeat;
+}
+.mesa-icon[data-icon="more"]::before {
+  width: 2.5px;
+  height: 2.5px;
+  top: 6px;
+  left: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: -4px 0 currentColor, 4px 0 currentColor;
+}
+.mesa-icon[data-icon="pages"]::before {
+  width: 12px;
+  height: 13px;
+  left: 1.5px;
+  top: 1px;
+  border: 1.35px solid currentColor;
+  border-radius: 2.5px;
+  background: linear-gradient(currentColor,currentColor) 3px center / 1px 100% no-repeat;
+}
+.mesa-icon[data-icon="close"]::before {
+  inset: 2px;
+  background: linear-gradient(currentColor,currentColor) center / 100% 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) center / 1.5px 100% no-repeat;
+  transform: rotate(45deg);
+}
+
+@media (pointer: coarse) {
+  body[data-mesa-controls] :is(button:not(.page-card,.card,.project,#inspectorBackdrop,.montar-backdrop),summary:not(.block-card > summary),.index-action,.save-actions a,#siteLink) {
+    min-height: 44px;
+  }
+  body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #montar-next-page, .montar-more > summary, #close-outline) {
+    width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-mesa-controls] :is(button, summary, .index-action, .save-actions a, #siteLink, .mesa-nav a, .mesa-back, .start-action, .create-feature) {
+    transition: none;
+  }
+}

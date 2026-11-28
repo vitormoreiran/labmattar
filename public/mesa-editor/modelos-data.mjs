@@ -44,24 +44,42 @@ export const models = [
     format:'a4',
     formatLabel:'A4 vertical / 210 × 297 mm',
     signatureLabel:'LABMATTAR / PROPOSTA COMERCIAL',
+    footer:'Versão de trabalho',
     layout:{margin:8,width:100,position:11,scale:92},
     pages:[
       {
         name:'Proposta e escopo',
         title:'Proposta de projeto',
         titleFonts:['univers','perpetua','perpetua'],
-        body:'Destinatário · [instituição]\nReferência · [projeto, versão e data]\n\nConcepção de uma experiência artística em diálogo com o contexto da instituição. O escopo prevê pesquisa, direção artística e desenvolvimento. A produção será dimensionada conforme espaço, público e equipe.',
+        fields:[
+          {label:'Destinatário',value:'[Instituição]'},
+          {label:'Projeto',value:'[Nome do projeto]'},
+          {label:'Versão e data',value:'[Versão e data de envio]'},
+        ],
+        body:'Concepção de uma experiência artística em diálogo com o contexto da instituição. O escopo prevê pesquisa, direção artística e desenvolvimento. A produção será dimensionada conforme espaço, público e equipe.',
         layout:{position:14,scale:100},
       },
       {
         name:'Condições comerciais',
         title:'Condições comerciais',
-        body:'Cronograma · [etapas e datas]\nResponsabilidades · [contratante e equipe]\nInvestimento e pagamento · [valores, itens e vencimentos]\nValidade · [prazo da proposta]\n\nAlterações de escopo serão acordadas antes da realização.',
+        fields:[
+          {label:'Cronograma',value:'[Etapas e datas]'},
+          {label:'Responsabilidades',value:'[Contratante e equipe]'},
+          {label:'Investimento',value:'[Valor e itens incluídos]'},
+          {label:'Pagamento',value:'[Condições e vencimentos]'},
+          {label:'Validade',value:'[Prazo da proposta]'},
+        ],
+        body:'Alterações de escopo serão acordadas antes da realização.',
       },
       {
         name:'Próximos passos e aceite',
         title:'Próximos passos\ne aceite',
-        body:'Confirmar o escopo, as condições de realização e a disponibilidade das equipes.\n\nAceite · [nome e função do responsável, data e forma de confirmação].',
+        fields:[
+          {label:'Responsável pelo aceite',value:'[Nome e função]'},
+          {label:'Data',value:'[Data do aceite]'},
+          {label:'Confirmação',value:'[Forma de confirmação]'},
+        ],
+        body:'Confirmar o escopo, as condições de realização e a disponibilidade das equipes.',
       },
     ],
   },
@@ -73,12 +91,17 @@ export const models = [
     format:'a4',
     formatLabel:'A4 vertical / 210 × 297 mm',
     signatureLabel:'LABMATTAR / DOSSIÊ DE PROJETO',
+    footer:'Créditos · [Autoria]',
     layout:{margin:8,width:100,position:11,scale:92},
     pages:[
       {
         name:'Abertura do dossiê',
         title:'Dossiê de projeto',
         titleFonts:['univers','perpetua','perpetua'],
+        fields:[
+          {label:'Obra ou projeto',value:'[Título da obra]'},
+          {label:'Autoria',value:'[Pessoa ou equipe]'},
+        ],
         body:'Gastroperformance e food design. Conceito, pesquisa e realização de uma experiência artística.',
         color:'black',
         ink:'white',
@@ -92,7 +115,13 @@ export const models = [
       {
         name:'Ficha de realização',
         title:'Ficha de realização',
-        body:'Projeto, ano e contexto · [obra, local e ocasião]\nAutoria e equipe · [créditos aprovados]\nConfiguração · [formato, duração e público]\nRecursos · [materiais, espaço e equipe]\nDocumentação · [registros, créditos e autorizações]',
+        fields:[
+          {label:'Ano e contexto',value:'[Ano, local e ocasião]'},
+          {label:'Autoria e equipe',value:'[Créditos aprovados]'},
+          {label:'Configuração',value:'[Formato, duração e público]'},
+          {label:'Recursos',value:'[Materiais, espaço e equipe]'},
+          {label:'Documentação',value:'[Registros e autorizações]'},
+        ],
       },
     ],
   },

@@ -71,6 +71,15 @@ body.lm-studio-open #laboratorio .lm-lab-mini-actions:has(#labSaveState[data-sta
   inset-block:calc(var(--lab-pad)*.8375);
 }
 .lm-lab-board[data-format=a4] .lm-lab-reading{--lab-copy-gap:2.25cqw}
+.lm-lab-body-fields{margin:0;min-width:0}
+.lm-lab-body-fields[hidden]{display:none}
+.lm-lab-body-fields>div{
+  display:grid;grid-template-columns:minmax(0,28fr) minmax(0,72fr);align-items:baseline;gap:2.3cqw;
+  padding-block:.72cqw;border-top:1px solid currentColor;
+}
+.lm-lab-body-fields :is(dt,dd){margin:0;min-width:0;overflow-wrap:anywhere}
+.lm-lab-body-fields:not([hidden])+.lm-lab-body:empty{display:none}
+.lm-lab-signature-slot[data-folio]{font-variant-numeric:tabular-nums}
 .lm-ctrl-mini-sheet[data-shape=a4]{width:33px;height:46.67px}
 .lm-lab-photo-layer{position:absolute;inset:0;z-index:0;pointer-events:none}
 .lm-lab-photo-ambient{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--lab-focus-x) var(--lab-focus-y);display:block}

@@ -73,6 +73,15 @@ test("A4 usa a medida física da folha e as outras superfícies preservam a esca
   assert.deepEqual(a4.map(value=>Number((value*25.4/72).toFixed(6))),[210,297]);
   assert.deepEqual(paperSizePoints({format:"editorial",width:1000,height:707}),[750,530.25]);
 });
+test("campos A4 e numeração automática sobrevivem ao ciclo de gravação",()=>{
+  const bodyFields=[{label:"Destinatário",value:"Instituição X"}];
+  const signature={...state.signature,folio:true};
+  const doc=generate({format:"a4",bodyFields,signature});
+  const restored=verifyRoundTrip(JSON.parse(JSON.stringify(doc)),photoCatalog);
+  assert.deepEqual(restored.bodyFields,bodyFields);
+  assert.deepEqual(restored.signature,signature);
+  assert.throws(()=>generate({bodyFields:[{label:"Data",value:"duas\nlinhas"}]}),/Documento incompatível/);
+});
 test("não reinterpreta ou sobrescreve documentos manipulados",()=>{
   const doc=generate();
   for(const mutate of [

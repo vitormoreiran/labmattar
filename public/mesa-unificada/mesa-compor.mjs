@@ -73,6 +73,79 @@ export function installMesaCompor(host) {
   textSettings.before(fields);
   textDisclosure.replaceWith(disclosure('Formatação do texto',textSettings));
 
+  function labelledInput(label,id,maxLength,container) {
+    const field = make('div','','mesa-document-field');
+    const caption = make('label',label);
+    caption.htmlFor = id;
+    const input = make('input');
+    input.id = id;
+    input.type = 'text';
+    input.maxLength = maxLength;
+    field.append(caption,input);
+    container.append(field);
+    return input;
+  }
+  const documentFields = make('fieldset','','mesa-document-fields');
+  documentFields.append(make('legend','Campos desta página'));
+  const pageInputs = make('div','','mesa-document-inputs');
+  documentFields.append(pageInputs);
+  get('labBodyInput').closest('.lm-lab-field').before(documentFields);
+
+  const documentOptions = make('div','','mesa-document-inputs');
+  const headerInput = labelledInput('Cabeçalho','mesa-document-header',100,documentOptions);
+  const footerInput = labelledInput('Texto do rodapé','mesa-document-footer',100,documentOptions);
+  const numberLabel = make('label','','mesa-document-number');
+  const numberInput = make('input');
+  numberInput.type = 'checkbox';
+  numberLabel.append(numberInput,'Numeração automática');
+  documentOptions.prepend(make('p','Vale para todas as páginas do documento.','mesa-document-help'));
+  documentOptions.append(numberLabel);
+  const documentSettings = disclosure('Cabeçalho e rodapé',documentOptions);
+  fields.before(documentSettings);
+
+  function updateSignature(change) {
+    if(host.LabPages.isBusy())return;
+    const signature = host.LabSignatureBridge.get();
+    change(signature);
+    host.LabSignatureBridge.update(signature);
+  }
+  for (const [input,corner] of [[headerInput,'tl'],[footerInput,'bl']]) {
+    input.addEventListener('input',()=>updateSignature(signature=>{
+      const slot = signature.slots[corner];
+      slot.text = input.value;
+      slot.kind = input.value.trim()?'text':'none';
+      signature.preset = 'custom';
+    }));
+  }
+  numberInput.addEventListener('change',()=>updateSignature(signature=>{
+    if(numberInput.checked)signature.folio = true;
+    else delete signature.folio;
+  }));
+  function syncDocumentControls() {
+    const {state} = host.LabProductionBridge.snapshot();
+    const entries = state.bodyFields || [];
+    documentSettings.hidden = state.format!=='a4'&&!state.signature.folio;
+    documentFields.hidden = !entries.length;
+    if (headerInput.value !== state.signature.slots.tl.text) headerInput.value = state.signature.slots.tl.text;
+    if (footerInput.value !== state.signature.slots.bl.text) footerInput.value = state.signature.slots.bl.text;
+    numberInput.checked = Boolean(state.signature.folio);
+    const labels = JSON.stringify(entries.map(entry=>entry.label));
+    if (labels !== pageInputs.dataset.labels) {
+      pageInputs.dataset.labels = labels;
+      pageInputs.replaceChildren();
+      entries.forEach(({label},index)=>{
+        const input = labelledInput(label,'mesa-document-field-'+index,120,pageInputs);
+        input.addEventListener('input',()=>host.LabProductionBridge.updateBodyField(index,input.value));
+      });
+    }
+    entries.forEach(({value},index)=>{
+      const input = get('mesa-document-field-'+index);
+      if(input.value!==value)input.value = value;
+    });
+  }
+  host.addEventListener('labmattar:composition-change',syncDocumentControls);
+  syncDocumentControls();
+
   const mediaPanel = get('labPanel-imagem');
   mediaPanel.querySelector('.lab-gallery-tools')?.classList.add('mesa-compor-adjust','mesa-compor-image-gallery');
   const backdrop = mediaPanel.querySelector('[data-submodule="fundo"]');
@@ -127,6 +200,7 @@ export function installMesaCompor(host) {
   lab.querySelector('.lm-studio-help-label').textContent = 'Ajuda';
 
   const selectModule = (name) => {
+    more.open = false;
     inspector.dataset.mesaModule = name;
     video.setAttribute('aria-pressed',String(name === 'video'));
     if (name === 'video') image.setAttribute('aria-pressed','false');
@@ -182,6 +256,7 @@ export function installMesaCompor(host) {
   }
   more.addEventListener('toggle',()=>host.requestAnimationFrame(positionMenu));
   host.addEventListener('resize',positionMenu);
+  host.matchMedia('(max-width: 1180px)').addEventListener('change',()=>{ more.open = false; });
   doc.addEventListener('pointerdown',event=>{
     if (more.open && !more.contains(event.target)) more.open = false;
   });

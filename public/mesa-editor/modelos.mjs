@@ -84,10 +84,14 @@ if (window.top === window) {
 previous.onclick = () => showPage(pageIndex-1);
 next.onclick = () => showPage(pageIndex+1);
 preview.onclick = () => {
-  const {title,body} = selected.pages[pageIndex];
+  const {title,body,fields=[]} = selected.pages[pageIndex];
   get('model-preview-title').textContent = title.replace(/\n/g,' ');
   get('model-preview-image').src = previewImage.src;
-  get('model-preview-copy').textContent = body || '';
+  get('model-preview-copy').textContent = [
+    ...fields.map(({label,value})=>label+' · '+value),
+    body || '',
+    ...(selected.footer?[selected.footer+' · '+String(pageIndex+1).padStart(2,'0')]:[]),
+  ].filter(Boolean).join('\n');
   expandedPreview.showModal();
 };
 get('model-preview-close').onclick = () => expandedPreview.close();

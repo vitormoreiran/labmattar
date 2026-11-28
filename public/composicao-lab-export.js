@@ -316,10 +316,18 @@
       if(motion.w*frame.outputScale>motion.sourceWidth*1.01)warnings.push((motion.privateClipId?"Vídeo ":"Motion ")+motion.assetName+" ampliado além da resolução original.");
     }
     if(motions.length)rasterized.push("quadros estáticos dos motions e vídeos privados");
-    items.push(...words(board.querySelector("#labReading"),frame).map(op=>({...op,layer:"reading"})));
+    const reading=board.querySelector("#labReading");
+    const readingItems=section=>[
+      ...[...section.querySelectorAll(".lm-lab-body-fields>div")].filter(isVisible).map(row=>{
+        const box=rectangle(row,frame),style=getComputedStyle(row);
+        return {kind:"rect",x:box.x,y:box.y,w:box.w,h:parseFloat(style.borderTopWidth),color:style.borderTopColor};
+      }),
+      ...words(section,frame),
+    ];
+    items.push(...readingItems(reading).map(op=>({...op,layer:"reading"})));
     const solid=board.querySelector(".lm-lab-solid-contrast");
     if(maskVector&&board.dataset.mContent==="solid"&&isVisible(solid))
-      items.push({kind:"group",clip:maskVector,items:words(solid.querySelector(".lm-lab-reading"),frame)});
+      items.push({kind:"group",clip:maskVector,items:readingItems(solid.querySelector(".lm-lab-reading"))});
     const signature=board.querySelector("#labSignatureLayer");
     for(const img of [...signature.querySelectorAll("img"),board.querySelector("#labSignature")].filter(Boolean)){
       if(!isVisible(img))continue;

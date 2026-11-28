@@ -161,6 +161,40 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-text-f
   gap: 12px !important;
   margin: 0 0 13px !important;
 }
+html body[data-mesa-compor] main #laboratorio .mesa-document-fields {
+  border: 0;
+  border-top: 1px solid var(--mesa-control-line);
+  min-width: 0;
+  padding: 8px 0 0;
+  margin: 0;
+}
+html body[data-mesa-compor] main #laboratorio .mesa-document-fields legend { padding: 0 8px 0 0; }
+html body[data-mesa-compor] main #laboratorio :is(.mesa-document-inputs,.mesa-document-field) { display: grid; gap: 7px; }
+html body[data-mesa-compor] main #laboratorio .mesa-document-field input {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid var(--mesa-control-line);
+  border-radius: var(--mesa-control-radius);
+  background: var(--mesa-control-fill);
+  color: var(--mesa-control-text);
+  font: inherit;
+  text-transform: none !important;
+}
+html body[data-mesa-compor] main #laboratorio .mesa-document-number {
+  display: flex !important; gap: 8px; align-items: center; min-height: 36px;
+}
+html body[data-mesa-compor] main #laboratorio .mesa-document-number input {
+  flex: 0 0 16px; width: 16px !important; min-width: 16px !important;
+  height: 16px !important; min-height: 16px !important; margin: 0 !important;
+  accent-color: var(--mesa-control-ink);
+}
+html body[data-mesa-compor] main #laboratorio .mesa-document-help {
+  margin: 0 0 4px;
+  color: var(--mesa-control-muted);
+  font-size: .83rem !important;
+}
 html body[data-mesa-compor] main #laboratorio #labPanel-texto textarea {
   display: block;
   box-sizing: border-box;

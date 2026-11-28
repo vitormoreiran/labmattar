@@ -181,7 +181,8 @@ export async function webDocument(scenes,project,catalog,fonts){
         (foreground.items.length?'<div class="foreground">'+svg(foreground)+'</div>':'')+
         '<div class="print-scene">'+svg(scene)+'</div>':
       '<div class="screen-scene">'+svg(screenBase)+'</div>'+live+(foreground.items.length?'<div class="foreground">'+svg(foreground)+'</div>':'')+'<div class="print-scene">'+svg(scene)+'</div>';
-    return `<section class="export-page" id="${scene.id}" style="page:print-${scene.id};--page-width:${paperWidth}pt;--page-height:${paperHeight}pt" aria-label="${esc(scene.name)}"><div class="semantic"><h2>${esc(text.title.value)}</h2><p>${esc(text.body.visible?text.body.value:'')}</p></div><div class="page-art"${hasBackgroundVideo?' data-video-background="true"':''} style="max-width:min(1440px,calc(${100*scene.width/scene.height}svh - ${122*scene.width/scene.height}px))">${view}</div></section>`;
+    const fields=text.body.visible&&text.body.fields?.length ? `<dl>${text.body.fields.map(({label,value})=>`<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join('')}</dl>` : '';
+    return `<section class="export-page" id="${scene.id}" style="page:print-${scene.id};--page-width:${paperWidth}pt;--page-height:${paperHeight}pt" aria-label="${esc(scene.name)}"><div class="semantic"><h2>${esc(text.title.value)}</h2>${fields}<p>${esc(text.body.visible?text.body.value:'')}</p></div><div class="page-art"${hasBackgroundVideo?' data-video-background="true"':''} style="max-width:min(1440px,calc(${100*scene.width/scene.height}svh - ${122*scene.width/scene.height}px))">${view}</div></section>`;
   }).join('');
   const json=value=>JSON.stringify(value).replace(/</g,'\\u003c');
   const print=scenes.map(scene=>{

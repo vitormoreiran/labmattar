@@ -88,6 +88,7 @@ function setWorkspaceView(view){
   for(const button of document.querySelectorAll('button[data-workspace-view]'))button.setAttribute('aria-pressed',String(button.dataset.workspaceView===view));
 }
 function renderPages(){
+  window.LabSignatureComposer?.renderPageNumber();
   const select=by('labPageSelect');select.replaceChildren();
   pages.forEach((page,index)=>select.add(new Option(String(index+1).padStart(2,'0')+' / '+page.name,String(index))));
   select.value=String(current);by('labPageName').value=pages[current].name;by('labSequenceName').value=name;
@@ -163,7 +164,7 @@ function renderSectionControls(){
 }
 function sortSectionPages(){const id=pages[current]?.id;pages.sort((a,b)=>sections.findIndex(section=>section.id===a.sectionId)-sections.findIndex(section=>section.id===b.sectionId));current=pages.findIndex(page=>page.id===id);}
 function blankPage(state,photoCatalog,sectionId){
-  const value={...copy(state),title:'NOVA\nPÁGINA',titleFonts:[],mCaption:'',body:'',bodyMode:'oculto'};
+  const value={...copy(state),title:'NOVA\nPÁGINA',titleFonts:[],mCaption:'',body:'',bodyFields:undefined,bodyMode:'oculto'};
   const page=createPage({id:uid('page'),name:'Página '+(pages.length+1),state:value,photoCatalog,maxEdge:Number(by('labExportSize').value)});page.sectionId=sectionId;const video=sections?.find(section=>section.id===sectionId)?.background.video;if(video)page.backgroundVideo=copy(video);return page;
 }
 async function addPageToSection(sectionId){
@@ -743,6 +744,7 @@ async function init(){
     persist:commit,backupBeforeReset,undoReset,reloadMotionCatalog:loadMotionCatalog,
     snapshot:()=>({document:copy(sequenceDocument(name,pages,sections,documentSignature,imageAssets,story)),currentPageId:pages[current]?.id,busy:deliveryBusy()}),
     selectPage:id=>switchPage(pages.findIndex(page=>page.id===id)),
+    pageNumber:()=>current+1,
     workspace:setWorkspaceView,thumbnail:deskThumbnail,isBusy:deliveryBusy,
     export:exportSequence,kind:SEQUENCE_KIND};
   try{
@@ -760,9 +762,9 @@ async function init(){
       const merged=new Map(imageAssets.map(asset=>[asset.id,asset]));for(const asset of assets)merged.set(asset.id,asset);
       const nextAssets=normalizeImageAssets([...merged.values()]),nextGallery=normalizeGallery(gallery,nextAssets);
       const source=verifyRoundTrip(target.composition,privatePhotoCatalog(target.composition,bridge().snapshot().photoCatalog));
-      if(create&&!target.gallery&&(source.title.trim()||(source.bodyMode==='visivel'&&source.body.trim()))){
+      if(create&&!target.gallery&&(source.title.trim()||(source.bodyMode==='visivel'&&(source.body.trim()||source.bodyFields?.length)))){
         if(pages.length>=100)throw Error('Esta sequência já tem 100 páginas.');
-        const state={...source,title:'',titleFonts:[],body:'',bodyMode:'oculto',mContent:'off',mCaption:''};
+        const state={...source,title:'',titleFonts:[],body:'',bodyFields:undefined,bodyMode:'oculto',mContent:'off',mCaption:''};
         const created=createPage({id:uid('page'),name:'Imagens',state,photoCatalog:bridge().snapshot().photoCatalog,maxEdge:target.composition.output.maxEdge,gallery:nextGallery,backgroundVideo:target.backgroundVideo||null});
         if(sections)created.sectionId=target.sectionId;const index=pages.indexOf(target)+1;pages.splice(index,0,created);imageAssets=nextAssets;enabled=true;await switchPage(index,{capture:false});
       }else{
@@ -817,7 +819,7 @@ async function init(){
   by('labPageName').addEventListener('change',event=>{pages[current].name=event.target.value.slice(0,120);enabled=true;commit();});
   by('labPageAdd').addEventListener('click',async()=>{
     if(pages.length>=100){notify('Esta sequência já tem 100 páginas.',true);return;}
-    commit();const snapshot=bridge().snapshot(),state=copy(snapshot.state);state.title='NOVA\nPÁGINA';state.titleFonts=[];state.mCaption='';state.body='';state.bodyMode='oculto';
+    commit();const snapshot=bridge().snapshot(),state=copy(snapshot.state);state.title='NOVA\nPÁGINA';state.titleFonts=[];state.mCaption='';state.body='';state.bodyMode='oculto';delete state.bodyFields;
     const page=createPage({id:uid('page'),name:'Página '+(pages.length+1),state,photoCatalog:snapshot.photoCatalog,maxEdge:Number(by('labExportSize').value)});
     if(sections){page.sectionId=pages[current].sectionId;if(currentSection().background.video)page.backgroundVideo=copy(currentSection().background.video);}pages.splice(current+1,0,page);enabled=true;await switchPage(current+1);
   });

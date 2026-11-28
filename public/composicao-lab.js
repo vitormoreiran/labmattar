@@ -29,7 +29,8 @@
       return fresh;
     }
     const result={preset:["none","editorial","navigation","symbol","custom"].includes(input.preset)?input.preset:"custom",
-      scale:Math.max(60,Math.min(140,Math.round(Number(input.scale)||100))),slots:{}};
+      scale:Math.max(60,Math.min(140,Math.round(Number(input.scale)||100))),slots:{},
+      ...(input.folio===true?{folio:true}:{})};
     for(const corner of signatureCorners){
       const source=input.slots?.[corner],base=fresh.slots[corner];
       result.slots[corner]={
@@ -193,6 +194,9 @@
       if(typeof data[key]==="string")result[key]=data[key].replace(/[\r\n]+/g," ").slice(0,max);
     }
     result.titleFonts=Array.isArray(data.titleFonts)?data.titleFonts.slice(0,(result.title.match(/\S+/g)||[]).length).map(f=>["univers","perpetua"].includes(f)?f:null):[];
+    if(Array.isArray(data.bodyFields))result.bodyFields=data.bodyFields.slice(0,8)
+      .filter(field=>typeof field?.label==="string"&&field.label.trim()&&typeof field.value==="string")
+      .map(({label,value})=>({label:label.replace(/[\r\n]+/g," ").slice(0,48),value:value.replace(/[\r\n]+/g," ").slice(0,120)}));
     if(data.photoContrast===undefined)result.photoContrast=20;
     // M antigo expandido não tinha escala editável; conservar sua aparência ao migrar.
     if(data.mContinuousVersion!==1&&result.mPresentation==='completo'){
@@ -223,6 +227,10 @@
   let mScaleRange=null;
   const previewImg=by("labAmbientPhoto"),maskImg=by("labMaskPhoto"),markerImg=by("labMarkerPhoto"),mark=by("labSignature");
   const title=by("labRenderedTitle"),body=by("labRenderedBody"),copyArea=by("labCopy");
+  const bodyFields=document.createElement("dl");
+  bodyFields.className="lm-lab-body-fields";
+  bodyFields.hidden=true;
+  body.before(bodyFields);
   const kicker=by("labKicker"),footerLeft=by("labFooterLeft"),footerRight=by("labFooterRight");
   const editorTabs=[];
   const editorPanels=[...document.querySelectorAll("[data-lab-panel]")];
@@ -410,9 +418,21 @@
     renderTitleLines();syncTitleWords();
     body.textContent=state.body;
     body.hidden=state.bodyMode!=="visivel";
+    renderBodyFields();
     kicker.textContent=state.kicker;
     footerLeft.textContent=state.footerLeft;
     footerRight.textContent=state.footerRight;
+  }
+  function renderBodyFields(){
+    bodyFields.hidden=body.hidden||!state.bodyFields?.length;
+    bodyFields.replaceChildren();
+    if(bodyFields.hidden)return;
+    for(const {label,value} of state.bodyFields){
+      const field=document.createElement("div"),key=document.createElement("dt"),entry=document.createElement("dd");
+      key.dataset.lmTextRole="detail";key.textContent=label;
+      entry.dataset.lmTextRole="body";entry.textContent=value;
+      field.append(key,entry);bodyFields.append(field);
+    }
   }
   function render(){
     const mMax=maxMScale(state.format);
@@ -541,6 +561,13 @@
   });
   window.LabProductionBridge={
     snapshot:()=>({state:JSON.parse(JSON.stringify(state)),photoCatalog:{...photos}}),
+    updateBodyField:(index,value)=>{
+      if(!state.bodyFields?.[index]||typeof value!=="string"||typeof window.LabPages?.isBusy==="function"&&window.LabPages.isBusy())return;
+      state.bodyFields[index].value=value.replace(/[\r\n]+/g," ").slice(0,120);
+      renderBodyFields();
+      requestMeasurement();
+      save();
+    },
     restore:next=>{
       state=sanitize(next);
       mScaleRange=null;
@@ -645,7 +672,7 @@
     const column=copyArea.getBoundingClientRect();
     const kickerRect=kicker.getBoundingClientRect();
     const footerRect=footer.getBoundingClientRect();
-    if(!state.title.trim()&&(body.hidden||!state.body.trim())){
+    if(!state.title.trim()&&bodyFields.hidden&&(body.hidden||!state.body.trim())){
       const info=by('labTitleFitInfo');
       if(info){info.dataset.adjusted='false';info.textContent='Sem título ou corpo visível. Confira a legenda e as identificações na página.';}
       board.dataset.typeFit='natural';
@@ -668,7 +695,7 @@
            rect.top<safe.top-sideRoom||rect.bottom>safe.bottom+sideRoom)ok=false;
       }
     }
-    if(!body.hidden){
+    if(!body.hidden&&body.getClientRects().length){
       const b=body.getBoundingClientRect();
       if(textExceedsColumn(body)||
          b.left<safe.left-sideRoom||b.right>safe.right+sideRoom||
@@ -807,6 +834,7 @@
     const hasPhoto=backgroundPhoto||mPhoto;
     const candidates=[...board.querySelectorAll(".lm-lab-kicker,.lm-lab-title-line,.lm-lab-bottom span,.lm-lab-signature-caption,#labMCaptionPreview")];
     if(!body.hidden)candidates.push(body);
+    if(!bodyFields.hidden)candidates.push(bodyFields);
     // Metadata hidden by the current signature is not visible copy.
     const textNodes=candidates.filter(node=>node.textContent.trim()&&
       getComputedStyle(node).visibility!=="hidden"&&node.getClientRects().length>0);
@@ -819,6 +847,7 @@
     // "separate image/text" conflict beside an otherwise intact title.
     const editorialText=[...board.querySelectorAll(".lm-lab-title-line")];
     if(!body.hidden)editorialText.push(body);
+    if(!bodyFields.hidden)editorialText.push(bodyFields);
     const editorialOverlap=mPhoto&&
       editorialText.some(n=>rects(n).some(r=>intersects(r,mask.getBoundingClientRect())));
     board.dataset.mText=String(overlap);
@@ -829,10 +858,13 @@
       [...title.querySelectorAll(".lm-lab-title-line")].some(n=>n.scrollWidth>n.clientWidth+3);
     const caption=by("labMCaptionPreview"),captionBox=caption.getBoundingClientRect();
     const captionOverflow=!caption.hidden&&(captionBox.bottom>rect.bottom-state.margin*rect.width/100+2||caption.scrollWidth>caption.clientWidth+2);
-    const hasEditorial=Boolean(state.title.trim()||(!body.hidden&&state.body.trim()));
+    const hasEditorial=Boolean(state.title.trim()||!bodyFields.hidden||(!body.hidden&&state.body.trim()));
+    const fieldsOverflow=!bodyFields.hidden&&[...bodyFields.querySelectorAll("dt,dd")].some(textExceedsColumn);
+    const signatureOverlap=state.signature.folio&&hasEditorial&&
+      [...board.querySelectorAll("#labSignatureLayer > .lm-lab-signature-slot")].some(slot=>intersects(copyRect,slot.getBoundingClientRect()));
     const invalid=captionOverflow||!titleFit.ok||hasEditorial&&(titleWide||copyRect.left<rect.left-2||copyRect.right>rect.right+2||
       copyRect.top<rect.top+1||copyRect.bottom>footerRect.top-6||
-      (!body.hidden&&textExceedsColumn(body)));
+      (!body.hidden&&textExceedsColumn(body))||fieldsOverflow||signatureOverlap);
     const collision=false;
     // The visual proof and its status must agree: an unintended overlap is
     // never an approved canvas, even if all text fits inside the page.

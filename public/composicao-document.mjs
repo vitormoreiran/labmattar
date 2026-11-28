@@ -60,6 +60,7 @@ function safeImagePath(v){
 }
 export function signatureOf(value){
   check(isObject(value)&&isObject(value.slots),"assinatura");
+  check(value.folio===undefined||value.folio===true,"numeração da assinatura");
   const slots={};
   for(const corner of CORNERS){
     const slot=value.slots[corner];
@@ -73,12 +74,24 @@ export function signatureOf(value){
   return {
     preset:enumValue(value.preset,SIGNATURE_PRESETS,"preset de assinatura"),
     scale:bounded(value.scale,60,140,"escala da assinatura"),
-    slots
+    slots,
+    ...(value.folio?{folio:true}:{})
   };
 }
 export function wordFonts(value,title){
   check(Array.isArray(value)&&value.length<=(String(title).match(/\S+/g)||[]).length,"fontes por palavra");
   return value.map(font=>font===null?null:enumValue(font,["univers","perpetua"],"fonte da palavra"));
+}
+function bodyFieldsOf(fields){
+  check(Array.isArray(fields)&&fields.length<=8,"campos da página");
+  return fields.map(field=>{
+    check(isObject(field)&&Object.keys(field).length===2,"campo da página");
+    const label=text(field.label,48,"rótulo do campo");
+    check(label.trim()&&!/[\r\n]/.test(label),"rótulo do campo");
+    const value=text(field.value,120,"valor do campo");
+    check(!/[\r\n]/.test(value),"valor do campo");
+    return {label,value};
+  });
 }
 export function formatRatioFor(format){
   return FORMATS[enumValue(format,Object.keys(FORMATS),"formato")];
@@ -124,6 +137,7 @@ function captureState(state,photoCatalog){
     title:text(state.title,140,"Título"),
     titleFonts:wordFonts(state.titleFonts??[],state.title),
     body:text(state.body,380,"Corpo"),
+    ...(state.bodyFields===undefined?{}:{bodyFields:bodyFieldsOf(state.bodyFields)}),
     bodyMode:enumValue(state.bodyMode,CHOICES.bodyMode,"visibilidade do Corpo"),
     kicker:text(state.kicker,80,"identificação superior"),
     footerLeft:text(state.footerLeft,100,"identificação inferior esquerda"),
@@ -165,7 +179,7 @@ export function createProductionDocument({state,photoCatalog,maxEdge=3840}){
       text:{
         inkColor:s.inkColor,autoInkVersion:s.autoInkVersion,
         title:{role:"title",value:s.title,treatment:s.type,scalePercent:s.titleScale,wordFonts:s.titleFonts},
-        body:{role:"body",value:s.body,visible:s.bodyMode==="visivel"},
+        body:{role:"body",value:s.body,visible:s.bodyMode==="visivel",...(s.bodyFields?{fields:s.bodyFields}:{})},
         detail:{role:"detail",metadata:{kicker:s.kicker,footerLeft:s.footerLeft,footerRight:s.footerRight},signature:s.signature}
       },
       media:{photoAssetId:"photo:"+s.photo,photoKey:s.photo,photoContrastPercent:s.photoContrast,photoEffect:s.photoEffect,photoBlurPercent:s.photoBlur,photoGlassPercent:s.photoGlass,focalPoint:{x:s.focusX,y:s.focusY}},
@@ -200,6 +214,7 @@ export function readProductionDocument(doc,photoCatalog){
     mContent:m.content,mPresentation:m.presentation,mContinuousVersion:m.continuousVersion===1?1:undefined,photo:media.photoKey,mScale:m.scalePercent,mPositionY:m.positionYPercent??50,mExpandedPositionY:m.expandedPositionYPercent??50,mCaption:m.caption??"",
     focusX:media.focalPoint?.x,focusY:media.focalPoint?.y,symbol:m.legacySymbol,
     title:t.title?.value,body:t.body?.value,bodyMode:t.body?.visible===true?"visivel":"oculto",
+    ...(t.body?.fields===undefined?{}:{bodyFields:t.body.fields}),
     kicker:t.detail?.metadata?.kicker,footerLeft:t.detail?.metadata?.footerLeft,
     footerRight:t.detail?.metadata?.footerRight,signature:t.detail?.signature
   };

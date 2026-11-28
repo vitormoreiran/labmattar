@@ -44,12 +44,22 @@
   function active(){
     return bridge.get();
   }
+  function folioText(){
+    return String(window.LabPages?.pageNumber?.()||1).padStart(2,"0");
+  }
+  function renderPageNumber(){
+    const caption=layer.querySelector("[data-folio] .lm-lab-signature-caption");
+    if(caption&&caption.textContent!==folioText())caption.textContent=folioText();
+  }
   function buildSlot(corner,config,signature){
+    const folio=corner==="br"&&signature.folio;
+    if(folio)config=freshSlot("text",folioText());
     if(config.kind==="none")return null;
     const slot=document.createElement("div");
     slot.className="lm-lab-signature-slot";
     slot.dataset.corner=corner;
     slot.dataset.kind=config.kind;
+    if(folio)slot.dataset.folio="";
     slot.style.setProperty("--lab-signature-scale",String(signature.scale/100));
     if(config.kind==="brand"||config.kind==="symbol"||config.kind==="symbol-label"){
       const image=document.createElement("img");
@@ -70,6 +80,7 @@
   }
 
   function updateEditor(signature){
+    if(signature.folio&&activeCorner==="br")activeCorner="tl";
     for(const button of presetsButtons)
       button.setAttribute("aria-pressed",String(button.dataset.signaturePreset===signature.preset));
     const stateLabel=by("labSignaturePresetStatus");
@@ -82,7 +93,8 @@
       const corner=button.dataset.signatureCorner,slot=signature.slots[corner];
       button.setAttribute("aria-pressed",String(corner===activeCorner));
       const value=button.querySelector("[data-signature-mini-value]");
-      if(value)value.textContent=kindNames[slot.kind]||"VAZIO";
+      button.disabled=corner==="br"&&Boolean(signature.folio);
+      if(value)value.textContent=button.disabled?"NÚMERO":kindNames[slot.kind]||"VAZIO";
       button.dataset.empty=String(slot.kind==="none");
     }
     by("labSignatureSlotTitle").textContent=cornerNames[activeCorner]+" / CONTEÚDO";
@@ -125,6 +137,7 @@
     const next=create();
     // The current icon scale is a compositional parameter, not a style preset.
     next.scale=active().scale;
+    if(active().folio)next.folio=true;
     bridge.update(next);
   });
   for(const button of cornerButtons)button.addEventListener("click",()=>{
@@ -151,6 +164,6 @@
     signature.scale=Number(scale.value);
     signature.preset="custom";
   }));
-  window.LabSignatureComposer={render};
+  window.LabSignatureComposer={render,renderPageNumber};
   render(active());
 })();

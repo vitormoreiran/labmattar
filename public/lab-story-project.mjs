@@ -80,11 +80,25 @@ export function addStoryTopic(input,afterId,role,baseCatalog){
  const previous=topicsOf(project).find(topic=>topic.id===afterId)||topicsOf(project).at(-1),source=project.pages.find(page=>page.id===previous.photoPageIds[0]),state=stateOf(source,catalog),page=createPage({id:uid('story-photo'),name:STORY_ROLES[role],state:{...state,title:STORY_ROLES[role].toLocaleUpperCase('pt-BR'),titleFonts:[],body:'',bodyMode:'oculto'},photoCatalog:catalog,maxEdge:source.composition.output.maxEdge});
  const topic={id:uid('topic'),role,pageIds:[page.id],photoPageIds:[page.id],captionPageIds:[],joins:{}};project.pages.push(page);topicsOf(project).splice(topicsOf(project).indexOf(previous)+1,0,topic);flatten(project);actTitles(project,catalog);return checked(project,catalog);
 }
+export function insertStoryPage(input,afterId,baseCatalog){
+ const project=clone(input),catalog=catalogOf(project,baseCatalog);
+ const topic=topicsOf(project).find(item=>item.pageIds.includes(afterId));
+ const prior=project.pages.find(page=>page.id===afterId);
+ check(topic&&prior,'Página não encontrada.');
+ check(project.pages.length<100,'Use até 100 páginas por apresentação.');
+ const state=stateOf(prior,catalog), index=topic.pageIds.indexOf(afterId)+1;
+ const photoIndex=topic.pageIds.slice(0,index).filter(id=>topic.photoPageIds.includes(id)).length;
+ const page=createPage({id:uid('story-photo'),name:'Nova página',photoCatalog:catalog,maxEdge:prior.composition.output.maxEdge,
+  state:{...state,background:'color',color:'black',inkColor:'white',mContent:'off',mCaption:'',marker:'none',title:'',titleFonts:[],body:'',bodyMode:'oculto'}});
+ project.pages.push(page);topic.pageIds.splice(index,0,page.id);topic.photoPageIds.splice(photoIndex,0,page.id);
+ flatten(project);
+ return {document:checked(project,catalog),id:page.id};
+}
 export function setStoryImageScroll(input,value,baseCatalog){const project=clone(input);check(project.story,'Esta configuração pertence a uma apresentação por seções.');project.story.imageScroll=value;return checked(project,catalogOf(project,baseCatalog));}
-export function createStoryTemplate({state,photoCatalog,name='Nova apresentação',signature=state.signature,minimal=false}){
+export function createStoryTemplate({state,photoCatalog,name='Nova apresentação',signature=state.signature,minimal=false,solid=false}){
  const roles=minimal?['cover','introduction']:['cover','introduction','experience',...Array(5).fill('act'),'details','closing'],pages=[],topics=[];let act=0;
  for(const role of roles){const title=role==='cover'?name:role==='act'?'ATO '+(++act)+':\nTÍTULO DO ATO':STORY_ROLES[role].toLocaleUpperCase('pt-BR');
-  const page=createPage({id:uid('story-photo'),name:role==='act'?'Ato '+act:STORY_ROLES[role],state:{...state,format:'horizontal',background:'photo',mContent:'off',marker:'none',guides:'nenhuma',photoContrast:45,photoEffect:'auto',photoBlur:0,photoGlass:0,title,titleFonts:[],type:role==='act'?'alternada':'perpetua',titleScale:75,textWidth:70,textPositionY:50,margin:9,inkColor:'white',body:'',bodyMode:'oculto',signature},photoCatalog,maxEdge:1920});pages.push(page);topics.push({id:uid('topic'),role,pageIds:[page.id],photoPageIds:[page.id],captionPageIds:[],joins:{}});
+  const page=createPage({id:uid('story-photo'),name:role==='act'?'Ato '+act:STORY_ROLES[role],state:{...state,format:'horizontal',background:solid?'color':'photo',color:solid?'black':state.color,photo:solid?'64':state.photo,mContent:'off',marker:'none',guides:'nenhuma',photoContrast:45,photoEffect:'auto',photoBlur:0,photoGlass:0,title,titleFonts:[],type:role==='act'?'alternada':'perpetua',titleScale:75,textWidth:solid?100:70,textPositionY:50,margin:9,inkColor:'white',body:'',bodyMode:'oculto',signature},photoCatalog,maxEdge:1920});pages.push(page);topics.push({id:uid('topic'),role,pageIds:[page.id],photoPageIds:[page.id],captionPageIds:[],joins:{}});
  }
  return sequenceDocument(name,pages,null,signature,[],{template:STORY_TEMPLATE,version:1,topics,mTransition:true,actEntrances:true,imageScroll:'vertical'});
 }

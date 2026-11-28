@@ -55,12 +55,54 @@
         </section>
         <section class="mesa-start" aria-labelledby="start-title">
           <h2 class="screen-section-title" id="start-title">Começar uma criação</h2>
-          <a class="start-action start-primary" href="#montar/nova">
+          <a class="start-action start-primary" href="#montar">
             <div><strong>Nova criação</strong><small>Página ou apresentação</small></div><span aria-hidden="true">＋</span>
           </a>
           <a class="start-action" href="#acervo">
             <div><strong>Explorar modelos</strong><small>Páginas e documentos prontos para editar</small></div><span aria-hidden="true">↗</span>
           </a>
+        </section>
+      </div>
+    </section>
+
+    <section id="mesa-montar" class="mesa-screen" aria-labelledby="montar-title" hidden>
+      <header class="screen-heading"><h1 class="screen-title" id="montar-title">Montar</h1></header>
+      <div class="create-entry">
+        <a class="create-feature" href="#montar/nova/apresentacao">
+          <span><strong>Nova apresentação</strong><small>Comece com capa e introdução.</small></span>
+          <span aria-hidden="true">＋</span>
+        </a>
+        <div class="create-alternatives">
+          <a class="start-action" href="#montar/nova/pagina"><strong>Página avulsa</strong><span aria-hidden="true">＋</span></a>
+          <a class="start-action" href="#acervo"><strong>Modelos do Acervo</strong><span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="creation-library">
+        <section aria-labelledby="drafts-title">
+          <h2 class="screen-section-title" id="drafts-title">Rascunhos</h2>
+          <div id="montar-drafts"></div>
+        </section>
+        <section aria-labelledby="references-title">
+          <h2 class="screen-section-title" id="references-title">Referências</h2>
+          <a class="creation-row" href="#montar/referencia/aleteia"><img src="/presentation-models/covers/aleteia.webp" alt=""><strong>Aleteia</strong><span aria-hidden="true">↗</span></a>
+          <a class="creation-row" href="#montar/referencia/poiesis"><img src="/presentation-models/covers/poiesis.webp" alt=""><strong>Poiésis</strong><span aria-hidden="true">↗</span></a>
+          <a class="creation-row" href="#montar/referencia/cada-corpo-abre-um-mundo"><img src="/presentation-models/covers/cada-corpo-abre-um-mundo.webp" alt=""><strong>Cada Corpo Abre um Mundo</strong><span aria-hidden="true">↗</span></a>
+        </section>
+      </div>
+    </section>
+
+    <section id="mesa-nova" class="mesa-screen" aria-labelledby="creation-title" hidden>
+      <header class="screen-heading"><h1 class="screen-title" id="creation-title">Nova apresentação</h1></header>
+      <div class="creation-setup">
+        <form id="mesa-create-draft">
+          <label for="draft-name">Nome do projeto</label>
+          <input id="draft-name" name="name" required maxlength="120" placeholder="Digite o nome">
+          <p id="draft-feedback" role="status"></p>
+          <button class="index-action primary" id="start-draft" type="submit">Criar rascunho</button>
+        </form>
+        <section class="starter-pages" aria-labelledby="starter-title">
+          <h2 class="screen-section-title" id="starter-title">Estrutura inicial</h2>
+          <div id="starter-sequence" class="starter-sequence"></div>
         </section>
       </div>
     </section>

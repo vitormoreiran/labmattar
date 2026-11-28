@@ -4,7 +4,8 @@ import { assetURL } from '/mesa-editor/acervo-reference.mjs';
 
 const get = id => document.getElementById(id);
 const workspaces = get('mesa-workspaces');
-const screens = { inicio:get('mesa-inicio'), site:get('mesa-site'), portfolio:get('mesa-portfolio') };
+const screens = {inicio:get('mesa-inicio'),site:get('mesa-site'),portfolio:get('mesa-portfolio'),
+  'montar-inicio':get('mesa-montar'),nova:get('mesa-nova')};
 const tools = {
   acervo:{src:'/mesa-editor/acervo.html',title:'Acervo de modelos'},
   obra:{src:'/mesa-editor/portfolio.html',title:'Editor do Portfólio',style:'aleteia'},
@@ -13,18 +14,25 @@ const tools = {
 };
 const frames = new Map();
 let compositionReady = false, portfolioReady = false;
-let pendingImage, pendingModel, pendingCreation, pendingPortfolio;
+let pendingImage, pendingModel, pendingCreation, pendingDraft, pendingPortfolio;
 let portfolioProjects = [], catalogLoad;
 const projectSearch = get('mesa-project-search');
+const draftForm = get('mesa-create-draft'), draftName = get('draft-name');
+const references = new Set(['aleteia','poiesis','cada-corpo-abre-um-mundo']);
+let starterKind;
 
 function route() {
   const [place,arg,id] = location.hash.slice(1).split('/');
   switch (place) {
     case 'acervo': return {area:'acervo',screen:'acervo'};
-    case 'montar': return {area:'montar',screen:'montar',action:arg==='nova' ? {type:'mesa:new-composition'} :
-      arg==='rascunho' && /^project-[a-z0-9-]+$/i.test(id) ? {type:'mesa:open-draft',id} : undefined};
+    case 'montar':
+      if(arg==='nova')return {area:'montar',screen:'nova',kind:id==='pagina'?'page':'presentation'};
+      if(arg==='editar')return {area:'montar',screen:'montar'};
+      if(arg==='rascunho' && /^project-[a-z0-9-]+$/i.test(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-draft',id}};
+      if(arg==='referencia' && references.has(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-reference',id}};
+      return {area:'montar',screen:'montar-inicio'};
     case 'criacao':
-    case 'criacoes':
+    case 'criacoes': return {area:'montar',screen:'montar-inicio'};
     case 'apresentacao': return {area:'montar',screen:'montar'};
     case 'aleteia': return {area:'portfolio',screen:'obra',action:{id:'aleteia'}};
     case 'obras':
@@ -60,10 +68,23 @@ function frameFor(screen) {
   return frame;
 }
 
-async function showLatestDraft() {
+async function showDrafts(screen) {
   try {
     const records = await libraryList();
-    const latest = records.filter(record => /^project-[a-z0-9-]+$/i.test(record.id)).sort((a,b) => b.updatedAt-a.updatedAt)[0];
+    const drafts = records.filter(record => /^project-[a-z0-9-]+$/i.test(record.id)).sort((a,b) => b.updatedAt-a.updatedAt);
+    if(screen==='montar-inicio'){
+      const entries = drafts.map(draft=>{
+        const link=node('a','','creation-row'), title=node('div');
+        const length=draft.document.pages.length;
+        title.append(node('strong',draft.name),node('small',length+(length===1?' página':' páginas')));
+        link.href='#montar/rascunho/'+draft.id;
+        link.append(title,node('span','↗'));
+        return link;
+      });
+      get('montar-drafts').replaceChildren(...(entries.length?entries:[node('p','Nenhum rascunho neste navegador.','creation-empty')]));
+      return;
+    }
+    const latest = drafts[0];
     if (!latest) return;
     get('resume-project-name').textContent = latest.name;
     get('resume-project-meta').textContent = 'Montar · Rascunho neste navegador';
@@ -133,14 +154,70 @@ function forwardPortfolio() {
 function forwardCreation() {
   if (!compositionReady || !pendingCreation) return;
   post('montar',pendingCreation);
-  if (pendingCreation.type==='mesa:new-composition' && location.hash==='#montar/nova') history.replaceState(null,'','#montar');
   pendingCreation = undefined;
 }
 
+function drawStarter(kind) {
+  if(starterKind!==kind){draftForm.reset();get('draft-feedback').textContent='';}
+  starterKind=kind;
+  get('creation-title').textContent=kind==='page'?'Nova página':'Nova apresentação';
+  const names=kind==='page'?['Página']:['Capa','Introdução'];
+  get('starter-sequence').replaceChildren(...names.map((name,index)=>{
+    const card=node('div','','starter-page');
+    const title=node('strong',index?'Introdução':draftName.value.trim()||'Título do projeto');
+    if(!index)title.id='starter-project-title';
+    card.append(title,node('small',name));
+    return card;
+  }));
+}
+draftName.addEventListener('input',()=>{get('starter-project-title').textContent=draftName.value.trim()||'Título do projeto';});
+
+function prepareDraftFrame() {
+  const frame=frameFor('montar');
+  frame.hidden=false;
+  frame.inert=true;
+  frame.classList.add('preloading');
+}
+function forwardDraft() {
+  if(!compositionReady||!pendingDraft||pendingDraft.sent)return;
+  pendingDraft.sent=true;
+  clearTimeout(pendingDraft.timer);
+  const {request,name,kind}=pendingDraft;
+  post('montar',{type:'mesa:new-draft',request,name,kind});
+}
+function finishDraft(error,id) {
+  if(!pendingDraft)return;
+  clearTimeout(pendingDraft.timer);
+  pendingDraft=undefined;
+  get('start-draft').disabled=draftName.disabled=false;
+  get('draft-feedback').textContent=error||'';
+  const frame=frames.get('montar');
+  if(frame){frame.inert=false;frame.classList.remove('preloading');frame.hidden=route().screen!=='montar';}
+  if(!error){
+    draftForm.reset();
+    if(route().screen==='nova')location.hash='montar/rascunho/'+id;
+    else if(route().screen==='montar-inicio')showDrafts('montar-inicio');
+  }
+}
+draftForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  const name=draftName.value.trim();
+  if(!name||pendingDraft)return;
+  pendingDraft={name,kind:starterKind,request:crypto.randomUUID(),timer:setTimeout(()=>finishDraft('Montar demorou para abrir. Tente novamente.'),45_000)};
+  draftName.disabled=get('start-draft').disabled=true;
+  get('draft-feedback').textContent='Criando rascunho…';
+  prepareDraftFrame();
+  forwardDraft();
+});
+
 function setContext(screen) {
   const back = get('mesa-back'), detail = get('mesa-detailbar');
-  detail.hidden = screen!=='obra' && screen!=='capitulo';
+  detail.hidden = !['obra','capitulo','montar','nova'].includes(screen);
   if (detail.hidden) return;
+  if (screen==='montar'||screen==='nova') {
+    back.href='#montar';back.textContent='← Criações';get('mesa-destination').textContent=screen==='montar'?'Edição':'Nova criação';
+    return;
+  }
   const portfolio = screen==='obra';
   back.href = portfolio?'#portfolio':'#site';
   back.textContent = portfolio?'← Obras do Portfólio':'← Capítulos do site';
@@ -148,13 +225,15 @@ function setContext(screen) {
 }
 
 function render() {
-  const {area,screen,action} = route();
+  const {area,screen,action,kind} = route();
   if (tools[screen]) {
     frameFor(screen);
     document.body.dataset.workspace = screen;
   } else delete document.body.dataset.workspace;
   for (const [name,section] of Object.entries(screens)) section.hidden = name!==screen;
   for (const [name,frame] of frames) frame.hidden = name!==screen;
+  if (pendingDraft && screen!=='montar') prepareDraftFrame();
+  if (screen==='nova') drawStarter(kind);
   for (const link of document.querySelectorAll('.mesa-nav a')) {
     if (link.hash==='#'+area) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
@@ -166,7 +245,7 @@ function render() {
   pendingCreation = screen==='montar' ? action : undefined;
   forwardPortfolio();
   forwardCreation();
-  if (screen==='inicio') showLatestDraft();
+  if (screen==='inicio'||screen==='montar-inicio') showDrafts(screen);
   if (screen==='portfolio') loadCatalog();
 }
 
@@ -200,7 +279,7 @@ window.addEventListener('message',event=>{
     const {id,name,request} = data;
     if (pendingModel || !findModel(id) || typeof name!=='string' || !name.trim() || name.length>120 || typeof request!=='string') return;
     pendingModel = {id,name:name.trim(),request,timer:setTimeout(()=>finishModel('Montar demorou para abrir. Tente novamente.'),45_000)};
-    location.hash = 'montar';
+    location.hash = 'montar/editar';
     forwardModel();
   }
   if (event.source===frames.get('obra')?.contentWindow) {
@@ -213,7 +292,7 @@ window.addEventListener('message',event=>{
     }
     if (data?.type==='mesa:compose-image' && typeof data.url==='string' && data.url.startsWith('/mesa-media/')) {
       pendingImage = data;
-      location.hash = 'montar';
+      location.hash = 'montar/editar';
       forwardImage();
     }
   }
@@ -223,9 +302,10 @@ window.addEventListener('message',event=>{
       forwardImage();
       forwardModel();
       forwardCreation();
+      forwardDraft();
     }
-    if (data?.type==='mesa:open-models') location.hash = 'acervo';
     if (data?.type==='mesa:model-result' && pendingModel?.request===data.request) finishModel(data.error);
+    if (data?.type==='mesa:draft-result' && pendingDraft?.request===data.request) finishDraft(data.error,data.id);
   }
 });
 

@@ -8,6 +8,7 @@ import {storyTopic} from './lab-story-model.mjs';
 import {addStoryTopic,insertStoryPage,removeStoryPhoto,createStoryTemplate,setStoryImageScroll} from './lab-story-project.mjs';
 import {pageRows,pageFingerprint,fullCatalog,changeContent,duplicatePage,moveSelected} from './lab-desk-model.mjs';
 import {libraryList,librarySave} from './lab-project-library.mjs';
+import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const frame=$('engine'),hadDraft=Boolean(localStorage.getItem('labmattar-pages-v1'));
 const inMesa=new URLSearchParams(location.search).get('mesa')==='1'&&window.parent!==window;
@@ -128,7 +129,7 @@ async function select(id){
     else if(restorePageFocus)$('gallery').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
   }else if(innerWidth<=800)document.body.dataset.inspectorOpen='true';
 }
-function setMode(value){mode=value;document.body.dataset.mode=value;$('returnToPages').hidden=value==='desk';$('configurationName').textContent=documentValue.name+' / '+row()?.section+' / Página '+String((row()?.index||0)+1).padStart(2,'0');}
+function setMode(value){mode=value;document.body.dataset.mode=value;$('returnToPages').hidden=value==='desk';$('configurationName').textContent=documentValue.name+' / '+row()?.section+' / Página '+String((row()?.index||0)+1).padStart(2,'0');if(inMesa)document.querySelector('.topbar .brand > div').textContent=value==='configure'?'Compor':'Montar';}
 async function configure(target='edit'){await flushText();await native(async()=>{await api.selectPage(selectedId);api.workspace(target);setMode('configure');});}
 async function backToPages(){if(api.isBusy()){toast('Aguarde a operação atual terminar.');return;}const dialog=host.document.getElementById('labDeliveryDialog');if(dialog.open)host.document.getElementById('labDeliveryBack').click();setMode('desk');read();fieldKey='';render();await saveCurrent();}
 async function openProject(key){if(loading||key===currentKey)return;await flushText();await saveCurrent();loading=true;$('saveState').textContent='Abrindo projeto…';const old=api.snapshot(),oldKey=currentKey;try{const saved=records.find(p=>p.id===key),next=saved?.document||await loadStoryPreset(key.replace('reference:',''));await native(()=>api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(p=>p.id===saved?.currentPageId))}));currentKey=key;history=[];filter='';read();fieldKey='';render();await saveCurrent();}catch(error){currentKey=oldKey;await api.load(old.document,{currentIndex:old.document.pages.findIndex(p=>p.id===old.currentPageId)});throw error;}finally{loading=false;scheduleRead();}}
@@ -263,6 +264,7 @@ async function boot(){
 const manifest=await fetch('/presentation-models/thumbs/manifest.json').then(r=>{if(!r.ok)throw Error('Não foi possível carregar as miniaturas.');return r.json();});for(const p of manifest.projects)for(const page of p.pages){thumbs.set(page.id+':'+page.fingerprint,page.image);knownThumbs.set(page.id,page.image);}
 records=await libraryList();frame.src='/compor.html?studio=1&workspace=edit&embedded=mesa#laboratorio';for(let n=0;n<1200;n++){try{host=frame.contentWindow;api=host.LabPages;if(api?.snapshot&&host.LabRenderer&&host.document.getElementById('labPages')?.dataset.ready==='true')break;}catch{}await new Promise(r=>setTimeout(r,50));}if(!api?.snapshot)throw Error('O editor de páginas não terminou de carregar. Recarregue a ferramenta.');
 const style=host.document.createElement('style');style.textContent='#labStudioToggle{display:none!important}';host.document.head.append(style);host.document.querySelector('[data-workspace-view=pages]').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();run(backToPages);},true);
+if(inMesa)installMesaCompor(host);
 for(const id of ['labDeliveryDialog','labStoryDialog'])host.document.getElementById(id).addEventListener('close',()=>{if(mode==='export'||mode==='section'){setMode('desk');scheduleRead();}});
 host.addEventListener('labmattar:pages-commit',scheduleRead);new MutationObserver(()=>{const status=host.document.getElementById('labExportStatus');if(status.textContent)$('operationStatus').textContent=status.textContent;if(previewBusy&&status.textContent)$('presentationStatus').textContent=status.textContent;if(status.dataset.state==='error')toast(status.textContent,true);}).observe(host.document.getElementById('labExportStatus'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-state']});
 read();const previous=records.find(p=>p.id===localStorage.getItem('labmattar-desk-active-v1'));if(previous&&(!hadDraft||inMesa)){await api.load(previous.document,{currentIndex:previous.document.pages.findIndex(p=>p.id===previous.currentPageId)});currentKey=previous.id;read();}else{const preset=STORY_PRESETS.find(p=>documentValue.pages.some(page=>page.id.startsWith(p.id+'-page-')));currentKey=previous?.document.pages.some(p=>p.id===selectedId)?previous.id:preset?'reference:'+preset.id:'project-'+crypto.randomUUID();}
@@ -285,6 +287,13 @@ function connectMesaLibrary(){
     icon.setAttribute('aria-hidden','true');
     return icon;
   };
+  $('returnToPages').prepend(makeIcon('back'));
+  $('returnToPages').classList.remove('primary');
+  document.querySelector('.top-actions').before($('configurationName'));
+  $('returnToPages').onclick=()=>run(async()=>{
+    await backToPages();
+    if(mode==='desk')$('montar-stage-edit').focus();
+  });
   outline.hidden=false;
   $('newPage').replaceChildren(makeIcon('plus'),'Página');
   $('newPage').title='Adicionar página depois da selecionada';

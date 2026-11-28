@@ -21,6 +21,7 @@
   const localInput=by("labAcervoLocalInput"),search=by("labAcervoSearch");
   const filterBar=by("labAcervoFilters"),localDialog=by("labAcervoLocalDialog");
   let publicIndex=null,publicTrail=[],publicCurrent=null,mediaFilter="all",currentPublicItems=[];
+  let publicMediaKind="all",localMediaKind="all";
   let publicRenderRevision=0;
   const publicProjects=new Map(),localVideoUrls=new Map();
   const pool=new Map();
@@ -130,7 +131,7 @@
     by("labAcervoBack").hidden=activeProvider==="public"?!publicTrail.length:activeProvider!=="dropbox"||!folder;
     by("labAcervoMore").hidden=activeProvider!=="dropbox"||!cursor;
     if(search)search.parentElement.hidden=activeProvider!=="public";
-    if(filterBar)filterBar.hidden=activeProvider!=="public";
+    if(filterBar)filterBar.hidden=activeProvider!=="public"||publicMediaKind!=="all";
     by("labAcervoProvidersBack").hidden=activeProvider==="public";
   }
   function groupFor(kind){
@@ -142,7 +143,8 @@
     const header=document.createElement("div");
     header.className="lm-acervo-group-heading";
     const label=document.createElement("strong");
-    label.textContent=kind==="folder"?"PASTAS":"FOTOGRAFIAS E VÍDEOS";
+    label.textContent=kind==="folder"?"PASTAS":activeProvider==="public"&&publicMediaKind==="image"?"FOTOGRAFIAS":
+      activeProvider==="public"&&publicMediaKind==="video"?"VÍDEOS":"FOTOGRAFIAS E VÍDEOS";
     const count=document.createElement("span");
     count.className="lm-acervo-group-count";
     header.append(label,count);
@@ -239,7 +241,7 @@
     const photos=currentPublicItems.filter(x=>x.kind==="image").length;
     const videos=currentPublicItems.filter(x=>x.kind==="video").length;
     if(filterBar){
-      filterBar.hidden=activeProvider!=="public"||photos+videos===0;
+      filterBar.hidden=activeProvider!=="public"||publicMediaKind!=="all"||photos+videos===0;
       for(const button of filterBar.querySelectorAll("[data-acervo-filter]")){
         const mode=button.dataset.acervoFilter;
         const count=mode==="all"?photos+videos:mode==="image"?photos:videos;
@@ -252,9 +254,11 @@
     show(visible);
     const parts=[];
     if(folders)parts.push(folders+(folders===1?" pasta":" pastas"));
-    if(photos||videos)parts.push(photos+videos+(photos+videos===1?" arquivo":" arquivos"));
+    const mediaCount=mediaFilter==="image"?photos:mediaFilter==="video"?videos:photos+videos;
+    if(mediaCount)parts.push(mediaCount+(mediaCount===1?" arquivo":" arquivos"));
+    const instruction=publicMediaKind==="image"?"Selecione uma imagem.":publicMediaKind==="video"?"Selecione um vídeo.":"Clique em uma fotografia ou vídeo para inserir.";
     notify((parts.join(" · ")||"Nenhum item")+" · "+
-      (publicTrail.length?"Clique em uma fotografia ou vídeo para inserir.":"Abra uma pasta para explorar os projetos."));
+      (publicTrail.length?instruction:"Abra uma pasta para explorar os projetos."));
   }
   async function renderPublic(){
     if(activeProvider!=="public")return;
@@ -297,11 +301,11 @@
   function openPublicFolder(item){
     if(!item?.id)return;
     const projectId=item.projectId||publicTrail[0]?.projectId;
-    mediaFilter="all";publicTrail.push({id:item.id,name:item.name,projectId});
+    mediaFilter=publicMediaKind;publicTrail.push({id:item.id,name:item.name,projectId});
     if(search)search.value="";
     renderPublic().catch(error=>notify(error.message));
   }
-  function openPublic(){
+  function openPublic({kind="all"}={}){
     if(!overlay.hidden){if(activeProvider==="public")return;displayProviders();}
     else{
       previousFocus=document.activeElement;
@@ -309,7 +313,8 @@
       document.body.classList.add("lm-acervo-open");
       dialog.focus({preventScroll:true});
     }
-    activeProvider="public";publicTrail=[];mediaFilter="all";
+    publicMediaKind=kind==="image"||kind==="video"?kind:"all";
+    activeProvider="public";publicTrail=[];mediaFilter=publicMediaKind;
     if(search)search.value="";
     sources.hidden=true;setup.hidden=true;browser.hidden=false;
     notify("Carregando 01_Portfolio…");
@@ -452,7 +457,8 @@
     }catch(error){displayProviders();notify(error.message)}
   }
   root.addEventListener("click",event=>{
-    if(event.target.closest("[data-acervo-open]"))openPublic();
+    const trigger=event.target.closest("[data-acervo-open]");
+    if(trigger)openPublic({kind:trigger.dataset.acervoKind});
   });
   overlay.addEventListener("click",event=>{
     if(event.target===overlay){closeDialog();return}
@@ -468,7 +474,7 @@
   });
   by("labAcervoBack").addEventListener("click",()=>{
     if(activeProvider==="public"){
-      publicTrail.pop();mediaFilter="all";if(search)search.value="";
+      publicTrail.pop();mediaFilter=publicMediaKind;if(search)search.value="";
       renderPublic().catch(error=>notify(error.message));return;
     }
     const parent=folder.split("/").filter(Boolean).slice(0,-1);
@@ -479,7 +485,7 @@
   });
   filterBar?.addEventListener("click",event=>{
     const button=event.target.closest("[data-acervo-filter]");
-    if(!button||activeProvider!=="public")return;
+    if(!button||activeProvider!=="public"||publicMediaKind!=="all")return;
     const mode=button.dataset.acervoFilter;
     if(!["all","image","video"].includes(mode))return;
     mediaFilter=mode;paintPublicItems();
@@ -606,17 +612,23 @@
     by("labAcervoCurrent").textContent=result;notify(result);
     if(inserted&&!overlay.hidden)closeDialog();
   }
-  function chooseLocal(onlyVideos=false){
-    localInput.accept=onlyVideos?"video/mp4,video/webm,video/quicktime":
-      "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime";
+  function chooseLocal(kind="all"){
+    localMediaKind=kind===true||kind==="video"?"video":kind==="image"?"image":"all";
+    const images="image/jpeg,image/png,image/webp,image/gif", videos="video/mp4,video/webm,video/quicktime";
+    localInput.accept=localMediaKind==="video"?videos:localMediaKind==="image"?images:images+","+videos;
     localInput.value="";
     localInput.click();
   }
-  by("labAcervoLocal").addEventListener("click",()=>chooseLocal(false));
-  localDialog?.addEventListener("click",()=>chooseLocal(false));
+  by("labAcervoLocal").addEventListener("click",event=>chooseLocal(event.currentTarget.dataset.acervoKind));
+  localDialog?.addEventListener("click",()=>chooseLocal(activeProvider==="public"?publicMediaKind:"all"));
   by("labClipLocal").addEventListener("click",()=>chooseLocal(true));
   localInput.addEventListener("change",()=>{
-    const files=[...localInput.files];if(files.length)addLocalFiles(files).catch(error=>{
+    const files=[...localInput.files];
+    if(localMediaKind!=="all"&&files.some(file=>!file.type.startsWith(localMediaKind+"/"))){
+      const message=localMediaKind==="image"?"Escolha um arquivo de imagem.":"Escolha um arquivo de vídeo.";
+      by("labAcervoCurrent").textContent=message;notify(message);return;
+    }
+    if(files.length)addLocalFiles(files).catch(error=>{
       by("labAcervoCurrent").textContent=error.message;
     });
   });

@@ -828,7 +828,7 @@ async function init(){
   });
   // Acervo videos are backgrounds, never movable composition elements.
   // Legacy clips are still rendered for previously saved projects.
-  by('labClipOpen').addEventListener('click',()=>window.LabAcervo?.openPublic?.());
+  by('labClipOpen').addEventListener('click',event=>window.LabAcervo?.openPublic?.({kind:event.currentTarget.dataset.acervoKind}));
   window.addEventListener('labmattar:acervo-video-select',event=>{
     if(!pages.length||busy||switching)return;
     try{
@@ -839,7 +839,7 @@ async function init(){
         mContent:state.mContent==='solid'?'photo':state.mContent});
       enabled=true;renderBackgroundVideo();commit();
       setWorkspaceView('edit');
-      document.querySelector('button[data-mobile-module="fundo"]')?.click();
+      (document.querySelector('button[data-mesa-video]')||document.querySelector('button[data-mobile-module="fundo"]'))?.click();
       notify(backgroundVideo.name+' aplicado como vídeo de fundo.');
     }catch(error){notify(error.message,true);}
   });

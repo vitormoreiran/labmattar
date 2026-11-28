@@ -2,10 +2,11 @@
  * Modelo puro, serializavel e reversivel. Nao renderiza nem altera a Matriz.
  * Formatos futuros usam novos adaptadores, nao alteram este schema retroativamente.
  */
+import { A4_MILLIMETERS } from './lab-geometry.mjs';
 export const DOCUMENT_KIND="labmattar.composition";
 export const SCHEMA_VERSION=1;
 export const OFFICIAL_M_MASK="/ambiente-editorial/media/m-publicado.svg";
-const FORMATS={horizontal:[16,9],vertical:[9,16],quadrado:[1,1],editorial:[Math.SQRT2,1]};
+const FORMATS={horizontal:[16,9],vertical:[9,16],quadrado:[1,1],editorial:[Math.SQRT2,1],a4:A4_MILLIMETERS};
 const CHOICES={
   color:["neutral","white","black","beige","green","red","blue","brown"],
   inkColor:["auto","neutral","white","black","beige","green","red","blue","brown"],
@@ -79,8 +80,11 @@ export function wordFonts(value,title){
   check(Array.isArray(value)&&value.length<=(String(title).match(/\S+/g)||[]).length,"fontes por palavra");
   return value.map(font=>font===null?null:enumValue(font,["univers","perpetua"],"fonte da palavra"));
 }
+export function formatRatioFor(format){
+  return FORMATS[enumValue(format,Object.keys(FORMATS),"formato")];
+}
 export function dimensionsFor(format,maxEdge){
-  const ratio=FORMATS[enumValue(format,Object.keys(FORMATS),"formato")];
+  const ratio=formatRatioFor(format);
   check(maxEdge===1920||maxEdge===3840,"perfil de qualidade");
   const a=ratio[0],b=ratio[1],major=Math.max(a,b);
   return {width:Math.round(maxEdge*a/major),height:Math.round(maxEdge*b/major)};
@@ -224,4 +228,3 @@ export function verifyRoundTrip(doc,photoCatalog){
   check(JSON.stringify(doc)===JSON.stringify(normalized),"documento alterado ou campos não reconhecidos");
   return state;
 }
-

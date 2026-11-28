@@ -353,7 +353,7 @@
         }
       }
     }
-    return {width:frame.width,height:frame.height,...(photoVisual?{photoVisual}:{}),outputWidth:width,outputHeight:height,items,...(live?{media}:{}),...(videoVisual?{videoVisual}:{}),...(backgroundFrame.frameSeconds!==undefined?{backgroundFrameSeconds:backgroundFrame.frameSeconds}:{}),sectionBackground:window.LabPages?.sectionBackground?.(),warnings:[...new Set(warnings)],rasterized};
+    return {width:frame.width,height:frame.height,format:board.dataset.format,...(photoVisual?{photoVisual}:{}),outputWidth:width,outputHeight:height,items,...(live?{media}:{}),...(videoVisual?{videoVisual}:{}),...(backgroundFrame.frameSeconds!==undefined?{backgroundFrameSeconds:backgroundFrame.frameSeconds}:{}),sectionBackground:window.LabPages?.sectionBackground?.(),warnings:[...new Set(warnings)],rasterized};
     }finally{await backgroundFrame.restore();}
   }
   async function rasterize(){

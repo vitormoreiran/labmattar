@@ -1,4 +1,12 @@
 // Conteúdo tem uma única escala. Recortar é permitido; esticar não é.
+export const A4_MILLIMETERS=Object.freeze([210,297]);
+
+export function paperSizePoints(scene){
+  return scene.format==='a4'
+    ? A4_MILLIMETERS.map(mm=>mm*72/25.4)
+    : [scene.width*.75,scene.height*.75];
+}
+
 const positive=(value,name)=>{
   if(!Number.isFinite(value)||value<=0)throw Error('Dimensão inválida: '+name+'.');
   return value;

@@ -1,4 +1,5 @@
 import { models } from './modelos-data.mjs';
+import { dimensionsFor } from '../composicao-document.mjs';
 
 const get = id => document.getElementById(id);
 const collection = get('model-collection');
@@ -26,8 +27,10 @@ function showPage(index) {
   pageIndex = index;
   const page = selected.pages[index];
   previewImage.alt = page.title.replace(/\n/g,' ');
-  previewImage.height = selected.format==='horizontal' ? 1080 : 1358;
-  previewImage.src = '/mesa-editor/modelos/'+selected.id+'-'+(index+1)+'.webp';
+  const {width,height} = dimensionsFor(selected.format,1920);
+  previewImage.width = width;
+  previewImage.height = height;
+  previewImage.src = '/mesa-editor/modelos/'+selected.id+'-'+(index+1)+'.webp?format='+selected.format;
   get('model-page').textContent = page.name;
   get('model-page-count').textContent = (index+1)+' / '+selected.pages.length;
   previous.disabled = index === 0;

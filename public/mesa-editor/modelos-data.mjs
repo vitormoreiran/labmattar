@@ -24,10 +24,10 @@ export const models = [
     group:'Páginas',
     name:'Página de leitura',
     projectName:'Práticas e processos',
-    format:'editorial',
-    formatLabel:'Editorial / √2:1',
+    format:'a4',
+    formatLabel:'A4 vertical / 210 × 297 mm',
     signatureLabel:'LABMATTAR / ESTUDO EDITORIAL',
-    layout:{margin:8,width:71,position:37,scale:75},
+    layout:{margin:8,width:100,position:14,scale:95},
     pages:[
       {
         name:'Leitura',
@@ -41,17 +41,17 @@ export const models = [
     group:'Documentos',
     name:'Proposta',
     projectName:'Proposta de projeto',
-    format:'editorial',
-    formatLabel:'Editorial / √2:1',
+    format:'a4',
+    formatLabel:'A4 vertical / 210 × 297 mm',
     signatureLabel:'LABMATTAR / PROPOSTA COMERCIAL',
-    layout:{margin:8,width:84,position:26,scale:70},
+    layout:{margin:8,width:100,position:11,scale:92},
     pages:[
       {
         name:'Proposta e escopo',
         title:'Proposta de projeto',
         titleFonts:['univers','perpetua','perpetua'],
         body:'Destinatário · [instituição]\nReferência · [projeto, versão e data]\n\nConcepção de uma experiência artística em diálogo com o contexto da instituição. O escopo prevê pesquisa, direção artística e desenvolvimento. A produção será dimensionada conforme espaço, público e equipe.',
-        layout:{position:43,scale:80},
+        layout:{position:14,scale:100},
       },
       {
         name:'Condições comerciais',
@@ -62,7 +62,6 @@ export const models = [
         name:'Próximos passos e aceite',
         title:'Próximos passos\ne aceite',
         body:'Confirmar o escopo, as condições de realização e a disponibilidade das equipes.\n\nAceite · [nome e função do responsável, data e forma de confirmação].',
-        layout:{position:43},
       },
     ],
   },
@@ -71,10 +70,10 @@ export const models = [
     group:'Documentos',
     name:'Documento editorial',
     projectName:'Dossiê de projeto',
-    format:'editorial',
-    formatLabel:'Editorial / √2:1',
+    format:'a4',
+    formatLabel:'A4 vertical / 210 × 297 mm',
     signatureLabel:'LABMATTAR / DOSSIÊ DE PROJETO',
-    layout:{margin:8,width:82,position:28,scale:70},
+    layout:{margin:8,width:100,position:11,scale:92},
     pages:[
       {
         name:'Abertura do dossiê',
@@ -83,7 +82,7 @@ export const models = [
         body:'Gastroperformance e food design. Conceito, pesquisa e realização de uma experiência artística.',
         color:'black',
         ink:'white',
-        layout:{position:50,scale:88},
+        layout:{position:42,scale:103},
       },
       {
         name:'Conceito e desenvolvimento',

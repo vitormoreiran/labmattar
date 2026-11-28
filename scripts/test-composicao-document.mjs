@@ -5,6 +5,7 @@ import {
   DOCUMENT_KIND,SCHEMA_VERSION,OFFICIAL_M_MASK,
   createProductionDocument,readProductionDocument,verifyRoundTrip,dimensionsFor
 } from "../public/composicao-document.mjs";
+import {paperSizePoints} from "../public/lab-geometry.mjs";
 
 const photoCatalog={
   "64":"/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
@@ -53,7 +54,8 @@ test("2K e 4K independem da janela e respeitam as proporções",()=>{
     horizontal:[[1920,1080],[3840,2160]],
     vertical:[[1080,1920],[2160,3840]],
     quadrado:[[1920,1920],[3840,3840]],
-    editorial:[[1920,1358],[3840,2715]]
+    editorial:[[1920,1358],[3840,2715]],
+    a4:[[1358,1920],[2715,3840]]
   };
   for(const [format,sizes] of Object.entries(profiles)){
     for(const [index,edge] of [1920,3840].entries()){
@@ -65,6 +67,11 @@ test("2K e 4K independem da janela e respeitam as proporções",()=>{
       assert.deepEqual(readProductionDocument(doc,photoCatalog),{...state,format});
     }
   }
+});
+test("A4 usa a medida física da folha e as outras superfícies preservam a escala de impressão",()=>{
+  const a4=paperSizePoints({format:"a4",width:840,height:1188});
+  assert.deepEqual(a4.map(value=>Number((value*25.4/72).toFixed(6))),[210,297]);
+  assert.deepEqual(paperSizePoints({format:"editorial",width:1000,height:707}),[750,530.25]);
 });
 test("não reinterpreta ou sobrescreve documentos manipulados",()=>{
   const doc=generate();
@@ -169,4 +176,3 @@ test('documentos anteriores conservam o centro do texto e do M expandido',()=>{
   assert.equal(restored.textPositionY,50);assert.equal(restored.mExpandedPositionY,50);assert.equal(restored.mPositionY,15);
   assert.equal(JSON.stringify(doc),before);
 });
-

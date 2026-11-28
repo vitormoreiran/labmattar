@@ -111,6 +111,11 @@ html body #labArtboard{
  --lm-type-body-size:var(--lm-type-page-body-size);
  --lm-type-detail-size:var(--lm-type-page-detail-size);
 }
+/* A4 is sized for individual reading, approximately 11.5 pt and 8.75 pt at print size. */
+html body #labArtboard[data-format="a4"]{
+ --lm-type-body-size:1.93cqw;
+ --lm-type-detail-size:1.47cqw;
+}
 /* Perpetua is an alternate letterform INSIDE Título, never a fifth scale. */
 html body [data-lm-text-role="title"]:is(.perpetua,.p,em):not(#__lm_type_guard__),
 html body :is(.perpetua,.p,em) [data-lm-text-role="title"]:not(#__lm_type_guard__){

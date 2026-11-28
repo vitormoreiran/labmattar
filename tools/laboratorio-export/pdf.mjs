@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit/js/pdfkit.standalone.js';
 import {Buffer} from 'buffer';
-import {fitBox,vectorTransform} from '../../public/lab-geometry.mjs';
+import {fitBox,paperSizePoints,vectorTransform} from '../../public/lab-geometry.mjs';
 function color(value){
   if(value.startsWith('#'))return value;
   const numbers=value.match(/[\d.]+/g);
@@ -55,10 +55,11 @@ export async function createPDF(scenes,fonts){
   }}
   try{
     for(const scene of scenes){
-      doc.addPage({size:[scene.width*.75,scene.height*.75],margin:0});
-      doc.save().scale(.75).rect(0,0,scene.width,scene.height).clip();draw(await pdfImages(scene.items));doc.restore();
+      const size=paperSizePoints(scene);
+      doc.addPage({size,margin:0});
+      const scale=Math.min(size[0]/scene.width,size[1]/scene.height);
+      doc.save().scale(scale).rect(0,0,scene.width,scene.height).clip();draw(await pdfImages(scene.items));doc.restore();
     }
     doc.end();return await output;
   }catch(error){doc.end();throw error;}
 }
-

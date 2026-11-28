@@ -4,7 +4,7 @@ import {normalizeImageAssets,normalizeGallery} from './lab-gallery-model.mjs';
 import {installGalleryEditor} from './lab-gallery-ui.mjs';
 import {lowContrastPages} from './lab-application-rules.mjs';
 import {createPage,createMotion,motionBox,createClip,clipBox,privateClipUrl,createBackgroundVideo,backgroundVideoUrl,readSequence,sequenceDocument,movePage,SEQUENCE_KIND,privatePhotoCatalog,createSection,sectionState,hasSectionText,applyDocumentSignature} from './lab-sequence.mjs?v=20261118-apresentacoes';
-import {createProductionDocument,verifyRoundTrip} from './composicao-document.mjs';
+import {createProductionDocument,formatRatioFor,verifyRoundTrip} from './composicao-document.mjs';
 import {motionFrame,officialFonts,webDocument,download} from './lab-presentation-export.mjs?v=20261118-apresentacoes';
 import {persistProjectDraft,pagesToSections,fetchMotionCatalog} from './lab-project-lifecycle.mjs';
 import {installStoryEditor} from './lab-story-ui.mjs?v=20261118-paginas-organizadas';
@@ -48,7 +48,7 @@ function renderDelivery(){
   document.querySelector('.lab-delivery-quality').hidden=deliveryFormat==='mp4';
   const slug=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,72)||'nova-apresentacao';
   by('labPublicationAddress').textContent='labmattar.com/capitulo-4/'+slug+'/';
-  const names={horizontal:'Horizontal / 16:9',vertical:'Vertical / 9:16',quadrado:'Quadrado / 1:1',editorial:'Editorial / √2:1'};
+  const names={horizontal:'Horizontal / 16:9',vertical:'Vertical / 9:16',quadrado:'Quadrado / 1:1',editorial:'Editorial / √2:1',a4:'A4 / 210 × 297 mm'};
   const included=deliveryFormat==='png'||(deliveryFormat==='mp4'&&by('labVideoScope').value==='current')?[{page:pages[current],index:current}]:pages.map((page,index)=>({page,index}));
   by('labDeliveryName').textContent=name;by('labDeliveryCount').textContent=story&&deliveryFormat==='html'?story.topics.length+' SEÇÕES / '+story.topics.reduce((n,topic)=>n+topic.photoPageIds.length,0)+' FOTOS':included.length+' PÁGINA'+(included.length>1?'S':'');
   const list=by('labDeliveryPages');list.replaceChildren();
@@ -110,7 +110,7 @@ function renderPages(){
       button.setAttribute('aria-pressed',String(index===current));
       const number=document.createElement('span');number.className='lab-page-number';number.textContent=String(index+1).padStart(2,'0');
       const caption=document.createElement('span'),name=document.createElement('span'),format=document.createElement('small');
-      name.textContent=page.name;format.textContent=({horizontal:'16:9 / Horizontal',vertical:'9:16 / Vertical',quadrado:'1:1 / Quadrado',editorial:'Editorial'})[page.composition.pages[0].surface.format];
+      name.textContent=page.name;format.textContent=({horizontal:'16:9 / Horizontal',vertical:'9:16 / Vertical',quadrado:'1:1 / Quadrado',editorial:'Editorial',a4:'A4 vertical'})[page.composition.pages[0].surface.format];
       caption.append(name,format);button.append(number,caption);
       button.addEventListener('click',async()=>{try{await switchPage(index);by('labPageList').querySelector('[data-page-index="'+index+'"]')?.focus({preventScroll:true});}catch(error){notify(error.message,true);}});(targets.get(page.sectionId)||list).append(button);
     });pageListKey=listKey;
@@ -612,7 +612,7 @@ async function exportVideo(){
       await settled();applySectionVisual();renderMotions();renderBackgroundVideo();await settled();
       scene=await window.LabRenderer.capture({edge:1920,ask:false,live:true});
       await readyMedia(scene.media,signal);
-      const ratio={horizontal:[16,9],vertical:[9,16],quadrado:[1,1],editorial:[Math.SQRT2,1]}[pages[current].composition.pages[0].surface.format];
+      const ratio=formatRatioFor(pages[current].composition.pages[0].surface.format);
       const dimensions=videoSize(...ratio,by('labVideoQuality').value);
       if(size&&(size.width!==dimensions.width||size.height!==dimensions.height))throw Error('As páginas da sequência precisam ter as mesmas dimensões.');
       size=dimensions;renderFrame=frameRenderer(size.width,size.height,by('labVideoText').checked);

@@ -49,6 +49,7 @@ body[data-mesa-tool="apresentacao"] #configurationName {
 body[data-mesa-tool="apresentacao"]:not([data-mode="desk"]) {
   grid-template-rows:58px minmax(0,1fr);
 }
+body[data-mesa-tool="apresentacao"]:not([data-mode="desk"]) > .topbar { height:58px; }
 body[data-mesa-tool="apresentacao"]:not([data-mode="desk"]) .configuration-bar { display:none; }
 body[data-mesa-tool="apresentacao"]:not([data-mode="desk"]) #configurationName { display:block; }
 body[data-mesa-tool="apresentacao"]:not([data-mode="desk"]) #engine {

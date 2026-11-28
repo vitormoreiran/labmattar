@@ -74,6 +74,7 @@ export function installMesaCompor(host) {
   textDisclosure.replaceWith(disclosure('Formatação do texto',textSettings));
 
   const mediaPanel = get('labPanel-imagem');
+  mediaPanel.querySelector('.lab-gallery-tools')?.classList.add('mesa-compor-adjust','mesa-compor-image-gallery');
   const backdrop = mediaPanel.querySelector('[data-submodule="fundo"]');
   const library = get('labAcervo');
   const imageSources = actions(get('labAcervoLaunch'),get('labAcervoLocal'),'image');

@@ -254,13 +254,16 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-video 
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-media-settings > .lm-acervo-heading {
   display: none !important;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio [data-mesa-module="video"] :is(.lm-vocab-field,.mesa-compor-references,.mesa-compor-adjust:has(#labPhotoEffects),.lm-lab-field:has(> #labColor)),
+html body.lm-studio-open[data-mesa-compor] main #laboratorio [data-mesa-module="video"] :is(.lm-vocab-field,.mesa-compor-references,.mesa-compor-image-gallery,.mesa-compor-adjust:has(#labPhotoEffects),.lm-lab-field:has(> #labColor)),
 html body.lm-studio-open[data-mesa-compor] main #laboratorio [data-mesa-module="video"] :is(.lm-ctrl-focus-field,#labPhotoEffects),
 html body.lm-studio-open[data-mesa-compor] main #laboratorio [data-mesa-module="fundo"] :is(.mesa-compor-video-frame,.mesa-compor-video-status) {
   display: none !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio:has(#labArtboard[data-video-background="true"]) [data-mesa-module="video"] .mesa-compor-adjust:has(#labPhotoEffects) {
   display: block !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio:has(#labArtboard[data-video-background="true"]) #labClipEmpty {
+  display: none !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-video-frame:has(> [hidden]),
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-video-status:has(> button[hidden]),

@@ -8,7 +8,7 @@ import {storyTopic} from './lab-story-model.mjs';
 import {addStoryTopic,insertStoryPage,removeStoryPhoto,createStoryTemplate,setStoryImageScroll} from './lab-story-project.mjs';
 import {pageRows,pageFingerprint,fullCatalog,changeContent,duplicatePage,moveSelected} from './lab-desk-model.mjs';
 import {libraryList,librarySave} from './lab-project-library.mjs';
-import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs';
+import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=20261128-areas';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inMesa=new URLSearchParams(location.search).get('mesa')==='1'&&window.parent!==window;
 const frame=$('engine'),hadDraft=Boolean(localStorage.getItem('labmattar-pages-v1'));

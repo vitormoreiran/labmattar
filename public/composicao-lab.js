@@ -238,6 +238,12 @@
   let activePanel="pagina";
   function selectPanel(name){
     if(validPanels.includes(name))activePanel=name;
+    if(document.body.hasAttribute("data-mesa-compor")){
+      const inspector=by("laboratorio").querySelector(".lm-lab-inspector");
+      if(inspector.dataset.workspaceContext!=="edit")window.LabPages?.workspace("edit");
+      if(inspector.dataset.mesaModule!=="texto")inspector.querySelector('[data-mobile-module="texto"]')?.click();
+      return;
+    }
     for(const panel of editorPanels)panel.hidden=false;
   }
   selectPanel(activePanel);
@@ -1453,7 +1459,7 @@
     tourSpotlight.hidden=true;
     for(const trigger of tourTriggers)trigger.setAttribute("aria-expanded","false");
     if(originalModule&&document.body.classList.contains("lm-studio-open")){
-      const restore=document.querySelector('[data-mobile-module="'+originalModule+'"]');
+      const restore=document.querySelector(originalModule==="video"?"[data-mesa-video]":'[data-mobile-module="'+originalModule+'"]');
       if(restore&&restore.getAttribute("aria-pressed")!=="true")restore.click();
     }
     originalModule=null;
@@ -1478,7 +1484,11 @@
     tourBackdrop.hidden=false;
     tourSpotlight.hidden=false;
     const target=guidedTarget(step);
-    if(target)target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    if(target){
+      const folded=target.closest("details.mesa-compor-adjust");
+      if(folded)folded.open=true;
+      target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    }
     requestAnimationFrame(()=>{
       queueTourPosition();
       tourNext.focus({preventScroll:true});
@@ -1488,7 +1498,8 @@
     dismissHelp();
     tourReturnFocus=document.activeElement;
     const current=document.querySelector('.lm-composition-module-index [data-mobile-module][aria-pressed="true"]');
-    originalModule=current?.dataset.mobileModule||null;
+    originalModule=current?.dataset.mobileModule||
+      (document.querySelector('[data-mesa-video][aria-pressed="true"]')?"video":null);
     for(const trigger of tourTriggers)trigger.setAttribute("aria-expanded","true");
     renderTourStep(0);
   };

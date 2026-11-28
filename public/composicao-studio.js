@@ -207,7 +207,7 @@
     positionMoreMenu();
     if(compact&&lab.dataset.keyboard==='true'){
       const field=document.activeElement;
-      const panel=field?.closest('.lm-composition-module,#labPages,#labWorkflowMotion');
+      const panel=field?.closest('[data-mesa-inspector-scroll]')||field?.closest('.lm-composition-module,#labPages,#labWorkflowMotion');
       if(panel){
         const control=field.getBoundingClientRect(),bounds=panel.getBoundingClientRect();
         const visibleHeight=Math.min(control.height,Math.max(0,bounds.height-32));
@@ -267,6 +267,7 @@
     const placeholder=document.createComment("original action position");button.before(placeholder);return {button,placeholder};
   });
   function syncCompactActions(compact){
+    if(document.body.hasAttribute("data-mesa-compor"))return;
     const target=secondary?.querySelector(".lm-studio-secondary-tools");
     for(const {button,placeholder}of compactActions){
       if(compact&&target&&button.parentElement!==target)target.append(button);

@@ -284,13 +284,15 @@ function forwardImage() {
   pendingImage = null;
 }
 
-function finishModel(error) {
+function finishModel(error,id) {
   if (!pendingModel) return;
   const {request,timer} = pendingModel;
   pendingModel = undefined;
   clearTimeout(timer);
   post('acervo',{type:'mesa:model-result',request,error});
-  if (error && route().screen==='montar') location.hash = 'acervo';
+  if (location.hash!=='#montar/editar') return;
+  if (error) location.hash = 'acervo';
+  else if (/^project-[a-z0-9-]+$/i.test(id || '')) history.replaceState(null,'','#montar/rascunho/'+id);
 }
 
 function forwardModel() {
@@ -333,7 +335,7 @@ window.addEventListener('message',event=>{
       forwardCreation();
       forwardDraft();
     }
-    if (data?.type==='mesa:model-result' && pendingModel?.request===data.request) finishModel(data.error);
+    if (data?.type==='mesa:model-result' && pendingModel?.request===data.request) finishModel(data.error,data.id);
     if (data?.type==='mesa:draft-result' && pendingDraft?.request===data.request) finishDraft(data.error,data.id);
   }
 });

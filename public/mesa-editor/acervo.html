@@ -25,11 +25,10 @@
           <button class="model-primary" id="use-model" type="button">Criar em Montar</button>
         </div>
         <div class="model-stage">
-          <div class="model-sheet" aria-hidden="true">
-            <span class="model-sheet-signature">LABMATTAR</span>
-            <strong id="sheet-title"></strong>
-            <p id="sheet-body"></p>
-          </div>
+          <button type="button" id="model-preview" aria-haspopup="dialog" aria-label="Ampliar a página do modelo">
+            <img id="model-image" alt="" width="1920" height="1080">
+            <span class="model-preview-hint" aria-hidden="true">Ampliar</span>
+          </button>
         </div>
         <div id="model-pager" hidden>
           <p id="model-page" aria-live="polite"></p>
@@ -42,6 +41,14 @@
       </section>
     </div>
   </main>
+  <dialog id="model-preview-dialog" aria-labelledby="model-preview-title">
+    <div class="model-preview-heading">
+      <h2 id="model-preview-title"></h2>
+      <button type="button" id="model-preview-close">Fechar</button>
+    </div>
+    <img id="model-preview-image" alt="">
+    <p id="model-preview-copy"></p>
+  </dialog>
   <dialog id="model-dialog" aria-labelledby="model-dialog-title">
     <form>
       <h2 id="model-dialog-title">Usar modelo</h2>

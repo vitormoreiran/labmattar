@@ -8,7 +8,9 @@ const projectName = get('project-name');
 const status = get('model-status');
 const cancel = get('cancel-model');
 const submit = form.querySelector('[type="submit"]');
-const sheet = document.querySelector('.model-sheet');
+const preview = get('model-preview');
+const previewImage = get('model-image');
+const expandedPreview = get('model-preview-dialog');
 const previous = get('model-prev'), next = get('model-next');
 const options = new Map();
 let selected = models[0], pageIndex = 0, pending;
@@ -23,13 +25,9 @@ function element(tag,text,className) {
 function showPage(index) {
   pageIndex = index;
   const page = selected.pages[index];
-  sheet.dataset.format = selected.format;
-  sheet.dataset.paper = page.color || 'neutral';
-  sheet.style.setProperty('--title-scale',(page.scale || 70) / 100);
-  get('sheet-title').textContent = page.title;
-  const body = get('sheet-body');
-  body.textContent = page.body || '';
-  body.hidden = !page.body;
+  previewImage.alt = page.title.replace(/\n/g,' ');
+  previewImage.height = selected.format==='horizontal' ? 1080 : 1358;
+  previewImage.src = '/mesa-editor/modelos/'+selected.id+'-'+(index+1)+'.webp';
   get('model-page').textContent = page.name;
   get('model-page-count').textContent = (index+1)+' / '+selected.pages.length;
   previous.disabled = index === 0;
@@ -48,7 +46,7 @@ function select(model) {
 
 function openModel() {
   get('model-dialog-title').textContent = selected.name;
-  projectName.value = selected.name;
+  projectName.value = selected.projectName;
   status.textContent = '';
   dialog.showModal();
   projectName.select();
@@ -82,6 +80,14 @@ if (window.top === window) {
 
 previous.onclick = () => showPage(pageIndex-1);
 next.onclick = () => showPage(pageIndex+1);
+preview.onclick = () => {
+  const {title,body} = selected.pages[pageIndex];
+  get('model-preview-title').textContent = title.replace(/\n/g,' ');
+  get('model-preview-image').src = previewImage.src;
+  get('model-preview-copy').textContent = body || '';
+  expandedPreview.showModal();
+};
+get('model-preview-close').onclick = () => expandedPreview.close();
 get('use-model').onclick = openModel;
 cancel.onclick = () => dialog.close();
 dialog.addEventListener('cancel',event => { if (pending) event.preventDefault(); });

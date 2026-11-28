@@ -1,7 +1,7 @@
 import {assetURL,mesaPhotoKey} from './mesa-editor/acervo-reference.mjs';
 import {pickMesaMedia} from './mesa-editor/acervo.mjs';
 import {findModel} from './mesa-editor/modelos-data.mjs';
-import {createPage,sequenceDocument} from './lab-sequence.mjs';
+import {createModelProject} from './mesa-editor/modelos-projeto.mjs';
 import {checkProjectBytes} from './lab-project-lifecycle.mjs';
 import {STORY_PRESETS,loadStoryPreset} from './lab-story-presets.mjs';
 import {storyTopic} from './lab-story-model.mjs';
@@ -169,22 +169,8 @@ function draftSignature(){
       tr:{kind:'none',symbol:'M.svg',text:''},bl:{kind:'none',symbol:'M.svg',text:''},br:{kind:'none',symbol:'M.svg',text:''},
   }};
 }
-function newModel(model,name){
-  return createDraft(()=>{
-    const {state,photoCatalog}=context();
-    const signature=draftSignature();
-    const style={...state,format:model.format,background:'color',photo:'64',photoEffect:'auto',photoContrast:20,photoBlur:0,photoGlass:0,
-      focusX:50,focusY:50,mContent:'off',mCaption:'',marker:'none',symbol:'none',guides:'nenhuma',margin:9,textWidth:100,textPositionY:50,
-      type:'perpetua',titleFonts:[],signature,kicker:'',footerLeft:'',footerRight:''};
-    const pages=model.pages.map((page,index)=>{
-      const body=page.body || '';
-      return createPage({id:'page-'+crypto.randomUUID(),name:page.name,photoCatalog,maxEdge:1920,state:{...style,
-        color:page.color||'neutral',inkColor:page.ink||'black',titleScale:page.scale||70,
-        title:index===0?name:page.title,body,bodyMode:body?'visivel':'oculto',
-      }});
-    });
-    return sequenceDocument(name,pages,null,signature);
-  });
+function newModel(model,name,options){
+  return createDraft(()=>createModelProject(model,name,context(),options));
 }
 async function exportProject(){await flushText();await saveCurrent();const json=JSON.stringify(api.snapshot().document,null,2),url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(documentValue.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').toLowerCase()||'apresentacao')+'.labmattar.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Projeto editável salvo em JSON.');}
 async function present(){
@@ -383,7 +369,7 @@ function connectMesaLibrary(){
       let error;
       try{
         if(typeof name!=='string'||!name.trim()||name.length>120||!['page','presentation'].includes(kind))throw Error('Informe o nome e o tipo de criação.');
-        if(kind==='page')await newModel(findModel('abertura'),name.trim());
+        if(kind==='page')await newModel(findModel('abertura'),name.trim(),{blank:true});
         else await createDraft(()=>createStoryTemplate({...context(),name:name.trim(),signature:draftSignature(),minimal:true,solid:true}));
       }catch(exception){error=exception.message;}
       window.parent.postMessage({type:'mesa:draft-result',request,error,id:currentKey},location.origin);
@@ -408,7 +394,7 @@ function connectMesaLibrary(){
         if(!model||typeof name!=='string'||!name.trim()||name.length>120)throw Error('Modelo ou nome de projeto inválido.');
         await newModel(model,name.trim());
       }catch(exception){error=exception.message;}
-      window.parent.postMessage({type:'mesa:model-result',request,error},location.origin);
+      window.parent.postMessage({type:'mesa:model-result',request,error,id:currentKey},location.origin);
       return;
     }
     if(event.data?.type!=='mesa:compose-image')return;

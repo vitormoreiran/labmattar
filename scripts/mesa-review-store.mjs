@@ -26,7 +26,8 @@ export class MesaReview extends DurableObject {
     super(ctx,env);
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS manifest (expires INTEGER NOT NULL, bytes INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS parts (part INTEGER PRIMARY KEY, bytes BLOB NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS parts (part INTEGER PRIMARY KEY, bytes BLOB NOT NULL);
+      CREATE TABLE IF NOT EXISTS invitation (expires INTEGER NOT NULL, review TEXT NOT NULL, grant TEXT NOT NULL);`);
   }
 
   async store(request) {
@@ -64,10 +65,23 @@ export class MesaReview extends DurableObject {
   }
 
   async alarm() {
-    this.sql.exec('DELETE FROM manifest; DELETE FROM parts;');
+    this.sql.exec('DELETE FROM manifest; DELETE FROM parts; DELETE FROM invitation;');
   }
 
   async fetch(request) {
+    if(new URL(request.url).pathname==='/invitation'){
+      if(request.method==='POST'){
+        const {expires,review,grant}=await request.json();
+        if(!reviewToken.test(review)||!reviewToken.test(grant)||!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+reviewLifetime)return new Response(null,{status:400});
+        await this.ctx.storage.setAlarm(expires);
+        this.sql.exec('INSERT INTO invitation VALUES (?,?,?)',expires,review,grant);
+        return new Response(null,{status:201});
+      }
+      if(request.method==='GET'){
+        const row=this.sql.exec('SELECT expires,review,grant FROM invitation WHERE expires>?',Date.now()).toArray()[0];
+        return row?Response.json(row):new Response(null,{status:404});
+      }
+    }
     if (request.method === 'POST') return this.store(request);
     if (request.method === 'DELETE') {
       await this.alarm();

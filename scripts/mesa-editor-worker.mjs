@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { examples } from './mesa-editor-fixtures.mjs';
+import native from './mesa-native-seed.mjs';
+import { chapterAssetRoot } from './mesa-capitulo-3-runtime.mjs';
 import { reviewLifetime, reviewMissing, reviewToken } from './mesa-review-store.mjs';
 
 const COOKIE = '__Host-labmattar-mesa';
@@ -12,6 +14,10 @@ const videoTypes = new Map([['video/mp4','mp4'],['video/webm','webm']]);
 const DAY = 86_400;
 const imageTypes = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp'], ['image/avif', 'avif']]);
 const seedMedia = new Map(examples.project.gallery.map(img => [`01-aleteia/${img.file}`, img.path]));
+const siteMedia = new Map(native.assets);
+for (const [key,path] of native.assets) if(key.startsWith('aleteia/')) siteMedia.set(key.replace(/^aleteia\//,'01-aleteia/'),path);
+const extMime={jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',avif:'image/avif',png:'image/png',mp4:'video/mp4',webm:'video/webm'};
+const editorialScopes=['chapter','contact','gastro','invitation-copy'];
 const error = (message, status = 400) => Object.assign(new Error(message), { status });
 const json = (value, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const safeKey = key => typeof key === 'string' && /^[\w.-]+(?:\/[\w.-]+)*$/.test(key) && !key.split('/').some(part => part === '.' || part === '..');
@@ -22,6 +28,19 @@ const blockId = /^bloco-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const chapterLanguages = ['pt','en','es'];
 const gap = value => Number.isInteger(value) && value >= 0 && value <= 192;
 const reviewProject = /^(?:project-[a-z0-9-]{1,110}|reference:[a-z0-9-]{1,110})$/;
+const inviteCookie='__Host-labmattar-invite';
+
+function inviteStore(env,id){return env.MESA_REVIEW.get(env.MESA_REVIEW.idFromName('invite:'+id));}
+async function inviteId(code){
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)));
+  const hash=Array.from(bytes.subarray(0,16),byte=>byte.toString(16).padStart(2,'0')).join('');
+  return hash.replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
+}
+async function inviteDetails(env,id){
+  if(!env.MESA_REVIEW||!reviewToken.test(id))return null;
+  const response=await inviteStore(env,id).fetch('https://review.invalid/invitation');
+  return response.ok?response.json():null;
+}
 
 function matchesMedia(bytes,mime) {
   const start = (...signature) => signature.every((value,index) => bytes[index] === value);
@@ -46,15 +65,48 @@ function byteRange(range,size) {
 function seed(scope) {
   if (scope === 'chapter') return structuredClone(examples.chapter);
   if (scope === 'contact') return structuredClone(examples.contact);
-  const { gallery, ...info } = examples.project;
-  const slides = gallery.map(img => ({
-    id: `aleteia/${img.file}`, file: img.file, type: 'image', alt: img.alt,
-    caption_official: img.caption, caption_initialized: true, included: true,
-  }));
-  const category = 'JANTARES IMERSIVOS';
-  return { version: 1, project_categories: [category], projects: [{
-    ...info, id: 'aleteia', folder: '01-aleteia', category, active: true, cover: slides[0].file, cover_mode: 'single', slides,
-  }] };
+  if (scope==='gastro') return structuredClone(native.gastro);
+  if (scope==='invitation-copy') return structuredClone(native.invitation);
+  return {version:1,catalog:2,project_categories:native.categories.map(item=>item.name),site_categories:native.categories,projects:structuredClone(native.projects)};
+}
+
+function expandPortfolio(state) {
+  if(state.catalog===2) return {...state,site_categories:native.categories};
+  const base=seed('portfolio');
+  const projects=[...state.projects];
+  for(const project of base.projects) {
+    const old=projects.find(item=>item.id===project.id);
+    if(!old) projects.push(project);
+    else if(old.id==='aleteia') {
+      const numbers=new Set(old.slides.map(item=>/^aleteia-(\d+)\.webp$/.exec(item.file)?.[1]).filter(Boolean));
+      const extra=project.slides.filter(item=>!numbers.has(/\/(\d+)\.jpe?g$/.exec(siteMedia.get('aleteia/'+item.file)||'')?.[1]?.slice(-2)));
+      const existing=new Set(old.slides.map(item=>item.id));
+      old.slides.push(...extra.filter(item=>!existing.has(item.id)));
+    }
+  }
+  return {...state,catalog:2,projects,site_categories:base.site_categories,project_categories:[...new Set([...(state.project_categories||[]),...base.project_categories])]};
+}
+
+function validateNativeCopy(state,scope) {
+  const document=seed(scope);
+  const invalid=()=>{throw error('Revise os campos em português, inglês e espanhol.');};
+  function copy(target,input) {
+    if(!input||typeof input!=='object')invalid();
+    for(const [key,value] of Object.entries(target)){
+      const next=input[key];
+      if(Array.isArray(value)){
+        if(!Array.isArray(next)||next.length>20||next.some(line=>!text(line,2600)))invalid();
+        target[key]=next.map(line=>line.trim()).filter(Boolean);
+      }else if(typeof value==='object')copy(value,next);
+      else {
+        const limit=['summary','intro','feedback'].includes(key)?900:220;
+        if(!text(next,limit)||!next.trim())invalid();
+        target[key]=next.trim();
+      }
+    }
+  }
+  copy(document,state);
+  return document;
 }
 
 async function readJSON(request) {
@@ -78,6 +130,30 @@ async function readJSON(request) {
 
 export async function routeMesa(request, env) {
   const url = new URL(request.url);
+  if(url.pathname.startsWith('/convite/')){
+    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+    const grant=request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-invite=([0-9a-f-]{36})(?:;|$)/)?.[1];
+    if(!grant)return reviewMissing(request.method);
+    const invite=await inviteDetails(env,url.pathname.slice('/convite/'.length));
+    if(!invite||invite.grant!==grant)return reviewMissing(request.method);
+    const content=env.MESA_REVIEW.get(env.MESA_REVIEW.idFromName(invite.review));
+    return content.fetch(new Request('https://review.invalid/content',{method:request.method}));
+  }
+  if(url.pathname==='/mesa-api/invitations/open'){
+    if(request.method!=='POST'||request.headers.get('origin')!==url.origin)return json({error:'Origem inválida.'},403);
+    try{
+      const {code}=await readJSON(request);
+      const normalized=typeof code==='string'?code.trim().toLowerCase():'';
+      if(!normalized.startsWith('mesa-')||!reviewToken.test(normalized.slice(5)))throw error('Confira o código do convite.',404);
+      const id=await inviteId(normalized), invite=await inviteDetails(env,id);
+      if(!invite)throw error('Convite indisponível. Peça um novo código.',404);
+      const review=await env.MESA_REVIEW.get(env.MESA_REVIEW.idFromName(invite.review)).fetch('https://review.invalid/content',{method:'HEAD'});
+      if(!review.ok)throw error('A apresentação deste convite está indisponível.',404);
+      const response=json({href:'/convite/'+id});
+      response.headers.set('Set-Cookie',inviteCookie+'='+invite.grant+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+Math.max(0,Math.floor((invite.expires-Date.now())/1000)));
+      return response;
+    }catch(failure){return json({error:failure.status?failure.message:'Não foi possível abrir o convite.'},failure.status||500);}
+  }
   if (url.pathname.startsWith('/mesa-review/')) {
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const token = url.pathname.slice('/mesa-review/'.length);
@@ -91,7 +167,7 @@ export async function routeMesa(request, env) {
   if (!readOnly && request.headers.get('origin') !== url.origin) return json({ error: 'Origem inválida.' }, 403);
   let id = request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
   const fresh = !id;
-  if (fresh && (!readOnly || !['/mesa-api/chapter', '/mesa-api/contact', '/mesa-api/portfolio/state', '/mesa-api/acervo', '/mesa-api/reviews'].includes(url.pathname))) {
+  if (fresh && (!readOnly || ![...editorialScopes.map(scope=>'/mesa-api/'+scope), '/mesa-api/portfolio/state', '/mesa-api/acervo', '/mesa-api/reviews'].includes(url.pathname))) {
     return json({ error: 'Abra o Editor para iniciar a sessão de prévia.' }, 403);
   }
   if (fresh) id = crypto.randomUUID();
@@ -110,20 +186,23 @@ export class MesaEditorSession extends DurableObject {
       CREATE TABLE IF NOT EXISTS uploads (key TEXT PRIMARY KEY, mime TEXT, bytes INTEGER);
       CREATE TABLE IF NOT EXISTS media_chunks (key TEXT, part INTEGER, data BLOB, PRIMARY KEY(key, part));
       CREATE TABLE IF NOT EXISTS library_items (key TEXT PRIMARY KEY, name TEXT NOT NULL, source TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS review_links (token TEXT PRIMARY KEY, project TEXT NOT NULL, title TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, ready INTEGER NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS review_links (token TEXT PRIMARY KEY, project TEXT NOT NULL, title TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, ready INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS invitations (id TEXT PRIMARY KEY, code TEXT NOT NULL, review TEXT NOT NULL, title TEXT NOT NULL, expires INTEGER NOT NULL);`);
   }
 
   latest(scope) {
     const row = this.sql.exec('SELECT rev, body, saved_at FROM revisions WHERE scope=? ORDER BY rev DESC LIMIT 1', scope).toArray()[0];
-    return row ? { state: JSON.parse(row.body), etag: String(row.rev), savedAt: row.saved_at } : { state: seed(scope), etag: '0', savedAt: null };
+    const state=row?JSON.parse(row.body):seed(scope);
+    return {state:scope==='portfolio'?expandPortfolio(state):state,etag:row?String(row.rev):'0',savedAt:row?.saved_at??null};
   }
 
   knownMedia(folder, path) {
-    return safeKey(path) && (seedMedia.has(`${folder}/${path}`) || this.sql.exec('SELECT 1 FROM uploads WHERE key=?', `${folder}/${path}`).toArray().length > 0);
+    return safeKey(path) && Boolean(this.mediaMime(folder+'/'+path));
   }
 
   mediaMime(key) {
     if (!safeKey(key)) return null;
+    if(siteMedia.has(key)) return extMime[siteMedia.get(key).split('.').at(-1).toLowerCase()];
     return seedMedia.has(key) ? 'image/webp' : this.sql.exec('SELECT mime FROM uploads WHERE key=?',key).toArray()[0]?.mime;
   }
 
@@ -131,7 +210,7 @@ export class MesaEditorSession extends DurableObject {
     const items = new Map();
     const files = new Map(this.sql.exec('SELECT key, mime FROM uploads').toArray().map(row => [row.key,row.mime]));
     function item(key,name,source,alt = '') {
-      const mime = seedMedia.has(key) ? 'image/webp' : files.get(key);
+      const mime = siteMedia.has(key)?extMime[siteMedia.get(key).split('.').at(-1).toLowerCase()]:seedMedia.has(key)?'image/webp':files.get(key);
       if (!mime) return;
       items.set(key,{key,name,source,alt,type:imageTypes.has(mime) ? 'image' : 'video'});
     }
@@ -163,7 +242,7 @@ export class MesaEditorSession extends DurableObject {
       const old = previous.projects.find(x => x.id === p.id);
       if (old && p.folder !== old.folder) throw error('Pasta de projeto inválida.');
       for (const slide of p.slides) {
-        if (!slide || !text(slide.id, 256) || slides.has(slide.id) || !safeKey(slide.file) || !['image', 'youtube'].includes(slide.type) ||
+        if (!slide || !text(slide.id, 256) || slides.has(slide.id) || !safeKey(slide.file) || !['image', 'youtube','video'].includes(slide.type) ||
             !text(slide.caption_official, 20_000) || typeof slide.included !== 'boolean') throw error('Slide inválido.');
         slides.add(slide.id);
         const prior = old?.slides.find(x => x.id === slide.id);
@@ -175,6 +254,8 @@ export class MesaEditorSession extends DurableObject {
         }
         if (slide.type === 'youtube') {
           if (!/^[\w-]{11}$/.test(slide.youtube_id || '') || slide.file !== `youtube/${slide.youtube_id}` || slide.thumbnail || slide.display_file || slide.original_file) throw error('Vídeo inválido.');
+        } else if(slide.type==='video') {
+          if(!videoTypes.has(this.mediaMime(p.folder+'/'+slide.file)))throw error('Vídeo publicado indisponível.');
         } else if (['file', 'thumbnail', 'display_file', 'original_file'].some(k => slide[k] && !this.knownMedia(p.folder, slide[k]))) {
           throw error('Imagem não encontrada.');
         }
@@ -295,9 +376,13 @@ export class MesaEditorSession extends DurableObject {
     return this.ctx.storage.transactionSync(() => {
       const previous = this.latest(scope);
       if (previous.etag !== String(etag)) throw error('Uma versão mais recente já foi salva. Exporte suas alterações ou reabra o Editor.', 409);
-      if (scope === 'portfolio') this.validatePortfolio(state, previous.state, removedId);
+      if (scope === 'portfolio') {
+        this.validatePortfolio(state, previous.state, removedId);
+        state={...state,catalog:2,site_categories:native.categories};
+      }
       else if (scope === 'contact') state = this.validateContact(state);
-      else this.validateChapter(state);
+      else if(scope==='chapter') this.validateChapter(state);
+      else state=validateNativeCopy(state,scope);
       const rev = Number(etag) + 1, savedAt = new Date().toISOString();
       if (scope === 'portfolio') state = { ...state, revision: rev, updated_at: savedAt };
       if (rev === 1) this.sql.exec('INSERT INTO revisions VALUES (?,0,?,?)', scope, JSON.stringify(previous.state), savedAt);
@@ -315,7 +400,7 @@ export class MesaEditorSession extends DurableObject {
   restore(scope, revision, etag) {
     const entry = this.sql.exec('SELECT body FROM revisions WHERE scope=? AND rev=?', scope, Number(revision)).toArray()[0];
     if (!entry) throw error('Versão não encontrada.', 404);
-    const state = JSON.parse(entry.body);
+    const state = scope==='portfolio'?expandPortfolio(JSON.parse(entry.body)):JSON.parse(entry.body);
     if (scope === 'portfolio') {
       for (const liveProject of this.latest(scope).state.projects) {
         const project = state.projects.find(item => item.id === liveProject.id);
@@ -368,6 +453,38 @@ export class MesaEditorSession extends DurableObject {
     const result = await this.reviewStore(token).fetch('https://review.invalid/content',{method:'DELETE'});
     if (!result.ok) throw error('Não foi possível revogar este link.',502);
     this.sql.exec('DELETE FROM review_links WHERE token=?',token);
+    return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
+  }
+
+  listInvitations() {
+    const now=Date.now();
+    const reviews=this.sql.exec('SELECT token,title,expires FROM review_links WHERE ready=1 AND expires>? ORDER BY created DESC',now).toArray();
+    const invitations=this.sql.exec('SELECT i.id,i.code,i.title,i.expires FROM invitations i JOIN review_links r ON i.review=r.token WHERE i.expires>? ORDER BY i.rowid DESC',now).toArray();
+    return {reviews,invitations};
+  }
+
+  async createInvitation(body) {
+    const title=typeof body?.title==='string'?body.title.trim():'';
+    if(!title||title.length>120||!reviewToken.test(body?.review||''))throw error('Informe o nome e a versão de revisão do convite.');
+    const review=this.sql.exec('SELECT expires FROM review_links WHERE token=? AND ready=1 AND expires>?',body.review,Date.now()).toArray()[0];
+    if(!review)throw error('Versão de revisão indisponível.',404);
+    const [{count}]=this.sql.exec('SELECT COUNT(*) AS count FROM invitations WHERE expires>?',Date.now()).toArray();
+    if(count>=40)throw error('Revogue um convite ativo para criar outro.',409);
+    const code='mesa-'+crypto.randomUUID(), id=await inviteId(code), grant=crypto.randomUUID();
+    const result=await inviteStore(this.env,id).fetch('https://review.invalid/invitation',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expires:review.expires,grant,review:body.review}),
+    });
+    if(!result.ok)throw error('Não foi possível criar o convite.',502);
+    this.sql.exec('DELETE FROM invitations WHERE expires<=?',Date.now());
+    this.sql.exec('INSERT INTO invitations VALUES (?,?,?,?,?)',id,code,body.review,title,review.expires);
+    return {id,code,title,expires:review.expires};
+  }
+
+  async revokeInvitation(id) {
+    if(!reviewToken.test(id)||!this.sql.exec('SELECT 1 FROM invitations WHERE id=?',id).toArray().length)throw error('Convite indisponível.',404);
+    const result=await inviteStore(this.env,id).fetch('https://review.invalid/invitation',{method:'DELETE'});
+    if(!result.ok)throw error('Não foi possível revogar este convite.',502);
+    this.sql.exec('DELETE FROM invitations WHERE id=?',id);
     return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
   }
 
@@ -440,6 +557,11 @@ export class MesaEditorSession extends DurableObject {
     if (!safeKey(key)) throw error('Arquivo inválido.');
     const publicPath = seedMedia.get(key);
     const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    if(siteMedia.has(key)){
+      const response=await this.env.ASSETS.fetch(new Request(new URL(chapterAssetRoot+siteMedia.get(key),request.url),request));
+      if(!response.ok)throw error('Mídia publicada indisponível.',404);
+      return response;
+    }
     if (publicPath) {
       const response = await fetch(new URL(publicPath, 'https://labmattar.com'), { method: request.method, redirect: 'follow' });
       if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) throw error('Imagem pública indisponível.', 404);
@@ -476,16 +598,27 @@ export class MesaEditorSession extends DurableObject {
     const url = new URL(request.url), path = url.pathname, method = request.method;
     try {
       if (path.startsWith('/mesa-media/') && ['GET', 'HEAD'].includes(method)) return await this.media(request, decodeURIComponent(path.slice('/mesa-media/'.length)));
+      if(path==='/mesa-api/invitations'&&method==='GET')return json(this.listInvitations());
+      if(path==='/mesa-api/invitations'&&method==='POST')return json(await this.createInvitation(await readJSON(request)),201);
+      if(path.startsWith('/mesa-api/invitations/')&&method==='DELETE')return await this.revokeInvitation(path.slice('/mesa-api/invitations/'.length));
       if (path === '/mesa-api/reviews' && method === 'GET') return json({versions:this.listReviews(url.searchParams.get('project')??'')});
       if (path === '/mesa-api/reviews' && method === 'POST') return await this.createReview(request,url.searchParams.get('project')??'');
       if (path.startsWith('/mesa-api/reviews/') && method === 'DELETE') return await this.revokeReview(path.slice('/mesa-api/reviews/'.length));
-      const editorialHistory = /^\/mesa-api\/(chapter|contact)\/history(\/restore)?$/.exec(path);
+      const editorialHistory = /^\/mesa-api\/(chapter|contact|gastro|invitation-copy)\/history(\/restore)?$/.exec(path);
       if (editorialHistory?.[2] && method === 'POST') {
         const {revision,etag} = await readJSON(request);
         if (!Number.isSafeInteger(revision) || revision < 0) throw error('Versão inválida.');
         return json(this.restore(editorialHistory[1],revision,etag));
       }
       if (editorialHistory && !editorialHistory[2] && method === 'GET') return json({versions:this.history(editorialHistory[1])});
+      if (['/mesa-api/gastro','/mesa-api/invitation-copy'].includes(path)) {
+        const scope=path.slice('/mesa-api/'.length);
+        if(method==='GET')return json(this.latest(scope));
+        if(method==='POST'){
+          const {state,etag}=await readJSON(request);
+          return json(this.commit(scope,state,etag));
+        }
+      }
       if (path === '/mesa-api/chapter' && method === 'GET') return json(this.latest('chapter'));
       if (path === '/mesa-api/contact' && method === 'GET') return json(this.latest('contact'));
       if (path === '/mesa-api/contact' && method === 'POST') {

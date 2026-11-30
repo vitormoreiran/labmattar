@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 import { chapterAssetRoot, chapterAssets, chapterDataModule, chapterModule, contactModule } from './mesa-capitulo-3-runtime.mjs';
+import { prepareMesaSite } from './prepare-mesa-site.mjs';
 
 // These public assets were patched after the recovered official build.
 // Acquire the exact inspected revisions with read-only requests at build time.
@@ -57,7 +58,11 @@ export async function prepareChapterRuntime(directory = 'dist/client') {
     } else if (path === '/assets/navigation-shared.js') {
       let code = await readFile('site-oficial/public'+path,'utf8');
       // The editor opens ready for work. The separate saved page keeps the site's guide.
-      code = replaceOnce(code,'if(!guideSeen){',"if(!guideSeen && !([3,5].includes(chapter) && window.parent!==window && new URLSearchParams(location.search).get('mesa')==='1')){");
+      code = replaceOnce(code,'if(!guideSeen){',"if(!guideSeen && !(window.parent!==window && new URLSearchParams(location.search).get('mesa')==='1')){");
+      code = replaceOnce(code,"const chapters=[['/','GASTROPERFORMANCE']","const chapters=[['/capitulo-1','GASTROPERFORMANCE']");
+      code = replaceOnce(code,"class:'lm-home',href:'/'","class:'lm-home',href:'/capitulo-1'");
+      code = replaceOnce(code,"if(chapter===2)return projectGroups.flatMap(g=>[{id:g.id,label:g.title,group:true},...g.projects.map(([id,label])=>({id,label}))]).concat({id:'como-trabalhamos',label:'COMO TRABALHAMOS'}).filter(x=>document.getElementById(x.id));",
+        "if(chapter===2)return sectionNodes.filter(node=>node.matches('.chapter2-category,.chapter2-project,.chapter2-contact-panel')).map(node=>({id:node.id,label:node.querySelector('h2,h3')?.textContent?.trim()||node.getAttribute('aria-label')||node.id,group:node.matches('.chapter2-category')}));");
       code = replaceOnce(code,'    return (chapterTopics[chapter]?.items||[])',
         '    if(chapter===3)return sectionNodes.map(node=>({id:node.id,label:node.dataset.navTitle||chapterTopics[3].items.find(([id])=>id===node.id)?.[1]})).filter(x=>x.label);\n    return (chapterTopics[chapter]?.items||[])');
       await writeFile(target,code);
@@ -74,4 +79,5 @@ export async function prepareChapterRuntime(directory = 'dist/client') {
       await copyFile('site-oficial/public'+path,target);
     }
   }));
+  await prepareMesaSite(directory,chapterAssetRoot);
 }

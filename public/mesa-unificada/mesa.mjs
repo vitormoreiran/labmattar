@@ -12,6 +12,8 @@ const tools = {
   montar:{src:'/montar.html?modelo=aleteia&mesa=1#laboratorio',title:'Laboratório de Composição',style:'apresentacao'},
   capitulo:{src:'/mesa-editor/chapter.html',title:'Editor de Como trabalhamos'},
   contato:{src:'/mesa-editor/contact.html',title:'Editor de Contato'},
+  gastro:{src:'/mesa-editor/site-chapter.html?chapter=gastro',title:'Editor de Gastroperformance'},
+  convite:{src:'/mesa-editor/site-chapter.html?chapter=convite',title:'Editor de Apresentação por convite'},
 };
 const frames = new Map();
 let compositionReady = false, portfolioReady = false;
@@ -42,7 +44,7 @@ function route() {
       {area:'portfolio',screen:'obra',action:arg==='nova' ? {create:true} : {id:arg}} :
       {area:'portfolio',screen:'portfolio'};
     case 'como-trabalhamos': return {area:'site',screen:'capitulo'};
-    case 'site': return {area:'site',screen:arg==='como-trabalhamos'?'capitulo':arg==='contato'?'contato':'site'};
+    case 'site': return {area:'site',screen:({'como-trabalhamos':'capitulo',contato:'contato',gastroperformance:'gastro','apresentacao-por-convite':'convite'})[arg]||'site'};
     default: return {area:'inicio',screen:'inicio'};
   }
 }
@@ -237,7 +239,7 @@ draftForm.addEventListener('submit',event=>{
 
 function setContext(screen) {
   const back = get('mesa-back'), label = get('mesa-back-label'), detail = get('mesa-detailbar');
-  detail.hidden = !['obra','capitulo','contato','montar','nova'].includes(screen);
+  detail.hidden = !['obra','capitulo','contato','gastro','convite','montar','nova'].includes(screen);
   if (detail.hidden) return;
   if (screen==='montar'||screen==='nova') {
     back.href='#montar';label.textContent='Criações';get('mesa-destination').textContent=screen==='montar'?'Edição':'Nova criação';
@@ -246,7 +248,7 @@ function setContext(screen) {
   const portfolio = screen==='obra';
   back.href = portfolio?'#portfolio':'#site';
   label.textContent = portfolio?'Obras do Portfólio':'Capítulos do site';
-  get('mesa-destination').textContent = portfolio?'Ficha e galeria':screen==='contato'?'Capítulo 05':'Capítulo 03';
+  get('mesa-destination').textContent = portfolio?'Ficha e galeria':({gastro:'Capítulo 01',capitulo:'Capítulo 03',convite:'Capítulo 04',contato:'Capítulo 05'})[screen]||'';
 }
 
 function render(event) {

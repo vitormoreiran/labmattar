@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Editor de capítulo · LABMATTAR</title>
+<link rel="stylesheet" href="/manual-headings.css">
+<link rel="stylesheet" href="/mesa-editor/chapter-editor.css?v=site-completo">
+<script type="module" src="/mesa-editor/site-chapter.mjs"></script>
+<body class="chapter-editor native-editor">
+<header class="editor-bar">
+  <div class="editor-context"><p id="chapter-number"></p><h1 id="chapter-name"></h1></div>
+  <div class="save-actions">
+    <span id="status" role="status">Abrindo a prévia…</span>
+    <button type="button" id="history" disabled>Histórico</button>
+    <a id="saved" target="_blank" rel="noopener">Ver salva ↗</a>
+    <button type="submit" form="editor" class="primary" id="save" disabled>Salvar na prévia</button>
+  </div>
+</header>
+<main class="chapter-workspace">
+  <div class="chapter-toolbar">
+    <div class="chapter-tools">
+      <select id="scene" class="native-select" aria-label="Cena do capítulo" hidden></select>
+      <button id="invites" type="button" hidden>Gerenciar convites</button>
+    </div>
+    <div class="view-tools">
+      <div class="viewport-switch" role="group" aria-label="Tamanho da prévia">
+        <button type="button" data-size="wide" aria-pressed="true">Desktop</button>
+        <button type="button" data-size="narrow" aria-pressed="false">Celular</button>
+      </div>
+      <button type="button" id="toggle-editor" aria-controls="editor" aria-expanded="false" disabled>Editar texto</button>
+    </div>
+  </div>
+  <div class="chapter-area">
+    <section id="stage" aria-label="Prévia do capítulo" data-size="wide">
+      <iframe id="chapter-frame" title="Capítulo do site" sandbox="allow-scripts allow-same-origin" allow="autoplay"></iframe>
+      <p id="frame-status" role="status">Carregando…</p>
+    </section>
+    <form id="editor" aria-label="Editar conteúdo" hidden>
+      <header class="pane-bar"><h2 id="editing-section"></h2><button type="button" id="close-editor" aria-label="Fechar edição">×</button></header>
+      <fieldset>
+        <label for="lang">Idioma</label>
+        <select id="lang"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select>
+        <div id="native-fields"></div>
+      </fieldset>
+    </form>
+  </div>
+  <p id="error" role="alert" hidden></p>
+</main>
+<dialog id="invitation-manager" class="editor-history" aria-labelledby="invitation-title">
+  <header><h2 id="invitation-title">Convites da prévia</h2><button type="button" id="close-invites" aria-label="Fechar convites">×</button></header>
+  <form id="invite-form">
+    <fieldset>
+      <label for="invite-title">Nome do convite</label><input id="invite-title" maxlength="120" required>
+      <label for="invite-review">Versão de revisão</label><select id="invite-review" required></select>
+      <button type="submit" class="primary" id="create-invite">Gerar código</button>
+    </fieldset>
+  </form>
+  <p id="invite-feedback" role="status"></p>
+  <ol id="invite-list" class="editor-history-list"></ol>
+</dialog>
+</body>
+</html>

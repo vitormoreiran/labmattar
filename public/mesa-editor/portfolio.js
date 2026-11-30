@@ -53,8 +53,23 @@ function selectProject(id){
 }
 function announceProject(){
  if(window.parent!==window)window.parent.postMessage({type:'mesa:portfolio-opened',id:projectId},location.origin);
+ $('siteLink').href='/capitulo-2#'+encodeURIComponent(projectId);
 }
 createWorkActions({getProject:()=>state&&project()});
+const siteDialog=$('site-preview-dialog'), siteFrame=$('portfolio-site-frame');
+function showSiteDraft(){
+ if(siteDialog.open)siteFrame.contentWindow.postMessage({type:'mesa:portfolio-scene',state,id:projectId},location.origin);
+}
+$('preview-site').onclick=()=>{
+ if(!state)return;
+ siteDialog.showModal();
+ siteFrame.src='/capitulo-2?mesa=1';
+};
+$('close-site-preview').onclick=()=>siteDialog.close();
+siteDialog.addEventListener('close',()=>{siteFrame.src='about:blank';});
+window.addEventListener('message',event=>{
+ if(event.origin===location.origin&&event.source===siteFrame.contentWindow&&event.data?.type==='mesa:portfolio-scene-ready') showSiteDraft();
+});
 $('projects').onclick=e=>{const button=e.target.closest('[data-project]');if(button)selectProject(button.dataset.project);};
 $('gallery').onclick=e=>{const b=e.target.closest('[data-slide]');if(b){slideId=b.dataset.slide;renderGallery();inspector();if(innerWidth<=800)$("inspector").scrollIntoView({behavior:"smooth",block:"start"});}};
 $('caption').onfocus=()=>remember();$('caption').oninput=()=>{slide().caption_official=$('caption').value;slide().caption_initialized=true;changed();renderGallery();};

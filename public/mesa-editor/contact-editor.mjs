@@ -1,4 +1,5 @@
 import { relativeIndex, sortable } from '/mesa-unificada/mesa-sort.mjs';
+import { installEditorialHistory } from './editor-history.mjs';
 
 const get = id => document.getElementById(id);
 const frame = get('chapter-frame'), stage = get('stage'), form = get('editor');
@@ -278,6 +279,21 @@ request().then(value=>{
   renderFields();
   preview();
   setStatus();
+  const historyControl = get('history');
+  historyControl.disabled=false;
+  installEditorialHistory({
+    control:historyControl,endpoint:'/mesa-api/contact/history',canRestore:()=>!dirty&&!saving,etag:()=>version.etag,
+    onRestore(result) {
+      version=result;
+      version.state.entries??=[];
+      draft=structuredClone(version.state);
+      renderEntries();
+      renderFields();
+      preview();
+      showError('');
+      setStatus();
+    },
+  });
 }).catch(error=>{
   showError(error.message);
   status.textContent = 'Sessão indisponível';

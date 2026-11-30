@@ -15,7 +15,7 @@ const tools = {
 };
 const frames = new Map();
 let compositionReady = false, portfolioReady = false;
-let pendingImage, pendingModel, pendingCreation, pendingDraft, pendingPortfolio;
+let pendingImage, pendingModel, pendingCreation, pendingDraft, pendingPortfolio, pendingWork;
 let portfolioProjects = [], catalogLoad;
 const projectSearch = get('mesa-project-search');
 const draftForm = get('mesa-create-draft'), draftName = get('draft-name');
@@ -258,7 +258,7 @@ function render(event) {
   } else delete document.body.dataset.workspace;
   for (const [name,section] of Object.entries(screens)) section.hidden = name!==screen;
   for (const [name,frame] of frames) frame.hidden = name!==screen;
-  if (pendingDraft && screen!=='montar') prepareDraftFrame();
+  if ((pendingDraft||pendingWork) && screen!=='montar') prepareDraftFrame();
   if (screen==='nova') drawStarter(kind);
   for (const link of document.querySelectorAll('.mesa-nav a')) {
     if (link.hash==='#'+area) link.setAttribute('aria-current','page');
@@ -305,6 +305,27 @@ function forwardModel() {
   post('montar',{type:'mesa:create-from-model',id,name,request});
 }
 
+function forwardWork() {
+  if (!compositionReady || !pendingWork || pendingWork.sent) return;
+  pendingWork.sent=true;
+  post('montar',{type:'mesa:create-from-work',request:pendingWork.request,payload:pendingWork.payload});
+}
+
+function finishWork(error,id) {
+  const {request,timer,payload} = pendingWork;
+  pendingWork=null;
+  clearTimeout(timer);
+  post('obra',{type:'mesa:work-result',request,error});
+  const active=route();
+  const frame=frames.get('montar');
+  frame.inert=false;
+  frame.classList.remove('preloading');
+  frame.hidden=active.screen!=='montar';
+  if (!error && active.screen==='obra' && active.action?.id===payload.project.id) {
+    location.hash='montar/rascunho/'+id;
+  } else if (!error && active.screen==='montar-inicio') showDrafts('montar-inicio');
+}
+
 window.addEventListener('message',event=>{
   if (event.origin!==location.origin) return;
   const data = event.data;
@@ -328,6 +349,12 @@ window.addEventListener('message',event=>{
       location.hash = 'montar/editar';
       forwardImage();
     }
+    if (data?.type==='mesa:create-from-work' && !pendingWork && !pendingDraft && !pendingModel &&
+      typeof data.request==='string' && route().action?.id===data.payload?.project?.id && route().screen==='obra') {
+      pendingWork={request:data.request,payload:data.payload,timer:setTimeout(()=>finishWork('Montar demorou para abrir. Tente novamente.'),60_000)};
+      prepareDraftFrame();
+      forwardWork();
+    }
   }
   if (event.source===frames.get('montar')?.contentWindow) {
     if (data?.type==='mesa:composition-ready') {
@@ -336,9 +363,11 @@ window.addEventListener('message',event=>{
       forwardModel();
       forwardCreation();
       forwardDraft();
+      forwardWork();
     }
     if (data?.type==='mesa:model-result' && pendingModel?.request===data.request) finishModel(data.error,data.id);
     if (data?.type==='mesa:draft-result' && pendingDraft?.request===data.request) finishDraft(data.error,data.id);
+    if (data?.type==='mesa:work-result' && pendingWork?.request===data.request) finishWork(data.error,data.id);
   }
 });
 

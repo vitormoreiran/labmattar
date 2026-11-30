@@ -93,6 +93,21 @@ html body #editor :is(input,textarea,select) {
 fieldset .append { border-color:var(--line); justify-content:flex-start; }
 #remove-section { justify-self:start; color:#902319; }
 #error { margin:0; padding:8px 14px; background:#f8e5df; color:#902319; font-size:.88rem; }
+#history { border-color:var(--line); }
+.editor-history {
+  width:min(490px,calc(100% - 24px)); max-height:calc(100dvh - 24px);
+  border:1px solid var(--line); border-radius:13px; padding:15px; background:var(--paper); color:var(--ink);
+}
+.editor-history::backdrop { background:#16151066; }
+.editor-history > header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.editor-history h2 { font-size:1.28rem; font-weight:300; margin:0; }
+.editor-history :is(.editor-history-feedback,small) { color:var(--muted); font-size:.82rem; }
+.editor-history-feedback:empty { display:none; }
+.editor-history-list { margin:12px 0 0; padding:0; list-style:none; }
+.editor-history-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:8px 0; border-top:1px solid var(--line); }
+.editor-history-list li small { display:block; margin-top:4px; }
+.editor-history-actions { grid-column:1/-1; display:flex; justify-content:flex-end; gap:7px; flex-wrap:wrap; }
+.chapter-editor .saved-short { display:none; }
 .contact-editor .contact-hint { color:var(--muted); font-size:var(--control-size); }
 .contact-editor .contact-fields-group {
   margin-block-start:6px; border:1px solid var(--line); border-radius:10px; background:var(--paper);
@@ -149,11 +164,10 @@ body.contact-editor #editor .contact-entry[data-sort-dragging] > summary { --but
   .contact-editor .chapter-toolbar { justify-content:flex-end; }
 }
 @media(max-width:420px) {
-  .contact-editor .save-actions {
-    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px;
-  }
-  .contact-editor #status { grid-column:1/-1; }
-  .contact-editor .save-actions a { justify-self:start; }
+  .chapter-editor .save-actions { flex-wrap:wrap; gap:4px; }
+  .chapter-editor #status { flex:1 0 100%; }
+  .chapter-editor .saved-long { display:none; }
+  .chapter-editor .saved-short { display:inline; }
 }
 @media(max-width:1000px) {
   #editor { position:absolute; z-index:1; inset:0 0 0 auto; width:min(390px,100%); box-shadow:-12px 0 36px #1113; }

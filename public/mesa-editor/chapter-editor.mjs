@@ -1,6 +1,7 @@
 import { blockLimit, languages, newBlock, upgradeChapter } from './chapter-blocks.mjs';
 import { createComposer } from './chapter-composer.mjs';
 import { relativeIndex, sortable, sortGrip } from '/mesa-unificada/mesa-sort.mjs';
+import { installEditorialHistory } from './editor-history.mjs';
 
 const get = id => document.getElementById(id);
 const form = get('editor'), fields = form.querySelector('fieldset'), lang = get('lang');
@@ -477,6 +478,22 @@ async function start() {
   renderEditor();
   preview();
   toggleEditor.disabled = fields.disabled = sectionControl.disabled = menu.inert = false;
+  const historyControl = get('history');
+  historyControl.disabled=false;
+  installEditorialHistory({
+    control:historyControl,endpoint:'/mesa-api/chapter/history',canRestore:()=>!dirty&&!saving&&!uploads,etag:()=>etag,
+    onRestore(result) {
+      ({state:sections,etag}=result);
+      upgradeChapter(sections);
+      if (!current()) active=sections[0].id;
+      reveal=null;
+      updateSectionControl();
+      renderEditor();
+      setDirty(false);
+      preview();
+      seek(active);
+    },
+  });
 
   sectionControl.onchange = () => {
     choose(sectionControl.value);

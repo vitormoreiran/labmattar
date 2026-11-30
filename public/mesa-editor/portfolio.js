@@ -1,6 +1,7 @@
 import { pickMesaMedia } from './acervo.mjs';
 import { assetURL, portfolioAssetKey } from './acervo-reference.mjs';
 import { gripMarkup, relativeIndex, sortable } from '/mesa-unificada/mesa-sort.mjs';
+import { createWorkActions } from './portfolio-work-actions.mjs';
 
 function singleCaption(s){
  if(!s.caption_initialized){
@@ -53,6 +54,7 @@ function selectProject(id){
 function announceProject(){
  if(window.parent!==window)window.parent.postMessage({type:'mesa:portfolio-opened',id:projectId},location.origin);
 }
+createWorkActions({getProject:()=>state&&project()});
 $('projects').onclick=e=>{const button=e.target.closest('[data-project]');if(button)selectProject(button.dataset.project);};
 $('gallery').onclick=e=>{const b=e.target.closest('[data-slide]');if(b){slideId=b.dataset.slide;renderGallery();inspector();if(innerWidth<=800)$("inspector").scrollIntoView({behavior:"smooth",block:"start"});}};
 $('caption').onfocus=()=>remember();$('caption').oninput=()=>{slide().caption_official=$('caption').value;slide().caption_initialized=true;changed();renderGallery();};

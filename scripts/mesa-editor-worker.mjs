@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { examples } from './mesa-editor-fixtures.mjs';
+import { reviewLifetime, reviewMissing, reviewToken } from './mesa-review-store.mjs';
 
 const COOKIE = '__Host-labmattar-mesa';
 const MAX_JSON = 900_000;
@@ -20,6 +21,7 @@ const libraryMediaKey = /^acervo\/[a-f0-9]{64}\.(?:jpg|png|webp|avif|mp4|webm)$/
 const blockId = /^bloco-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const chapterLanguages = ['pt','en','es'];
 const gap = value => Number.isInteger(value) && value >= 0 && value <= 192;
+const reviewProject = /^(?:project-[a-z0-9-]{1,110}|reference:[a-z0-9-]{1,110})$/;
 
 function matchesMedia(bytes,mime) {
   const start = (...signature) => signature.every((value,index) => bytes[index] === value);
@@ -76,13 +78,20 @@ async function readJSON(request) {
 
 export async function routeMesa(request, env) {
   const url = new URL(request.url);
+  if (url.pathname.startsWith('/mesa-review/')) {
+    if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+    const token = url.pathname.slice('/mesa-review/'.length);
+    if (!reviewToken.test(token) || !env.MESA_REVIEW) return reviewMissing(request.method);
+    const store = env.MESA_REVIEW.get(env.MESA_REVIEW.idFromName(token));
+    return store.fetch(new Request('https://review.invalid/content',{method:request.method}));
+  }
   if (!url.pathname.startsWith('/mesa-api/') && !url.pathname.startsWith('/mesa-media/')) return null;
   if (!env.MESA_EDITOR) return json({ error: 'Editor de prévia indisponível.' }, 503);
   const readOnly = ['GET', 'HEAD'].includes(request.method);
   if (!readOnly && request.headers.get('origin') !== url.origin) return json({ error: 'Origem inválida.' }, 403);
   let id = request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
   const fresh = !id;
-  if (fresh && (!readOnly || !['/mesa-api/chapter', '/mesa-api/contact', '/mesa-api/portfolio/state', '/mesa-api/acervo'].includes(url.pathname))) {
+  if (fresh && (!readOnly || !['/mesa-api/chapter', '/mesa-api/contact', '/mesa-api/portfolio/state', '/mesa-api/acervo', '/mesa-api/reviews'].includes(url.pathname))) {
     return json({ error: 'Abra o Editor para iniciar a sessão de prévia.' }, 403);
   }
   if (fresh) id = crypto.randomUUID();
@@ -100,7 +109,8 @@ export class MesaEditorSession extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS revisions (scope TEXT, rev INTEGER, body TEXT NOT NULL, saved_at TEXT NOT NULL, PRIMARY KEY(scope, rev));
       CREATE TABLE IF NOT EXISTS uploads (key TEXT PRIMARY KEY, mime TEXT, bytes INTEGER);
       CREATE TABLE IF NOT EXISTS media_chunks (key TEXT, part INTEGER, data BLOB, PRIMARY KEY(key, part));
-      CREATE TABLE IF NOT EXISTS library_items (key TEXT PRIMARY KEY, name TEXT NOT NULL, source TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS library_items (key TEXT PRIMARY KEY, name TEXT NOT NULL, source TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS review_links (token TEXT PRIMARY KEY, project TEXT NOT NULL, title TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, ready INTEGER NOT NULL);`);
   }
 
   latest(scope) {
@@ -316,6 +326,51 @@ export class MesaEditorSession extends DurableObject {
     return this.commit(scope, state, etag);
   }
 
+  reviewStore(token) {
+    if (!this.env.MESA_REVIEW) throw error('Revisão indisponível nesta prévia.',503);
+    return this.env.MESA_REVIEW.get(this.env.MESA_REVIEW.idFromName(token));
+  }
+
+  listReviews(project) {
+    if (!reviewProject.test(project)) throw error('Projeto de revisão inválido.');
+    return this.sql.exec('SELECT token,title,created,expires FROM review_links WHERE project=? AND ready=1 AND expires>? ORDER BY created DESC',project,Date.now()).toArray();
+  }
+
+  async createReview(request,project) {
+    if (!reviewProject.test(project) || !request.headers.get('content-type')?.startsWith('text/html')) throw error('Projeto ou versão de revisão inválidos.');
+    let title;
+    try { title = decodeURIComponent(request.headers.get('x-mesa-title')||'').trim(); }
+    catch { throw error('Nome de revisão inválido.'); }
+    if (!title || !text(title,120)) throw error('Informe o nome da versão de revisão.');
+    const token = crypto.randomUUID(), created = Date.now(), expires = created + reviewLifetime;
+    const store = this.reviewStore(token);
+    this.ctx.storage.transactionSync(()=>{
+      this.sql.exec('DELETE FROM review_links WHERE expires<=? OR (ready=0 AND created<?)',created,created-600_000);
+      const [{count}] = this.sql.exec('SELECT COUNT(*) AS count FROM review_links').toArray();
+      if (count >= 12) throw error('Há 12 links ativos nesta sessão. Revogue um link para criar outro.',409);
+      this.sql.exec('INSERT INTO review_links VALUES (?,?,?,?,?,0)',token,project,title,created,expires);
+    });
+    try {
+      const response = await store.fetch('https://review.invalid/content',{
+        method:'POST',headers:{'x-mesa-expires':String(expires)},body:request.body,
+      });
+      if (!response.ok) throw error(await response.text(),response.status);
+      this.sql.exec('UPDATE review_links SET ready=1 WHERE token=?',token);
+      return json({token,title,created,expires},201);
+    } catch (failure) {
+      this.sql.exec('DELETE FROM review_links WHERE token=?',token);
+      throw failure;
+    }
+  }
+
+  async revokeReview(token) {
+    if (!reviewToken.test(token) || !this.sql.exec('SELECT 1 FROM review_links WHERE token=? AND ready=1',token).toArray().length) throw error('Versão de revisão não encontrada.',404);
+    const result = await this.reviewStore(token).fetch('https://review.invalid/content',{method:'DELETE'});
+    if (!result.ok) throw error('Não foi possível revogar este link.',502);
+    this.sql.exec('DELETE FROM review_links WHERE token=?',token);
+    return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
+  }
+
   async upload(request, projectId) {
     const p = this.latest('portfolio').state.projects.find(project => project.id === projectId);
     const size = Number(request.headers.get('content-length'));
@@ -421,6 +476,16 @@ export class MesaEditorSession extends DurableObject {
     const url = new URL(request.url), path = url.pathname, method = request.method;
     try {
       if (path.startsWith('/mesa-media/') && ['GET', 'HEAD'].includes(method)) return await this.media(request, decodeURIComponent(path.slice('/mesa-media/'.length)));
+      if (path === '/mesa-api/reviews' && method === 'GET') return json({versions:this.listReviews(url.searchParams.get('project')??'')});
+      if (path === '/mesa-api/reviews' && method === 'POST') return await this.createReview(request,url.searchParams.get('project')??'');
+      if (path.startsWith('/mesa-api/reviews/') && method === 'DELETE') return await this.revokeReview(path.slice('/mesa-api/reviews/'.length));
+      const editorialHistory = /^\/mesa-api\/(chapter|contact)\/history(\/restore)?$/.exec(path);
+      if (editorialHistory?.[2] && method === 'POST') {
+        const {revision,etag} = await readJSON(request);
+        if (!Number.isSafeInteger(revision) || revision < 0) throw error('Versão inválida.');
+        return json(this.restore(editorialHistory[1],revision,etag));
+      }
+      if (editorialHistory && !editorialHistory[2] && method === 'GET') return json({versions:this.history(editorialHistory[1])});
       if (path === '/mesa-api/chapter' && method === 'GET') return json(this.latest('chapter'));
       if (path === '/mesa-api/contact' && method === 'GET') return json(this.latest('contact'));
       if (path === '/mesa-api/contact' && method === 'POST') {

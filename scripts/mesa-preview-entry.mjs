@@ -2,6 +2,7 @@ import identity from './worker-entry.js';
 import { routeMesa } from './mesa-editor-worker.mjs';
 import { handleChapterRuntime } from './mesa-capitulo-3-runtime.mjs';
 export { MesaEditorSession } from './mesa-editor-worker.mjs';
+export { MesaReview } from './mesa-review-store.mjs';
 
 export default {
   async fetch(request, env, ctx) {

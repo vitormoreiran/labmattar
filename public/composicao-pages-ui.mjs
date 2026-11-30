@@ -719,7 +719,8 @@ async function exportSequence(type,options={}){
       registerPhotos(photoCatalog);bridge().restore(verifyRoundTrip(pages[index].composition,photoCatalog));
       await settled();applySectionVisual();renderMotions();renderBackgroundVideo();
       await settled();
-      const scene=await window.LabRenderer.capture({edge:Number(by('labExportSize').value),ask:false});
+      const edge=Number(by('labExportSize').value);
+      const scene=await window.LabRenderer.capture({edge:options.review?Math.min(edge,1440):edge,ask:false});
       scene.id=pages[index].id;scene.name=pages[index].name;scene.documentName=name;
       scene.motions=copy(pages[index].motions);scene.clips=copy(pages[index].clips||[]);
        scene.backgroundVideo=pages[index].backgroundVideo?copy(pages[index].backgroundVideo):null;scenes.push(scene);

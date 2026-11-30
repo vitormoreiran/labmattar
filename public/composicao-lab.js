@@ -496,12 +496,13 @@
     board.style.setProperty("--lab-m-ink",automatic);
     updateInkContrast(effectiveBackground,ink);
     const src=photos[state.photo];
-    previewImg.src=src;
-    maskImg.src=src;
-    markerImg.src=src;
+    for(const image of [previewImg,maskImg,markerImg]){
+      if(image.getAttribute("src")!==src)image.src=src;
+    }
     syncMarkerMask(markerActive&&effectiveBackground==="photo");
     mark.hidden=state.symbol==="none";
-    if(!mark.hidden)mark.src="/identidade/"+state.symbol;
+    const symbolSrc="/identidade/"+state.symbol;
+    if(!mark.hidden&&mark.getAttribute("src")!==symbolSrc)mark.src=symbolSrc;
     renderTitle();
     // One canonical signature is assembled separately from the M image mask.
     window.LabSignatureComposer?.render(state.signature);

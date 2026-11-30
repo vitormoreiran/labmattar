@@ -251,7 +251,7 @@ jobs:
             echo "A versão esperada de $path não chegou ao Worker de prévia." >&2
             return 1
           }
-          for asset in mesa-unificada.html mesa-unificada/mesa.mjs mesa-unificada/mesa.css mesa-editor/portfolio.html mesa-editor/portfolio.js mesa-editor/chapter.html mesa-editor/site-chapter.html; do
+          for asset in mesa-unificada.html mesa-unificada/mesa.mjs mesa-unificada/mesa.css mesa-editor/portfolio.html mesa-editor/portfolio.js mesa-editor/chapter.html mesa-editor/site-chapter.html composicao-lab.js composicao-lab-export.js; do
             matches_preview "$asset" "public/$asset"
           done
           catalog_ready=false

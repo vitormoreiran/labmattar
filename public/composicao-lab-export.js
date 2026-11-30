@@ -212,6 +212,21 @@
     drawCover(ctx,img,box.x,box.y,box.w,box.h,focal(img));ctx.restore();
     if(board.dataset.markerFocus==="blur")drawPhotoGlass(ctx,frame);
   }
+  async function decodeImage(image){
+    const unavailable=()=>Error("Imagem indisponível. Conecte o acervo ou aguarde o carregamento.");
+    if(!image.complete){
+      await new Promise((resolve,reject)=>{
+        const cleanup=()=>{clearTimeout(timeout);image.removeEventListener("load",loaded);image.removeEventListener("error",failed);};
+        const loaded=()=>{cleanup();resolve();};
+        const failed=()=>{cleanup();reject(unavailable());};
+        const timeout=setTimeout(failed,20000);
+        image.addEventListener("load",loaded,{once:true});
+        image.addEventListener("error",failed,{once:true});
+      });
+    }
+    if(!image.naturalWidth)throw unavailable();
+    await image.decode().catch(()=>{throw unavailable();});
+  }
   async function captureScene({edge=Number(sizeSelect.value),ask=true,live=false}={}){
     const {vectorTransform,drawFittedImage}=await import('./lab-geometry.mjs');
     window.LabPages?.applySectionVisual?.();
@@ -220,7 +235,7 @@
     if(board.dataset.motionPlaying==="true")throw Error("Conclua a entrada dos textos antes de exportar.");
     const backgroundFrame=await window.LabPages?.prepareBackgroundFrame?.({live})||{restore:async()=>{}};
     try{
-    await Promise.all([...board.querySelectorAll("img")].filter(isVisible).map(img=>img.decode().catch(()=>{throw Error("Imagem indisponível. Conecte o acervo ou aguarde o carregamento.");})));
+    await Promise.all([...board.querySelectorAll("img")].filter(isVisible).map(decodeImage));
     if(board.dataset.videoBackground==="true"){
       const videos=[...board.querySelectorAll("video.lm-lab-background-video")]
         .filter(isVisible);

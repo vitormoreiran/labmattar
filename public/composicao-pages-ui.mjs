@@ -712,15 +712,14 @@ async function exportSequence(type,options={}){
   const active=pages[current];busy=true;switching=true;panel.setAttribute('aria-busy','true');
   const lab=by('laboratorio'),previousInert=lab.inert;lab.inert=true;
   try{
-    const scenes=[];
+    const scenes=[], edge=options.review?1920:Number(by('labExportSize').value);
     for(let index=0;index<pages.length;index++){
       current=index;notify(`Renderizando página ${index+1} de ${pages.length}…`);
       const photoCatalog=privatePhotoCatalog(pages[index].composition,bridge().snapshot().photoCatalog);
       registerPhotos(photoCatalog);bridge().restore(verifyRoundTrip(pages[index].composition,photoCatalog));
       await settled();applySectionVisual();renderMotions();renderBackgroundVideo();
       await settled();
-      const edge=Number(by('labExportSize').value);
-      const scene=await window.LabRenderer.capture({edge:options.review?Math.min(edge,1440):edge,ask:false});
+      const scene=await window.LabRenderer.capture({edge,ask:false});
       scene.id=pages[index].id;scene.name=pages[index].name;scene.documentName=name;
       scene.motions=copy(pages[index].motions);scene.clips=copy(pages[index].clips||[]);
        scene.backgroundVideo=pages[index].backgroundVideo?copy(pages[index].backgroundVideo):null;scenes.push(scene);
@@ -739,7 +738,7 @@ async function exportSequence(type,options={}){
       else if(type==='preview'&&preview){const url=URL.createObjectURL(blob);preview.location.replace(url);const cleanup=setInterval(()=>{if(preview.closed){URL.revokeObjectURL(url);clearInterval(cleanup);}},1000);}
       else download(blob,'labmattar-site.html');
     }
-    window.LabPages.lastExport={schemaVersion:1,renderer:'labmattar-scene-v1',type,maxEdge:Number(by('labExportSize').value),pages:scenes.map(scene=>({id:scene.id,name:scene.name,width:scene.width,height:scene.height,outputWidth:scene.outputWidth,outputHeight:scene.outputHeight,rasterized:scene.rasterized})),warnings};
+    window.LabPages.lastExport={schemaVersion:1,renderer:'labmattar-scene-v1',type,maxEdge:edge,pages:scenes.map(scene=>({id:scene.id,name:scene.name,width:scene.width,height:scene.height,outputWidth:scene.outputWidth,outputHeight:scene.outputHeight,rasterized:scene.rasterized})),warnings};
     notify(`${pages.length} página${pages.length>1?'s':''} / ${type==='pdf'?'PDF':type==='html'?'SITE HTML':'APRESENTAÇÃO'} concluído.`);
     return previewDocument;
   }catch(error){

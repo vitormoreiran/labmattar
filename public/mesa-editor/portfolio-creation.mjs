@@ -9,11 +9,12 @@ const textLimit = 360;
 export function portfolioSources(project) {
   const photos = [], videos = [];
   for (const slide of project.slides) {
-    if (!slide.included || slide.missing || slide.sync_error) continue;
+    const isCover=slide.type==='image'&&project.cover===slide.file;
+    if ((!slide.included&&!isCover) || slide.missing || slide.sync_error) continue;
     const label = (slide.caption_official || slide.alt || slide.file).trim().slice(0,textLimit);
     if (slide.type === 'image') {
       const key = portfolioAssetKey(project,slide);
-      photos.push({id:slide.id,key,label,cover:project.cover===slide.file});
+      photos.push({id:slide.id,key,label,cover:isCover});
     } else if (slide.type === 'youtube' && /^[\w-]{11}$/.test(slide.youtube_id)) {
       videos.push({id:slide.id,label,url:'https://www.youtube.com/watch?v='+slide.youtube_id});
     }
@@ -44,22 +45,25 @@ function readings(paragraphs) {
 }
 
 export function createPortfolioDraft(input, context) {
-  const {project,name,format,photos=[],videos=[],useCopy=true} = input;
+  const {project,name,format,photos=[],videos=[],useCopy=true,coverId,includeCaptions=format==='editorial'} = input;
+  const copyMode=input.copyMode??(useCopy?'full':'none');
   if (!['presentation','editorial'].includes(format) || !name?.trim() || name.length > 120 ||
       !project?.title || project.title.length > 120 || !Array.isArray(project.body) ||
-      !Array.isArray(photos) || !Array.isArray(videos)) throw Error('Revise o nome, a obra e os materiais da criação.');
-  const copy = useCopy ? readings([project.summary,...project.body]) : [];
+      !Array.isArray(photos) || !Array.isArray(videos) || !['summary','full','none'].includes(copyMode)) throw Error('Revise o nome, a obra e os materiais da criação.');
+  const copy = copyMode==='none'?[]:readings([project.summary,...(copyMode==='full'?project.body:[])]);
   const notes = videos.map(video=>{
     if (!/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(video.url)) throw Error('Um link de vídeo da ficha é inválido.');
     return (video.label.slice(0,300)+'\n'+video.url).trim();
   });
   const editorial = format==='editorial';
-  const cover = photos.find(photo=>photo.cover) || photos[0];
+  const cover = coverId===null?null:coverId===undefined?photos.find(photo=>photo.cover)||photos[0]:photos.find(photo=>photo.id===coverId);
+  if(coverId&&!cover)throw Error('Selecione a imagem de capa entre as imagens da criação.');
   const media = editorial ? photos : photos.filter(photo=>photo!==cover);
+  const metadata = [project.category,project.year].filter(Boolean).join(' · ').slice(0,80);
   const layouts = [
-    {name:'Capa',title:project.title,type:'cover',photo:editorial?undefined:cover},
-    ...copy.map((body,index)=>({name:index?'Leitura '+(index+1):'Sobre a obra',title:index?'Sobre a obra / '+(index+1):'Sobre a obra',body})),
-    ...media.map((photo,index)=>({name:'Imagem '+(index+1),photo,body:photo.label,type:'image'})),
+    {name:'Capa',title:project.title,type:'cover',photo:editorial?undefined:cover,body:editorial?'':metadata},
+    ...copy.map((body,index)=>({name:index?'Leitura '+(index+1):'A experiência',title:index?'':'A experiência',body})),
+    ...media.map((photo,index)=>({name:'Imagem '+(index+1),photo,body:includeCaptions?photo.label:'',type:'image'})),
     ...notes.map((body,index)=>({name:'Referência em vídeo '+(index+1),title:'Referência em vídeo',body})),
     ...(editorial?[{name:'Ficha de realização',title:'Ficha de realização',type:'credits'}]:[]),
   ];
@@ -69,7 +73,7 @@ export function createPortfolioDraft(input, context) {
   const catalog = {...photoCatalog};
   const model = findModel(editorial?'documento-editorial':'abertura');
   const {signature} = createModelProject(model,name,context);
-  const metadata = [project.category,project.year].filter(Boolean).join(' · ').slice(0,80);
+  if(!editorial)signature.slots.tl.text='LABMATTAR';
   const pages = layouts.map(({name,title='',body='',type,photo})=>{
     const uri = photo && assetURL(photo.key);
     const photoKey = uri && mesaPhotoKey(uri);
@@ -85,11 +89,11 @@ export function createPortfolioDraft(input, context) {
     return createPage({id:'page-'+crypto.randomUUID(),name,photoCatalog:catalog,maxEdge:1920,state:{
       ...state,
       format:editorial?'a4':'horizontal',background:photoKey?'photo':'color',color:light?'neutral':'black',
-      photo:photoKey||'64',photoEffect:'auto',photoContrast:illustration?25:52,photoBlur:0,photoGlass:0,
+      photo:photoKey||'64',photoEffect:'auto',photoContrast:illustration?(body?24:0):34,photoBlur:0,photoGlass:0,
       focusX:50,focusY:50,mContent:'off',mCaption:'',marker:'none',symbol:'none',guides:'nenhuma',
-      margin:9,textWidth:editorial?100:85,textPositionY:opening?42:illustration?90:14,titleScale:opening?93:73,
+      margin:9,textWidth:editorial?100:74,textPositionY:opening?68:illustration?88:32,titleScale:opening?100:73,
       type:'perpetua',title,titleFonts:[],body,bodyFields:fields,bodyMode:body||fields?'visivel':'oculto',
-      inkColor:light?'black':'white',kicker:opening?metadata:'',footerLeft:'',footerRight:'',signature,
+      inkColor:light?'black':'white',kicker:opening&&editorial?metadata:'',footerLeft:'',footerRight:'',signature,
     }});
   });
   return sequenceDocument(name,pages,null,signature);

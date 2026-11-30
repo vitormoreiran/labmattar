@@ -719,7 +719,7 @@ async function exportSequence(type,options={}){
       registerPhotos(photoCatalog);bridge().restore(verifyRoundTrip(pages[index].composition,photoCatalog));
       await settled();applySectionVisual();renderMotions();renderBackgroundVideo();
       await settled();
-      const scene=await window.LabRenderer.capture({edge,ask:false});
+      const scene=await window.LabRenderer.capture({edge,ask:false,forReview:Boolean(options.review)});
       scene.id=pages[index].id;scene.name=pages[index].name;scene.documentName=name;
       scene.motions=copy(pages[index].motions);scene.clips=copy(pages[index].clips||[]);
        scene.backgroundVideo=pages[index].backgroundVideo?copy(pages[index].backgroundVideo):null;scenes.push(scene);

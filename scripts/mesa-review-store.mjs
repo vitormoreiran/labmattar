@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { guestReaderHead, guestReaderBody } from './lab-guest-reader.mjs';
 
 export const reviewToken = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const reviewLifetime = 7 * 86_400_000;
@@ -90,8 +91,7 @@ export class MesaReview extends DurableObject {
     }
     const entry = this.sql.exec('SELECT expires,bytes FROM manifest').toArray()[0];
     if (!entry || entry.expires <= Date.now()) return reviewMissing(request.method);
-    const responseHeaders = {...headers,'Content-Length':String(entry.bytes)};
-    if (request.method === 'HEAD') return new Response(null,{headers:responseHeaders});
+    if (request.method === 'HEAD') return new Response(null,{headers});
     const list = this.sql;
     let index = 0;
     const stream = new ReadableStream({pull(controller) {
@@ -99,6 +99,12 @@ export class MesaReview extends DurableObject {
       if (part) controller.enqueue(new Uint8Array(part.bytes));
       else controller.close();
     }});
-    return new Response(stream,{headers:responseHeaders});
+    // Older review snapshots gain the same reader while keeping their authored pages.
+    let readerIncluded=false;
+    return new HTMLRewriter()
+      .on('style[data-mesa-guest-reader]',{element(){readerIncluded=true;}})
+      .on('head',{element(head){head.onEndTag(end=>{if(!readerIncluded)end.before(guestReaderHead,{html:true});});}})
+      .on('body',{element(body){if(!readerIncluded)body.append(guestReaderBody,{html:true});}})
+      .transform(new Response(stream,{headers}));
   }
 }

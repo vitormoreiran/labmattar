@@ -238,7 +238,7 @@ async function present(){
  $('presentationStatus').textContent='Preparando apresentação…';
  try{
   await flushText();
-  const blob=await native(()=>api.export('preview',{returnPreview:true}));
+  const blob=await native(()=>api.export('preview',{returnPreview:true,review:inMesa}));
   if(!blob?.size||blob.type!=='text/html;charset=utf-8')throw Error(host.document.getElementById('labExportStatus').textContent||'Não foi possível preparar a apresentação.');
   if(!dialog.open)return;
   if(previewURL)URL.revokeObjectURL(previewURL);

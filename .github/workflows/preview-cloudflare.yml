@@ -254,6 +254,9 @@ jobs:
           for asset in mesa-unificada.html mesa-unificada/mesa.mjs mesa-unificada/mesa.css mesa-editor/portfolio.html mesa-editor/portfolio.js mesa-editor/chapter.html mesa-editor/site-chapter.html composicao-lab.js composicao-lab-export.js; do
             matches_preview "$asset" "public/$asset"
           done
+          for asset in lab-guest-reader.mjs lab-presentation-export.mjs mesa-editor/portfolio-creation.mjs mesa-unificada/mesa-reviews.mjs; do
+            matches_preview "$asset" "public/$asset"
+          done
           catalog_ready=false
           for attempt in {1..8}; do
             if curl --fail --silent --show-error --max-time 20 \

@@ -200,7 +200,7 @@
     canvas.width=Math.max(1,Math.ceil(width*frame.outputScale));canvas.height=Math.max(1,Math.ceil(height*frame.outputScale));
     const ctx=canvas.getContext("2d");if(!ctx)throw Error("Memória insuficiente para a camada de imagem.");
     ctx.setTransform(frame.outputScale,0,0,frame.outputScale,0,0);ctx.imageSmoothingQuality="high";paint(ctx);
-    return canvas.toDataURL("image/png");
+    return frame.forReview ? canvas.toDataURL("image/webp",.92) : canvas.toDataURL("image/png");
   }
   function imageLayer(ctx,img,frame){
     const box=photoRectangle(img,frame),style=getComputedStyle(img),cx=box.x+box.w/2,cy=box.y+box.h/2;
@@ -227,7 +227,7 @@
     if(!image.naturalWidth)throw unavailable();
     await image.decode().catch(()=>{throw unavailable();});
   }
-  async function captureScene({edge=Number(sizeSelect.value),ask=true,live=false}={}){
+  async function captureScene({edge=Number(sizeSelect.value),ask=true,live=false,forReview=false}={}){
     const {vectorTransform,drawFittedImage}=await import('./lab-geometry.mjs');
     window.LabPages?.applySectionVisual?.();
     await document.fonts.ready;
@@ -255,7 +255,7 @@
       throw Error("A composição apresenta conflitos de leitura. Corrija antes de exportar.");
     if(![1920,3840].includes(edge))throw Error("Resolução não reconhecida.");
     const frame=logical(),[width,height]=dimensions(edge,frame);
-    frame.outputScale=width/frame.width;frame.outputWidth=width;frame.outputHeight=height;
+    frame.outputScale=width/frame.width;frame.outputWidth=width;frame.outputHeight=height;frame.forReview=forReview;
     const warnings=imagePreflight(width,frame),items=[],rasterized=[];
     if(ask&&warnings.length&&!confirm("LABMATTAR / Qualidade dos originais\n\n"+warnings.join("\n")+"\n\nExportar mesmo assim?"))return null;
     const css=getComputedStyle(board),background=css.backgroundColor==="rgba(0, 0, 0, 0)"?css.getPropertyValue("--lab-bg"):css.backgroundColor;

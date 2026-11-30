@@ -13,6 +13,7 @@ if (config.name !== 'labmattar-identidade-previa' || config.routes || config.d1_
 for (const name of ['mesa-preview-entry.mjs','mesa-editor-worker.mjs','mesa-editor-fixtures.mjs','mesa-capitulo-3-runtime.mjs','mesa-review-store.mjs']) {
   await copyFile(`scripts/${name}`, `dist/server/${name}`);
 }
+await copyFile('public/lab-guest-reader.mjs','dist/server/lab-guest-reader.mjs');
 config.name = 'labmattar-mesa-previa';
 config.main = 'dist/server/mesa-preview-entry.mjs';
 config.assets.run_worker_first = ['/', '/mesa-api/*', '/mesa-media/*', '/mesa-review/*', '/convite/*', ...sitePages.flatMap(path=>[path,path+'/']), ...chapterPreviewAliases, ...chapterAssets, ...siteAssets, ...siteMediaPaths.map(path=>path+'*')];

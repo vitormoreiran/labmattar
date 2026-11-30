@@ -15,11 +15,17 @@
    <label for="work-format">Tipo de criação</label>
    <select id="work-format"><option value="presentation">Apresentação · 16:9</option><option value="editorial">Documento editorial · A4</option></select>
    <label for="work-creation-name">Nome da criação</label><input id="work-creation-name" maxlength="120" required>
-   <label class="check"><input type="checkbox" id="work-include-copy" checked> Usar os textos da ficha</label>
+   <div class="work-cover-field" id="work-cover-field">
+    <img id="work-cover-preview" alt="" hidden>
+    <div><label for="work-cover">Capa da apresentação</label><select id="work-cover"></select></div>
+   </div>
+   <label for="work-copy-mode">Texto da ficha</label>
+   <select id="work-copy-mode"><option value="summary">Resumo</option><option value="full">Texto completo</option><option value="none">Sem texto</option></select>
    <details id="work-materials-group">
     <summary id="work-materials-label">Mídias selecionadas</summary>
     <p id="work-video-note" class="muted" hidden>Vídeos do YouTube entram como páginas de referência, com o endereço do vídeo.</p>
     <div id="work-materials"></div>
+    <label class="check"><input type="checkbox" id="work-captions"> Incluir legendas</label>
    </details>
    <details id="work-drafts-group" hidden><summary>Criações desta obra</summary><div id="work-drafts"></div></details>
   </fieldset>

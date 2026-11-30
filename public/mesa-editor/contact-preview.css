@@ -4,3 +4,6 @@
 .chapter5-contact [data-contact-field][tabindex="0"] { cursor:text; outline-offset:4px; }
 .chapter5-contact [data-contact-field][tabindex="0"]:is(:hover,:focus-visible) { outline:1px dashed #fffa; }
 .chapter5-contact a[data-contact-field][tabindex="0"] { cursor:pointer; }
+@media(max-width:380px) {
+  .chapter5-contact h2[data-contact-field] { font-size:clamp(30px,13vw,49px); }
+}

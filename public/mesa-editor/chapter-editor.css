@@ -108,8 +108,11 @@ fieldset .append { border-color:var(--line); justify-content:flex-start; }
 .contact-editor .contact-fields { display:grid; gap:7px; padding:9px 11px 14px; }
 .contact-editor .contact-fields > p { margin:0; color:var(--muted); font-size:.82rem; }
 .contact-editor .contact-fields textarea { resize:vertical; }
+@media(max-width:670px) {
+  .contact-editor[data-mesa-controls] :is(.contact-hint,.viewport-switch) { display:none; }
+  .contact-editor .chapter-toolbar { justify-content:flex-end; }
+}
 @media(max-width:420px) {
-  .contact-editor .contact-hint { max-width:50%; }
   .contact-editor .save-actions {
     display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px;
   }

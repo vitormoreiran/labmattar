@@ -10,7 +10,7 @@ import {pageRows,pageFingerprint,fullCatalog,changeContent,duplicatePage,moveSel
 import {gripMarkup,sortable} from './mesa-unificada/mesa-sort.mjs';
 import {createPortfolioDraft} from './mesa-editor/portfolio-creation.mjs';
 import {installMesaReviews} from './mesa-unificada/mesa-reviews.mjs';
-import {libraryList,librarySave} from './lab-project-library.mjs';
+import {libraryAccount,libraryGet,libraryList,libraryRecovery,librarySave} from './lab-project-library.mjs';
 import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=20261128-areas';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inMesa=new URLSearchParams(location.search).get('mesa')==='1'&&window.parent!==window;
@@ -19,6 +19,8 @@ let api,host,documentValue,rows=[],selectedId='',currentKey='',records=[],view='
 let outlineKey='';
 let pageSort, sectionSort;
 let draftSource;
+let teamAccount,starterDocument;
+const activeDraftKey=()=>teamAccount?'labmattar-desk-active-'+teamAccount.space:'labmattar-desk-active-v1';
 const placeholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="%23eeefeb"/><text x="320" y="184" text-anchor="middle" fill="%23767873" font-family="Arial,sans-serif" font-size="18">Preparando prévia…</text></svg>'.replaceAll('%23','#'));
 const thumbs=new Map(),knownThumbs=new Map(),formatName={horizontal:'Horizontal / 16:9',vertical:'Vertical / 9:16',quadrado:'Quadrado / 1:1',editorial:'Editorial',a4:'A4 / 210 × 297 mm'};
 const row=()=>rows.find(p=>p.id===selectedId)||rows[0];
@@ -29,19 +31,23 @@ function run(task){return Promise.resolve().then(task).catch(error=>{toast(error
 function read(){if(api.isBusy())return false;const snapshot=api.snapshot();documentValue=snapshot.document;rows=pageRows(documentValue,{fingerprints:!inMesa});selectedId=snapshot.currentPageId||rows[0]?.id;return true;}
 function scheduleRead(){clearTimeout(readTimer);readTimer=setTimeout(()=>{if(loading)return;if(!read()){scheduleRead();return;}render();scheduleSave();},120);}
 async function saveCurrent(){
-  if(!currentKey||!documentValue||pendingText)return;
+  if(!documentValue||pendingText)return;
+  if(!currentKey){
+    if(!teamAccount||JSON.stringify(documentValue)===starterDocument)return;
+    currentKey='project-'+crypto.randomUUID();
+  }
   const source=draftSource||records.find(item=>item.id===currentKey)?.source;
   const record={id:currentKey,name:documentValue.name,document:documentValue,currentPageId:selectedId,updatedAt:Date.now(),...(source?{source}:{})};
-  await librarySave(record);
-  records=records.filter(p=>p.id!==record.id);records.push(record);
+  const saved=await librarySave(record,{local:!inMesa});
+  records=records.filter(p=>p.id!==record.id);records.push({...record,...saved});
   if(record.id!==currentKey)return;
-  localStorage.setItem('labmattar-desk-active-v1',record.id);
-  $('saveState').textContent='Rascunho salvo neste navegador';
+  localStorage.setItem(activeDraftKey(),record.id);
+  $('saveState').textContent=saved.shared?'Salvo no espaço compartilhado':'Rascunho salvo neste navegador';
   if(!inMesa)renderProjects();
 }
-function scheduleSave(){clearTimeout(saveTimer);$('saveState').textContent='Salvando rascunho local…';saveTimer=setTimeout(()=>run(saveCurrent),400);}
-function renderProjects(){const search=$('search').value.toLocaleLowerCase('pt-BR'),working=records.filter(p=>!p.id.startsWith('reference:'));let html=working.length?'<p class="list-label">'+(inMesa?'RASCUNHOS':'MEUS PROJETOS')+'</p>':'';for(const item of working)if(item.name.toLocaleLowerCase('pt-BR').includes(search))html+=projectButton(item.id,item.name,item.document.pages.length,item.document.story?.topics.length||item.document.sections?.length||0);html+='<p class="list-label">'+(inMesa?'REFERÊNCIAS':'PROJETOS DE REFERÊNCIA')+'</p>';for(const ref of STORY_PRESETS){const saved=records.find(p=>p.id==='reference:'+ref.id),name=saved?.name||ref.name;if(name.toLocaleLowerCase('pt-BR').includes(search))html+=projectButton('reference:'+ref.id,name,saved?.document.pages.length||({aleteia:32,poiesis:27,'cada-corpo-abre-um-mundo':27})[ref.id],saved?.document.story?.topics.length||10,ref.id);} $('projects').innerHTML=html;}
-function projectButton(id,name,count,sections,slug){const item=records.find(x=>x.id===id),first=item?.document.pages[0],preview=first?thumbs.get(first.id+':'+pageFingerprint(first)):'',src=preview|| (slug?'/presentation-models/covers/'+slug+'.webp':'/identidade/M.svg');return '<button class="project" data-project="'+esc(id)+'" aria-pressed="'+(id===currentKey)+'"><img src="'+esc(src)+'" alt=""><span><strong>'+esc(name)+'</strong><small>'+count+' páginas'+(sections?' · '+sections+' seções':'')+'</small></span></button>';}
+function scheduleSave(){clearTimeout(saveTimer);$('saveState').textContent='Salvando rascunho…';saveTimer=setTimeout(()=>run(saveCurrent),400);}
+function renderProjects(){const search=$('search').value.toLocaleLowerCase('pt-BR'),working=records.filter(p=>!p.id.startsWith('reference:'));let html=working.length?'<p class="list-label">'+(inMesa?'RASCUNHOS':'MEUS PROJETOS')+'</p>':'';for(const item of working)if(item.name.toLocaleLowerCase('pt-BR').includes(search))html+=projectButton(item.id,item.name,item.count??item.document.pages.length,item.document?.story?.topics.length||item.document?.sections?.length||0);html+='<p class="list-label">'+(inMesa?'REFERÊNCIAS':'PROJETOS DE REFERÊNCIA')+'</p>';for(const ref of STORY_PRESETS){const saved=records.find(p=>p.id==='reference:'+ref.id),name=saved?.name||ref.name;if(name.toLocaleLowerCase('pt-BR').includes(search))html+=projectButton('reference:'+ref.id,name,saved?.document.pages.length||({aleteia:32,poiesis:27,'cada-corpo-abre-um-mundo':27})[ref.id],saved?.document.story?.topics.length||10,ref.id);} $('projects').innerHTML=html;}
+function projectButton(id,name,count,sections,slug){const item=records.find(x=>x.id===id),first=item?.document?.pages[0],preview=first?thumbs.get(first.id+':'+pageFingerprint(first)):'',src=preview|| (slug?'/presentation-models/covers/'+slug+'.webp':'/identidade/M.svg');return '<button class="project" data-project="'+esc(id)+'" aria-pressed="'+(id===currentKey)+'"><img src="'+esc(src)+'" alt=""><span><strong>'+esc(name)+'</strong><small>'+count+' páginas'+(sections?' · '+sections+' seções':'')+'</small></span></button>';}
 function thumbnail(item){const key=item.id+':'+item.fingerprint;if(!thumbs.has(key))thumbPending.set(key,item);return thumbs.get(key)||knownThumbs.get(item.id)||placeholder;}
 function card(item){const known=thumbs.has(item.id+':'+item.fingerprint),label=documentValue.pages[item.index].composition.pages[0].text.title.value||item.caption||('Imagem '+String(rows.filter(p=>p.topicId===item.topicId).indexOf(item)+1).padStart(2,'0'));return '<button class="page-card '+(!known?'updating':'')+'" data-page="'+esc(item.id)+'" aria-pressed="'+(item.id===selectedId)+'">'+gripMarkup+'<img src="'+esc(thumbnail(item))+'" alt="'+esc(item.name)+'" loading="lazy"><div class="page-meta"><small>'+String(item.index+1).padStart(2,'0')+' / '+esc(item.section)+'</small><span>'+esc(label.replace(/\s+/g,' '))+'</span></div></button>';}
 function renderMesaOutline(){
@@ -184,7 +190,25 @@ function setMode(value){
 }
 async function configure(target='edit'){await flushText();await native(async()=>{if(!inMesa)await api.selectPage(selectedId);api.workspace(target);setMode('configure');});}
 async function backToPages(){if(api.isBusy()){toast('Aguarde a operação atual terminar.');return;}const dialog=host.document.getElementById('labDeliveryDialog');if(dialog.open)host.document.getElementById('labDeliveryBack').click();setMode('desk');read();fieldKey='';render();await saveCurrent();}
-async function openProject(key){if(loading||key===currentKey)return;await flushText();await saveCurrent();loading=true;$('saveState').textContent='Abrindo projeto…';const old=api.snapshot(),oldKey=currentKey;try{const saved=records.find(p=>p.id===key),next=saved?.document||await loadStoryPreset(key.replace('reference:',''));await native(()=>api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(p=>p.id===saved?.currentPageId))}));currentKey=key;history=[];filter='';read();fieldKey='';render();await saveCurrent();}catch(error){currentKey=oldKey;await api.load(old.document,{currentIndex:old.document.pages.findIndex(p=>p.id===old.currentPageId)});throw error;}finally{loading=false;scheduleRead();}}
+async function openProject(key,{reload=false}={}){
+  if(loading||key===currentKey&&!reload)return;
+  try{await flushText();await saveCurrent();}
+  catch(error){if(!reload||!error.shared)throw error;}
+  loading=true;
+  $('saveState').textContent='Abrindo projeto…';
+  const old=api.snapshot(),oldKey=currentKey;
+  try{
+    const saved=teamAccount&&key.startsWith('project-')?await libraryGet(key):records.find(item=>item.id===key);
+    const next=saved?.document||await loadStoryPreset(key.replace('reference:',''));
+    await native(()=>api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(page=>page.id===saved?.currentPageId))}));
+    if(saved){records=records.filter(item=>item.id!==key);records.push(saved);}
+    currentKey=key;pendingText=false;history=[];filter='';read();fieldKey='';render();await saveCurrent();
+  }catch(error){
+    currentKey=oldKey;
+    await api.load(old.document,{currentIndex:old.document.pages.findIndex(page=>page.id===old.currentPageId)});
+    throw error;
+  }finally{loading=false;scheduleRead();}
+}
 async function createDraft(build,key='project-'+crypto.randomUUID(),source){
   if(loading || previewBusy)throw Error('Conclua a operação atual antes de criar um projeto.');
   loading=true;
@@ -226,7 +250,14 @@ function draftSignature(){
 function newModel(model,name,options){
   return createDraft(()=>createModelProject(model,name,context(),options));
 }
-async function exportProject(){await flushText();await saveCurrent();const json=JSON.stringify(api.snapshot().document,null,2),url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(documentValue.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').toLowerCase()||'apresentacao')+'.labmattar.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Projeto editável salvo em JSON.');}
+function downloadProject(project){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=(project.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').toLowerCase()||'apresentacao')+'.labmattar.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Projeto editável salvo em JSON.');
+}
+async function exportProject(){try{await flushText();}catch(error){if(!error.shared)throw error;}downloadProject(api.snapshot().document);}
 async function present(){
  if(loading)return;
  const dialog=$('presentationPreview');
@@ -329,15 +360,22 @@ async function editStorySection(){
 }
 async function boot(){
 if(!inMesa){const manifest=await fetch('/presentation-models/thumbs/manifest.json').then(r=>{if(!r.ok)throw Error('Não foi possível carregar as miniaturas.');return r.json();});for(const p of manifest.projects)for(const page of p.pages){thumbs.set(page.id+':'+page.fingerprint,page.image);knownThumbs.set(page.id,page.image);}}
-records=await libraryList();frame.src='/compor.html?studio=1&workspace=edit&embedded=mesa#laboratorio';for(let n=0;n<1200;n++){try{host=frame.contentWindow;api=host.LabPages;if(api?.snapshot&&host.LabRenderer&&host.document.getElementById('labPages')?.dataset.ready==='true')break;}catch{}await new Promise(r=>setTimeout(r,50));}if(!api?.snapshot)throw Error('O editor de páginas não terminou de carregar. Recarregue a ferramenta.');
+teamAccount=inMesa?await libraryAccount():null;
+records=await libraryList({local:!inMesa});frame.src='/compor.html?studio=1&workspace=edit&embedded=mesa#laboratorio';for(let n=0;n<1200;n++){try{host=frame.contentWindow;api=host.LabPages;if(api?.snapshot&&host.LabRenderer&&host.document.getElementById('labPages')?.dataset.ready==='true')break;}catch{}await new Promise(r=>setTimeout(r,50));}if(!api?.snapshot)throw Error('O editor de páginas não terminou de carregar. Recarregue a ferramenta.');
 const style=host.document.createElement('style');style.textContent='#labStudioToggle{display:none!important}';host.document.head.append(style);host.document.querySelector('[data-workspace-view=pages]').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();run(backToPages);},true);
 if(inMesa)installMesaCompor(host);
 for(const id of ['labDeliveryDialog','labStoryDialog'])host.document.getElementById(id).addEventListener('close',()=>{if(mode==='export'||mode==='section'){setMode('desk');scheduleRead();}});
 host.addEventListener('labmattar:pages-commit',scheduleRead);new MutationObserver(()=>{const status=host.document.getElementById('labExportStatus');if(status.textContent)$('operationStatus').textContent=status.textContent;if(previewBusy&&status.textContent)$('presentationStatus').textContent=status.textContent;if(status.dataset.state==='error')toast(status.textContent,true);}).observe(host.document.getElementById('labExportStatus'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-state']});
 read();
-const previous=records.find(p=>p.id===localStorage.getItem('labmattar-desk-active-v1'));
-const matchesActiveDraft=hadDraft&&previous?.document.pages.some(saved=>rows.some(page=>page.id===saved.id));
-if(previous&&(!hadDraft||(inMesa&&!matchesActiveDraft))){
+const previous=records.find(p=>p.id===localStorage.getItem(activeDraftKey()));
+const matchesActiveDraft=hadDraft&&previous?.document?.pages.some(saved=>rows.some(page=>page.id===saved.id));
+if(teamAccount){
+  const initial=previous?.shared?await libraryGet(previous.id):null;
+  const project=initial?.document||createModelProject(findModel('abertura'),'Nova apresentação',context(),{blank:true});
+  await api.load(project);
+  currentKey=initial?.id||'';read();
+  starterDocument=JSON.stringify(documentValue);
+}else if(previous&&(!hadDraft||(inMesa&&!matchesActiveDraft))){
   await api.load(previous.document,{currentIndex:previous.document.pages.findIndex(p=>p.id===previous.currentPageId)});
   currentKey=previous.id;read();
 }else{
@@ -345,7 +383,7 @@ if(previous&&(!hadDraft||(inMesa&&!matchesActiveDraft))){
   currentKey=matchesActiveDraft?previous.id:preset?'reference:'+preset.id:'project-'+crypto.randomUUID();
 }
 const requested=new URLSearchParams(location.search).get('modelo'),requestedKey='reference:'+requested;
-if((!inMesa||!previous)&&requested&&STORY_PRESETS.some(p=>p.id===requested)){if(hadDraft||previous)await saveCurrent();const saved=records.find(p=>p.id===requestedKey),next=saved?.document||await loadStoryPreset(requested);await api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(p=>p.id===saved?.currentPageId))});currentKey=requestedKey;read();}
+if(!teamAccount&&(!inMesa||!previous)&&requested&&STORY_PRESETS.some(p=>p.id===requested)){if(hadDraft||previous)await saveCurrent();const saved=records.find(p=>p.id===requestedKey),next=saved?.document||await loadStoryPreset(requested);await api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(p=>p.id===saved?.currentPageId))});currentKey=requestedKey;read();}
 attachEvents();loading=false;render();await saveCurrent();window.LabDesk={ready:true,flush:flushText,snapshot:()=>({document:documentValue,currentPageId:selectedId,mode,loading}),select:id=>run(()=>select(id)),configure:target=>run(()=>configure(target)),back:()=>run(backToPages)};document.body.dataset.ready='true';
 if(inMesa)connectMesaLibrary();
 if(requested&&STORY_PRESETS.some(p=>p.id===requested)){const url=new URL(location.href);url.searchParams.delete('modelo');window.history.replaceState(null,'',url);}
@@ -386,9 +424,25 @@ function connectMesaLibrary(){
   const files=document.createElement('details'), filesLabel=document.createElement('summary'), filesMenu=document.createElement('div');
   files.className='montar-files';filesLabel.append('Arquivo',makeIcon('down'));
   filesMenu.append($('import'),$('save'),$('presentationSettings'));
+  if(teamAccount){
+    const refresh=document.createElement('button');
+    refresh.type='button';refresh.textContent='Reabrir versão do espaço';
+    refresh.onclick=()=>run(async()=>{
+      if(!currentKey.startsWith('project-')){toast('Abra um rascunho compartilhado primeiro.');return;}
+      await openProject(currentKey,{reload:true});
+    });
+    const recovery=document.createElement('button');
+    recovery.type='button';recovery.textContent='Baixar cópia de recuperação';
+    recovery.onclick=()=>run(async()=>{
+      const saved=await libraryRecovery(currentKey);
+      if(saved)downloadProject(saved.document);
+      else toast('Este rascunho não tem uma cópia de recuperação neste navegador.');
+    });
+    filesMenu.append(refresh,recovery);
+  }
   files.append(filesLabel,filesMenu);
   const review=installMesaReviews({
-    getProject:()=>!loading&&!previewBusy&&documentValue?{id:currentKey,name:documentValue.name}:null,
+    getProject:()=>!loading&&!previewBusy&&documentValue&&currentKey?{id:currentKey,name:documentValue.name}:null,
     async render(){
       await flushText();
       const blob=await native(()=>api.export('preview',{returnPreview:true,review:true}));
@@ -505,7 +559,7 @@ function connectMesaLibrary(){
     }
     if(event.data?.type==='mesa:open-draft'){
       const {id}=event.data;
-      if(!records.some(item=>item.id===id))toast('Este rascunho não está disponível neste navegador.',true);
+      if(!teamAccount&&!records.some(item=>item.id===id))toast('Este rascunho não está disponível neste navegador.',true);
       else run(async()=>{setMode('desk');await openProject(id);});
       return;
     }

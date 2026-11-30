@@ -3,6 +3,7 @@ import { i as loadReact } from '/assets/framework-CXnKph_e.js';
 import { getLanguage, setLanguage } from '/assets/i18n.js';
 import { languages, upgradeChapter } from './chapter-blocks.mjs';
 import { assetURL } from './acervo-reference.mjs';
+import { siteVersionEndpoint } from './site-version.mjs';
 
 const React = interop(loadReact(),1);
 const sectionIds = new Map([
@@ -229,7 +230,7 @@ export function useChapterDraft() {
     let saved;
     const syncLanguage = () => { if (saved) apply(saved,getLanguage()); };
     window.addEventListener('mattar:language-changed',syncLanguage);
-    fetch('/mesa-api/chapter',{cache:'no-store'}).then(res => res.ok ? res.json() : null).then(value => {
+    fetch(siteVersionEndpoint('/mesa-api/chapter'),{cache:'no-store'}).then(res => res.ok ? res.json() : null).then(value => {
       if (!active || !value) return;
       saved = value.state;
       apply(saved,getLanguage());

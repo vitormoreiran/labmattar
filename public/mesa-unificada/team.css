@@ -1,0 +1,36 @@
+.mesa-account-controls,.mesa-index-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+.mesa-account-controls { min-width:0; justify-self:end; }
+#mesa-account { max-width:155px; min-height:36px; padding:0 12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:1px solid #dfdbd0; border-radius:9px; background:#fbfaf6; color:var(--ink); cursor:pointer; font:inherit; font-size:.85rem; }
+#mesa-account:hover { background:var(--wash); }
+.mesa-team-dialog { width:min(620px,calc(100% - 28px)); max-height:calc(100dvh - 28px); padding:0; border:1px solid #d8d3c8; border-radius:16px; background:var(--paper); color:var(--ink); }
+.mesa-team-dialog::backdrop { background:#18171380; }
+.mesa-team-dialog > header { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:12px; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #e1ded5; background:var(--paper); }
+.mesa-team-dialog h2,.mesa-team-dialog h3 { margin:0; font-weight:300; }
+.mesa-team-dialog h2 { font-size:1.4rem; }
+.mesa-team-dialog h3 { font-size:1.1rem; }
+.mesa-team-body { display:grid; gap:14px; padding:18px 20px; }
+.mesa-team-dialog form { display:grid; justify-items:start; gap:12px; }
+.mesa-team-field { display:grid; gap:4px; min-width:0; width:100%; }
+.mesa-team-field label { font-size:.88rem; color:var(--muted); }
+.mesa-team-field :is(input,textarea) { width:100%; min-height:42px; color:var(--ink); background:#fdfcf9; border:1px solid #d8d3c8; border-radius:8px; padding:9px 11px; font:inherit; }
+.mesa-team-field textarea { min-height:68px; resize:vertical; }
+.mesa-team-modes,.mesa-team-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.mesa-team-modes { padding:3px; width:fit-content; border:1px solid #e0dcd2; border-radius:12px; background:var(--wash); }
+.mesa-team-modes button { border-color:transparent; background:transparent; }
+.mesa-team-modes button[aria-pressed=true] { background:#fcfbf8; border-color:#ded9cf; }
+.mesa-team-credential { display:grid; justify-items:start; gap:8px; padding:12px; background:var(--wash); border-radius:10px; }
+.mesa-team-credential input { font-family:ui-monospace,monospace; font-size:.84rem; }
+.mesa-team-status { margin:0; padding:0 20px 16px; color:var(--muted); }
+.mesa-team-status:empty { display:none; }
+.mesa-team-muted { color:var(--muted); font-size:.87rem; }
+.mesa-approval-section { display:grid; justify-items:start; gap:8px; }
+.mesa-approval-section + .mesa-approval-section { border-top:1px solid #e1ded5; padding-top:14px; }
+.mesa-approval-card { width:100%; display:grid; justify-items:start; gap:7px; padding:13px; border-radius:10px; background:var(--wash); }
+.mesa-version-links { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; }
+.mesa-version-links a { min-height:34px; display:inline-flex; align-items:center; text-underline-offset:.2em; }
+@media(max-width:640px){
+  .mesa-account-controls .mesa-env { display:none; }
+  .mesa-account-controls { grid-column:2; grid-row:1; }
+  .mesa-index-actions { justify-content:flex-start; flex-wrap:wrap; }
+  .mesa-team-dialog>header,.mesa-team-body { padding-inline:14px; }
+}

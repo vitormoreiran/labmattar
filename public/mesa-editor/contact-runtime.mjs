@@ -1,5 +1,6 @@
 import { i as loadReact } from '/assets/framework-CXnKph_e.js';
 import { getLanguage, setLanguage } from '/assets/i18n.js';
+import { siteVersionEndpoint } from './site-version.mjs';
 
 const React = loadReact();
 const embedded = window.parent !== window && new URLSearchParams(location.search).get('mesa') === '1';
@@ -49,7 +50,7 @@ export function useContactDraft() {
   const [state,setState] = React.useState(null);
   const [language,setCurrentLanguage] = React.useState(getLanguage);
   React.useEffect(() => {
-    const endpoint = '/mesa-api/contact';
+    const endpoint = siteVersionEndpoint('/mesa-api/contact');
     let mounted = true;
     const style = document.createElement('link');
     style.rel = 'stylesheet';

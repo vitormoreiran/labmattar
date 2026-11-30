@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/manual-headings.css">
   <link rel="stylesheet" href="/mesa-unificada/mesa.css">
   <link rel="stylesheet" href="/mesa-unificada/mesa-controls.css">
+  <link rel="stylesheet" href="/mesa-unificada/team.css">
   <script type="module" src="/mesa-unificada/mesa.mjs"></script>
 </head>
 <body data-mesa-controls>
@@ -23,7 +24,7 @@
         <a href="#site">Site</a>
         <a href="#portfolio">Portfólio</a>
       </nav>
-      <span class="mesa-env">Prévia</span>
+      <div class="mesa-account-controls"><span class="mesa-env">Prévia</span><button type="button" id="mesa-account" aria-haspopup="dialog">Conta</button></div>
     </div>
     <div class="mesa-detailbar" id="mesa-detailbar" hidden>
       <a id="mesa-back" class="mesa-back" href="#inicio"><span class="mesa-icon" data-icon="back" aria-hidden="true"></span><span id="mesa-back-label">Início</span></a>
@@ -109,7 +110,7 @@
     </section>
 
     <section id="mesa-site" class="mesa-screen mesa-index-screen" aria-labelledby="site-title" hidden>
-      <header class="screen-heading"><h1 id="site-title" class="screen-title">Capítulos do <span>site</span></h1></header>
+      <header class="screen-heading"><h1 id="site-title" class="screen-title">Capítulos do <span>site</span></h1><button type="button" class="index-action" data-mesa-approvals="site">Aprovações</button></header>
       <ol class="chapters-list">
         <li><span class="chapter-number" aria-hidden="true">01</span><div><strong>Gastroperformance</strong><small>Manifesto, conceito e biografia</small></div><a class="index-action primary" href="#site/gastroperformance">Editar capítulo</a></li>
         <li><span class="chapter-number" aria-hidden="true">02</span><div><strong>Portfólio</strong><small>Obras, capas e galerias</small></div><a class="index-action" href="#portfolio">Abrir Portfólio<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
@@ -122,7 +123,7 @@
     <section id="mesa-portfolio" class="mesa-screen mesa-index-screen" aria-labelledby="portfolio-title" hidden>
       <header class="screen-heading">
         <h1 id="portfolio-title" class="screen-title">Obras do <span>Portfólio</span></h1>
-        <a class="index-action primary" href="#portfolio/nova"><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>Nova obra</a>
+        <div class="mesa-index-actions"><button type="button" class="index-action" data-mesa-approvals="portfolio">Aprovações</button><a class="index-action primary" href="#portfolio/nova"><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>Nova obra</a></div>
       </header>
       <div class="portfolio-tools">
         <label class="visually-hidden" for="mesa-project-search">Buscar obra ou categoria</label>

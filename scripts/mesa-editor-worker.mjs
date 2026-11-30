@@ -3,6 +3,8 @@ import { examples } from './mesa-editor-fixtures.mjs';
 import native from './mesa-native-seed.mjs';
 import { chapterAssetPath } from './mesa-capitulo-3-runtime.mjs';
 import { reviewLifetime, reviewMissing, reviewToken } from './mesa-review-store.mjs';
+import { getMesaAccount, routeMesaAccount } from './mesa-account-worker.mjs';
+import { MesaWorkspace, sharedDraftLimit } from './mesa-workspace-data.mjs';
 
 const COOKIE = '__Host-labmattar-mesa';
 const MAX_JSON = 900_000;
@@ -109,7 +111,7 @@ function validateNativeCopy(state,scope) {
   return document;
 }
 
-async function readJSON(request) {
+async function readJSON(request,limit=MAX_JSON) {
   const reader = request.body?.getReader();
   if (!reader) throw error('Conteúdo ausente.');
   const decoder = new TextDecoder();
@@ -118,7 +120,7 @@ async function readJSON(request) {
     const { done, value } = await reader.read();
     if (done) break;
     length += value.byteLength;
-    if (length > MAX_JSON) {
+    if (length > limit) {
       await reader.cancel();
       throw error('O documento excede o limite da prévia.', 413);
     }
@@ -130,6 +132,8 @@ async function readJSON(request) {
 
 export async function routeMesa(request, env) {
   const url = new URL(request.url);
+  const accountResponse=await routeMesaAccount(request,env);
+  if(accountResponse)return accountResponse;
   if(url.pathname.startsWith('/convite/')){
     if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const grant=request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-invite=([0-9a-f-]{36})(?:;|$)/)?.[1];
@@ -175,13 +179,24 @@ export async function routeMesa(request, env) {
   }
   if (!env.MESA_EDITOR) return json({ error: 'Editor de prévia indisponível.' }, 503);
   if (!readOnly && request.headers.get('origin') !== url.origin) return json({ error: 'Origem inválida.' }, 403);
+  let account;
+  try{account=await getMesaAccount(request,env);}
+  catch(failure){return json({error:failure.status?failure.message:'Contas indisponíveis na prévia.'},failure.status||503);}
+  const headers=new Headers(request.headers);
+  headers.delete('x-mesa-workspace-actor');
+  if(account){
+    headers.set('x-mesa-workspace-actor',encodeURIComponent(JSON.stringify({id:account.id,name:account.name,role:account.role})));
+    return env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName('workspace:'+account.space)).fetch(new Request(request,{headers}));
+  }
+  if(/^\/mesa-api\/(drafts|approvals)(\/|$)/.test(url.pathname)||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao')||
+    request.headers.get('cookie')?.includes('__Host-labmattar-account='))return json({error:'Entre na sua conta para acessar este espaço.'},401);
   let id = request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
   const fresh = !id;
   if (fresh && (!readOnly || ![...editorialScopes.map(scope=>'/mesa-api/'+scope), '/mesa-api/portfolio/state', '/mesa-api/acervo', '/mesa-api/reviews'].includes(url.pathname))) {
     return json({ error: 'Abra o Editor para iniciar a sessão de prévia.' }, 403);
   }
   if (fresh) id = crypto.randomUUID();
-  const result = await env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName(id)).fetch(request);
+  const result = await env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName(id)).fetch(new Request(request,{headers}));
   if (!fresh || !result.ok) return result;
   const response = new Response(result.body, result);
   response.headers.set('set-cookie', `${COOKIE}=${id}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${14 * DAY}`);
@@ -602,6 +617,28 @@ export class MesaEditorSession extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url), path = url.pathname, method = request.method;
     try {
+      const encodedActor=request.headers.get('x-mesa-workspace-actor');
+      const actor=encodedActor?JSON.parse(decodeURIComponent(encodedActor)):null;
+      const top=/^\/mesa-api\/(drafts|approvals)(?:\/([^/]+))?$/.exec(path);
+      const view=method==='GET'&&(url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao'));
+      if(top||view){
+        if(!actor)throw error('Entre na sua conta para acessar este espaço.',401);
+        const workspace=this.workspace??=new MesaWorkspace(this.ctx,scope=>this.latest(scope),seed);
+        if(top?.[1]==='drafts'){
+          if(method==='GET')return json(top[2]?workspace.draft(top[2]):{drafts:workspace.drafts()});
+          if(method==='PUT'&&top[2])return json(workspace.saveDraft(top[2],await readJSON(request,sharedDraftLimit),actor));
+        }
+        if(top?.[1]==='approvals'){
+          if(method==='GET'&&!top[2])return json(workspace.approvals());
+          if(method==='POST'&&!top[2])return json(workspace.submit(await readJSON(request),actor),201);
+          if(method==='POST'&&top[2])return json(workspace.decide(top[2],await readJSON(request),actor));
+        }
+        if(view){
+          const scope=path==='/mesa-api/portfolio/state'?'portfolio':path.slice('/mesa-api/'.length);
+          if(scope==='portfolio'||editorialScopes.includes(scope))return json(workspace.view(scope,url.searchParams));
+        }
+        throw error('Rota do espaço indisponível.',404);
+      }
       if (path.startsWith('/mesa-media/') && ['GET', 'HEAD'].includes(method)) return await this.media(request, decodeURIComponent(path.slice('/mesa-media/'.length)));
       if(path==='/mesa-api/invitations'&&method==='GET')return json(this.listInvitations());
       if(path==='/mesa-api/invitations'&&method==='POST')return json(await this.createInvitation(await readJSON(request)),201);
@@ -640,7 +677,7 @@ export class MesaEditorSession extends DurableObject {
       if (!path.startsWith('/mesa-api/portfolio/')) throw error('Rota não encontrada.', 404);
       const action = path.slice('/mesa-api/portfolio/'.length), scope = 'portfolio';
       if (action === 'state' && method === 'GET') return json(this.latest(scope));
-      if (action === 'me' && method === 'GET') return json({ role: 'editor', email: 'Sessão de teste' });
+      if (action === 'me' && method === 'GET') return json({ role: actor?.role||'editor', email: actor?.name||'Sessão de teste' });
       if (action === 'history' && method === 'GET') return json({ versions: this.history(scope) });
       if (action === 'backup' && method === 'GET') return json({ ...this.latest(scope), history: this.history(scope) });
       if (action === 'upload' && method === 'POST') return await this.upload(request, url.searchParams.get('project'));

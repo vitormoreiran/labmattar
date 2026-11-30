@@ -1,5 +1,6 @@
 import { findModel } from '/mesa-editor/modelos-data.mjs';
-import { libraryList } from '/lab-project-library.mjs';
+import { libraryAccount, libraryList } from '/lab-project-library.mjs';
+import { installMesaTeam } from './team.mjs';
 import { assetURL } from '/mesa-editor/acervo-reference.mjs';
 
 const get = id => document.getElementById(id);
@@ -95,12 +96,13 @@ function frameFor(screen) {
 async function showDrafts(screen) {
   try {
     const records = await libraryList();
+    const account=await libraryAccount();
     const drafts = records.filter(record => /^project-[a-z0-9-]+$/i.test(record.id)).sort((a,b) => b.updatedAt-a.updatedAt);
     if(screen==='montar-inicio'){
       const entries = drafts.map(draft=>{
         const link=node('a','','creation-row'), title=node('div');
-        const length=draft.document.pages.length;
-        title.append(node('strong',draft.name),node('small',length+(length===1?' página':' páginas')));
+        const length=draft.count??draft.document.pages.length;
+        title.append(node('strong',draft.name),node('small',length+(length===1?' página':' páginas')+(draft.updatedBy?' · '+draft.updatedBy:'')));
         link.href='#montar/rascunho/'+draft.id;
         const arrow=node('span','','mesa-icon');
         arrow.dataset.icon='next';
@@ -108,13 +110,14 @@ async function showDrafts(screen) {
         link.append(title,arrow);
         return link;
       });
-      get('montar-drafts').replaceChildren(...(entries.length?entries:[node('p','Nenhum rascunho neste navegador.','creation-empty')]));
+      get('drafts-title').textContent=account?'Rascunhos do espaço':'Rascunhos';
+      get('montar-drafts').replaceChildren(...(entries.length?entries:[node('p',account?'Nenhum rascunho no espaço.':'Nenhum rascunho neste navegador.','creation-empty')]));
       return;
     }
     const latest = drafts[0];
     if (!latest) return;
     get('resume-project-name').textContent = latest.name;
-    get('resume-project-meta').textContent = 'Montar · Rascunho neste navegador';
+    get('resume-project-meta').textContent = latest.shared?'Montar · Rascunho compartilhado':'Montar · Rascunho neste navegador';
     get('resume-montar').href = '#montar/rascunho/'+latest.id;
   } catch {}
 }
@@ -374,6 +377,7 @@ window.addEventListener('message',event=>{
 });
 
 window.addEventListener('hashchange',render);
+installMesaTeam();
 const top = document.querySelector('.mesa-top');
 new ResizeObserver(()=>document.documentElement.style.setProperty('--mesa-top-height',top.offsetHeight+'px')).observe(top);
 render();

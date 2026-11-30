@@ -1,6 +1,7 @@
 import { i as loadReact } from '/assets/framework-CXnKph_e.js';
 import { getLanguage, setLanguage } from '/assets/i18n.js';
 import { assetURL } from './acervo-reference.mjs';
+import { siteVersionEndpoint } from './site-version.mjs';
 
 const React=loadReact();
 const embedded=window.parent!==window&&new URLSearchParams(location.search).get('mesa')==='1';
@@ -37,7 +38,7 @@ function useCopy(kind) {
       const scene=target.closest('.story-panel')?.id;
       report('mesa:site-edit',{scene,field});
     }
-    if(!embedded)fetch('/mesa-api/'+kind,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(result=>{
+    if(!embedded)fetch(siteVersionEndpoint('/mesa-api/'+kind),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(result=>{
       if(active&&result)setDraft(result.state);
     }).catch(()=>{});
     window.addEventListener('mattar:language-changed',languageChanged);
@@ -133,6 +134,6 @@ export function bindPortfolio(update) {
   if(embedded){
     window.addEventListener('message',receive);
     window.parent.postMessage({type:'mesa:portfolio-scene-ready'},location.origin);
-  }else fetch('/mesa-api/portfolio/state',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>apply(data?.state,slug)).catch(()=>{});
+  }else fetch(siteVersionEndpoint('/mesa-api/portfolio/state'),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>apply(data?.state,slug)).catch(()=>{});
   return ()=>{active=false;window.removeEventListener('message',receive);};
 }

@@ -733,7 +733,7 @@ async function exportSequence(type,options={}){
       const {createPDF}=await import('./vendor/lab-pdf.js');
       download(await createPDF(scenes,fonts),'labmattar-apresentacao.pdf');
     }else{
-      const html=await webDocument(scenes,project,catalog||[],fonts),blob=new Blob([html],{type:'text/html;charset=utf-8'});
+      const html=await webDocument(scenes,project,catalog||[],fonts,{review:options.review}),blob=new Blob([html],{type:'text/html;charset=utf-8'});
       if(type==='preview'&&options.returnPreview)previewDocument=blob;
       else if(type==='preview'&&preview){const url=URL.createObjectURL(blob);preview.location.replace(url);const cleanup=setInterval(()=>{if(preview.closed){URL.revokeObjectURL(url);clearInterval(cleanup);}},1000);}
       else download(blob,'labmattar-site.html');

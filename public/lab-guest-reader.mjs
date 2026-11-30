@@ -108,5 +108,4 @@ function mountGuestReader() {
   update(0);schedule();
 }
 
-export const guestReaderHead='<style data-mesa-guest-reader>'+css+'</style>';
-export const guestReaderBody='<script>('+mountGuestReader.toString()+')();</script>';
+export const guestReaderHead='<style data-mesa-guest-reader>'+css+'</style><script>document.addEventListener("DOMContentLoaded",'+mountGuestReader.toString()+',{once:true});</script>';

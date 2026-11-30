@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { guestReaderHead, guestReaderBody } from './lab-guest-reader.mjs';
+import { guestReaderHead } from './lab-guest-reader.mjs';
 
 export const reviewToken = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const reviewLifetime = 7 * 86_400_000;
@@ -104,7 +104,6 @@ export class MesaReview extends DurableObject {
     return new HTMLRewriter()
       .on('style[data-mesa-guest-reader]',{element(){readerIncluded=true;}})
       .on('head',{element(head){head.onEndTag(end=>{if(!readerIncluded)end.before(guestReaderHead,{html:true});});}})
-      .on('body',{element(body){if(!readerIncluded)body.append(guestReaderBody,{html:true});}})
       .transform(new Response(stream,{headers}));
   }
 }

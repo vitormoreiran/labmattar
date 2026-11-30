@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Contato · Editor LABMATTAR</title>
   <link rel="stylesheet" href="/manual-headings.css">
-  <link rel="stylesheet" href="/mesa-editor/chapter-editor.css?v=20261130-contato">
+  <link rel="stylesheet" href="/mesa-editor/chapter-editor.css?v=20261130-ordem-contato">
   <script type="module" src="/mesa-editor/contact-editor.mjs"></script>
 </head>
 <body class="chapter-editor contact-editor">
@@ -77,7 +77,11 @@
   </main>
   <template id="entry-template">
     <details class="contact-entry" name="contact-entries">
-      <summary><span class="entry-type"></span><strong class="entry-label"></strong></summary>
+      <summary>
+        <span class="entry-grip" aria-hidden="true" title="Arraste para reordenar"></span>
+        <span class="entry-type"></span>
+        <strong class="entry-label"></strong>
+      </summary>
       <div class="contact-fields">
         <label data-label="label"></label><input data-field="label" maxlength="120">
         <label data-label="body"></label><textarea data-field="body" maxlength="600" rows="3"></textarea>

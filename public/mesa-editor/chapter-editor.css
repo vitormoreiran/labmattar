@@ -113,18 +113,40 @@ body.contact-editor #editor .contact-fields-group[open] > summary { --button-fil
 .contact-editor #entries { display:grid; gap:5px; padding:7px; }
 .contact-editor #entries:empty { display:none; }
 .contact-editor .contact-empty { margin:0; padding:10px 11px 14px; color:var(--muted); font-size:.82rem; }
-.contact-editor .contact-entry { min-width:0; border:1px solid var(--line); border-radius:8px; }
+.contact-editor .contact-entry { position:relative; min-width:0; border:1px solid var(--line); border-radius:8px; }
 body.contact-editor #editor .contact-entry > summary {
-  display:grid; grid-template-columns:minmax(0,1fr) auto; justify-content:start; gap:2px 8px;
+  display:grid; grid-template:"grip type toggle" auto "grip label toggle" auto / auto minmax(0,1fr) auto;
+  justify-content:start; gap:2px 8px;
   width:100%; padding:8px 10px; text-align:left; white-space:normal; list-style:none; border-radius:7px;
   --button-border:transparent;
 }
+body.contact-editor #editor .contact-entry:only-child > summary {
+  grid-template:"type toggle" auto "label toggle" auto / minmax(0,1fr) auto;
+}
 .contact-editor .contact-entry > summary::-webkit-details-marker { display:none; }
-.contact-editor .contact-entry > summary::after { content:'＋'; grid-area:1/2/3/3; align-self:center; }
+.contact-editor .contact-entry > summary::after { content:'＋'; grid-area:toggle; align-self:center; }
 body.contact-editor #editor .contact-entry[open] > summary { --button-fill:var(--wash); }
 .contact-editor .contact-entry[open] > summary::after { content:'−'; }
-.contact-editor .entry-type { color:var(--muted); font-size:.74rem; }
-.contact-editor .entry-label { overflow-wrap:anywhere; font-weight:500; }
+.contact-editor .entry-type { grid-area:type; color:var(--muted); font-size:.74rem; }
+.contact-editor .entry-label { grid-area:label; overflow-wrap:anywhere; font-weight:500; }
+.contact-editor .entry-grip {
+  grid-area:grip; align-self:stretch; display:grid; place-items:center; min-height:44px; width:36px;
+  margin:-4px 0 -4px -6px; border-radius:5px; cursor:grab; touch-action:none; user-select:none;
+}
+.contact-editor .entry-grip::before {
+  content:''; width:12px; height:18px; color:var(--muted);
+  background:radial-gradient(circle,currentColor 1.25px,transparent 1.5px) 0 0/6px 6px;
+}
+.contact-editor .entry-grip:hover { background:var(--wash); }
+.contact-editor .entry-grip:active { cursor:grabbing; }
+.contact-editor .contact-entry:only-child .entry-grip { display:none; }
+body.contact-editor #editor .contact-entry[data-dragging] > summary { --button-fill:var(--mesa-control-active,var(--wash)); }
+.contact-editor .contact-entry[data-drop]::after {
+  content:''; position:absolute; inset-inline:0; height:3px;
+  border-radius:2px; background:var(--red); pointer-events:none;
+}
+.contact-editor .contact-entry[data-drop="before"]::after { top:-5px; }
+.contact-editor .contact-entry[data-drop="after"]::after { bottom:-5px; }
 .contact-editor .entry-actions { display:flex; flex-wrap:wrap; gap:3px; border-top:1px solid var(--line); padding-top:5px; }
 .contact-editor .entry-actions button { min-height:34px; padding-inline:5px; font-size:.75rem; }
 .contact-editor .entry-actions [data-action="remove"] { margin-inline-start:auto; color:#902319; }

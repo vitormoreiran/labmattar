@@ -43,6 +43,7 @@ function byteRange(range,size) {
 
 function seed(scope) {
   if (scope === 'chapter') return structuredClone(examples.chapter);
+  if (scope === 'contact') return structuredClone(examples.contact);
   const { gallery, ...info } = examples.project;
   const slides = gallery.map(img => ({
     id: `aleteia/${img.file}`, file: img.file, type: 'image', alt: img.alt,
@@ -81,7 +82,7 @@ export async function routeMesa(request, env) {
   if (!readOnly && request.headers.get('origin') !== url.origin) return json({ error: 'Origem inválida.' }, 403);
   let id = request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
   const fresh = !id;
-  if (fresh && (!readOnly || !['/mesa-api/chapter', '/mesa-api/portfolio/state', '/mesa-api/acervo'].includes(url.pathname))) {
+  if (fresh && (!readOnly || !['/mesa-api/chapter', '/mesa-api/contact', '/mesa-api/portfolio/state', '/mesa-api/acervo'].includes(url.pathname))) {
     return json({ error: 'Abra o Editor para iniciar a sessão de prévia.' }, 403);
   }
   if (fresh) id = crypto.randomUUID();
@@ -175,6 +176,25 @@ export class MesaEditorSession extends DurableObject {
     if (!previous.projects.every(p => ids.has(p.id) && p.slides.every(s => s.id === removedId || slides.has(s.id)))) throw error('Use a ação de exclusão da galeria.');
   }
 
+  validateContact(state) {
+    const fields = [['title',100],['summary',300],['contactName',120]];
+    const copy = {};
+    for (const language of chapterLanguages) {
+      const value = state?.copy?.[language];
+      if (!value || fields.some(([field,limit]) => !text(value[field],limit)) || !value.title.trim()) {
+        throw error('Revise o título, a frase e o nome do contato em cada idioma.');
+      }
+      copy[language] = Object.fromEntries(fields.map(([field]) => [field,value[field].trim()]));
+    }
+    if (!text(state.email,254) || !text(state.phone,40)) throw error('Revise os canais de contato.');
+    const email = state.email.trim(), phone = state.phone.trim();
+    if (email && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) throw error('Informe um e-mail válido.');
+    if (phone && (!/^\+?[0-9 ().-]+$/.test(phone) || !/^\d{8,15}$/.test(phone.replace(/\D/g,'')))) {
+      throw error('Informe um telefone com 8 a 15 dígitos.');
+    }
+    return { copy, email, phone };
+  }
+
   validateChapter(state) {
     const original = examples.chapter.map(section => section.id);
     if (!Array.isArray(state) || state.length < original.length || state.length > 12 || state[0]?.id !== original[0]) throw error('Sequência do capítulo inválida.');
@@ -235,6 +255,7 @@ export class MesaEditorSession extends DurableObject {
       const previous = this.latest(scope);
       if (previous.etag !== String(etag)) throw error('Uma versão mais recente já foi salva. Exporte suas alterações ou reabra o Editor.', 409);
       if (scope === 'portfolio') this.validatePortfolio(state, previous.state, removedId);
+      else if (scope === 'contact') state = this.validateContact(state);
       else this.validateChapter(state);
       const rev = Number(etag) + 1, savedAt = new Date().toISOString();
       if (scope === 'portfolio') state = { ...state, revision: rev, updated_at: savedAt };
@@ -370,6 +391,11 @@ export class MesaEditorSession extends DurableObject {
     try {
       if (path.startsWith('/mesa-media/') && ['GET', 'HEAD'].includes(method)) return await this.media(request, decodeURIComponent(path.slice('/mesa-media/'.length)));
       if (path === '/mesa-api/chapter' && method === 'GET') return json(this.latest('chapter'));
+      if (path === '/mesa-api/contact' && method === 'GET') return json(this.latest('contact'));
+      if (path === '/mesa-api/contact' && method === 'POST') {
+        const { state, etag } = await readJSON(request);
+        return json(this.commit('contact',state,etag));
+      }
       if (path === '/mesa-api/acervo' && method === 'GET') return json({items:this.listLibrary()});
       if (path === '/mesa-api/acervo/upload' && method === 'POST') return await this.uploadLibrary(request,url.searchParams.get('type'),'Enviado ao acervo');
       if (path === '/mesa-api/chapter/upload' && method === 'POST') return await this.uploadLibrary(request,url.searchParams.get('type'),'Como trabalhamos');

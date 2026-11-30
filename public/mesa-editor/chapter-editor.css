@@ -93,6 +93,29 @@ html body #editor :is(input,textarea,select) {
 fieldset .append { border-color:var(--line); justify-content:flex-start; }
 #remove-section { justify-self:start; color:#902319; }
 #error { margin:0; padding:8px 14px; background:#f8e5df; color:#902319; font-size:.88rem; }
+.contact-editor .contact-hint { color:var(--muted); font-size:var(--control-size); }
+.contact-editor .contact-fields-group {
+  margin-block-start:6px; border:1px solid var(--line); border-radius:10px; background:var(--paper);
+}
+.contact-editor[data-mesa-controls] .contact-fields-group > summary {
+  display:flex; min-height:44px; width:100%; padding-inline:11px;
+  justify-content:space-between; list-style:none; border-radius:9px;
+}
+.contact-editor .contact-fields-group > summary::-webkit-details-marker { display:none; }
+.contact-editor .contact-fields-group > summary::after { content:'＋'; }
+.contact-editor .contact-fields-group[open] > summary { background:var(--wash); }
+.contact-editor .contact-fields-group[open] > summary::after { content:'−'; }
+.contact-editor .contact-fields { display:grid; gap:7px; padding:9px 11px 14px; }
+.contact-editor .contact-fields > p { margin:0; color:var(--muted); font-size:.82rem; }
+.contact-editor .contact-fields textarea { resize:vertical; }
+@media(max-width:420px) {
+  .contact-editor .contact-hint { max-width:50%; }
+  .contact-editor .save-actions {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px;
+  }
+  .contact-editor #status { grid-column:1/-1; }
+  .contact-editor .save-actions a { justify-self:start; }
+}
 @media(max-width:1000px) {
   #editor { position:absolute; z-index:1; inset:0 0 0 auto; width:min(390px,100%); box-shadow:-12px 0 36px #1113; }
 }

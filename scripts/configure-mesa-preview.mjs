@@ -1,5 +1,5 @@
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
-import { chapterAssets, chapterPage, chapterPreviewAliases } from './mesa-capitulo-3-runtime.mjs';
+import { chapterAssets, chapterPage, chapterPreviewAliases, contactPage } from './mesa-capitulo-3-runtime.mjs';
 import { prepareChapterRuntime } from './prepare-mesa-capitulo-3.mjs';
 
 if (process.env.GITHUB_REF !== 'refs/heads/preview/mesa-unificada') {
@@ -15,7 +15,7 @@ for (const name of ['mesa-preview-entry.mjs','mesa-editor-worker.mjs','mesa-edit
 }
 config.name = 'labmattar-mesa-previa';
 config.main = 'dist/server/mesa-preview-entry.mjs';
-config.assets.run_worker_first = ['/', '/mesa-api/*', '/mesa-media/*', chapterPage, chapterPage + '/', ...chapterPreviewAliases, ...chapterAssets];
+config.assets.run_worker_first = ['/', '/mesa-api/*', '/mesa-media/*', chapterPage, chapterPage + '/', contactPage, contactPage + '/', ...chapterPreviewAliases, ...chapterAssets];
 config.vars.LM_ACERVO_ORIGIN = 'https://labmattar-mesa-previa.vitormoreiran.workers.dev';
 config.durable_objects = { bindings: [{ name: 'MESA_EDITOR', class_name: 'MesaEditorSession' }] };
 config.migrations = [{ tag: 'mesa-v1', new_sqlite_classes: ['MesaEditorSession'] }];

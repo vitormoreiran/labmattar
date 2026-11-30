@@ -1,0 +1,6 @@
+.chapter5-shell.is-contact { overflow-x:clip; }
+.chapter5-contact [data-contact-field] { overflow-wrap:anywhere; max-inline-size:100%; }
+.chapter5-contact [data-contact-field]:empty { display:none; }
+.chapter5-contact [data-contact-field][tabindex="0"] { cursor:text; outline-offset:4px; }
+.chapter5-contact [data-contact-field][tabindex="0"]:is(:hover,:focus-visible) { outline:1px dashed #fffa; }
+.chapter5-contact a[data-contact-field][tabindex="0"] { cursor:pointer; }

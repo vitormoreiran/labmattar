@@ -1,10 +1,13 @@
 // Public build used by /capitulo-3, pinned by the recovered official asset paths.
 export const chapterPage = '/capitulo-3';
+export const contactPage = '/capitulo-5';
 export const chapterPreviewAliases = ['/mesa-editor/chapter-preview','/mesa-editor/chapter-preview.html'];
 export const chapterModule = '/assets/page-BwU9D39l.js';
+export const contactModule = '/assets/page-DIdwMQ_l.js';
 export const chapterDataModule = '/assets/use-published-site-content-UMumlnTl.js';
 export const chapterAssets = [
   chapterModule,
+  contactModule,
   chapterDataModule,
   '/assets/SiteChrome-1hjcrPSD.js',
   '/assets/layout-segment-context-C6qNGBcr.js',
@@ -28,6 +31,7 @@ export const chapterAssets = [
   '/assets/mattar.svg',
   '/assets/vaso.svg',
   '/assets/ambient-breeze.mp4',
+  '/assets/capitulo-5-assinatura.mp4',
   '/fonts/perpetua-titling-light.ttf',
   '/fonts/univers-lt-std-45-light.otf',
   '/i18n/pt.json',
@@ -40,15 +44,15 @@ const assetPaths = new Set(chapterAssets);
 
 export async function handleChapterRuntime(request, env) {
   const url = new URL(request.url);
-  const isChapter = [chapterPage, chapterPage + '/'].includes(url.pathname);
+  const page = [chapterPage,contactPage].find(path => path === url.pathname || path + '/' === url.pathname);
   const isAlias = chapterPreviewAliases.includes(url.pathname);
-  if (!isChapter && !isAlias && !assetPaths.has(url.pathname)) return null;
+  if (!page && !isAlias && !assetPaths.has(url.pathname)) return null;
   if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status:405, headers:{ Allow:'GET, HEAD' } });
   if (isAlias) return Response.redirect(new URL(chapterPage,url),302);
-  const path = isChapter ? chapterAssetRoot + '/capitulo-3.txt' : chapterAssetRoot + url.pathname;
+  const path = chapterAssetRoot + (page ? page + '.txt' : url.pathname);
   url.pathname = path;
   const response = await env.ASSETS.fetch(new Request(url, request));
-  if (!isChapter || !response.ok) return response;
+  if (!page || !response.ok) return response;
   const headers = new Headers(response.headers);
   headers.set('Content-Type','text/html; charset=utf-8');
   headers.set('X-Robots-Tag','noindex, nofollow');

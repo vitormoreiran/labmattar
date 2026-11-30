@@ -1,4 +1,13 @@
 export const examples = {
+  "contact": {
+    "copy": {
+      "pt": {"title":"CONTATO","summary":"GASTROPERFORMANCE: A COMIDA COMO FORMA DE EXPRESSÃO ARTÍSTICA","contactName":"MIRELLA SCH · ASSISTENTE COMERCIAL"},
+      "en": {"title":"CONTACT","summary":"GASTROPERFORMANCE: FOOD AS AN ARTISTIC EXPRESSION","contactName":"MIRELLA SCH · TRADE ASSISTANT"},
+      "es": {"title":"CONTACTO","summary":"GASTROPERFORMANCE: LA COMIDA COMO FORMA DE EXPRESIÓN ARTÍSTICA","contactName":"MIRELLA SCH · ASISTENTE COMERCIAL"}
+    },
+    "email": "",
+    "phone": "+55 11 97248-6773"
+  },
   "project": {
     "title": "ALETEIA",
     "year": "2025",

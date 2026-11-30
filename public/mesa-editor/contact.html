@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Contato · Editor LABMATTAR</title>
+  <link rel="stylesheet" href="/manual-headings.css">
+  <link rel="stylesheet" href="/mesa-editor/chapter-editor.css?v=20261129-contato">
+  <script type="module" src="/mesa-editor/contact-editor.mjs"></script>
+</head>
+<body class="chapter-editor contact-editor">
+  <header class="editor-bar">
+    <div class="editor-context"><p>Site / Capítulo 05</p><h1 id="chapter-name"><span>Contato</span></h1></div>
+    <div class="save-actions">
+      <span id="status" role="status">Abrindo sessão de teste…</span>
+      <a href="/capitulo-5" target="_blank" rel="noopener">Ver versão salva ↗</a>
+      <button type="submit" form="editor" class="primary" id="save" disabled>Salvar na prévia</button>
+    </div>
+  </header>
+  <main class="chapter-workspace">
+    <div class="chapter-toolbar">
+      <span class="contact-hint">Clique no texto ou no canal que quer editar.</span>
+      <div class="view-tools">
+        <div class="viewport-switch" role="group" aria-label="Tamanho da prévia">
+          <button type="button" data-size="wide" aria-pressed="true">Desktop</button>
+          <button type="button" data-size="narrow" aria-pressed="false">Celular</button>
+        </div>
+        <button type="button" id="toggle-editor" aria-controls="editor" aria-expanded="false" disabled>Editar contato</button>
+      </div>
+    </div>
+    <div class="chapter-area">
+      <section id="stage" aria-label="Prévia do Contato" data-size="wide">
+        <iframe id="chapter-frame" src="/capitulo-5?mesa=1" title="Contato · capítulo completo" sandbox="allow-scripts allow-same-origin" allow="autoplay"></iframe>
+        <p id="frame-status" role="status">Carregando o capítulo…</p>
+      </section>
+      <form id="editor" aria-labelledby="editing-section" hidden>
+        <header class="pane-bar">
+          <h2 id="editing-section">Conteúdo do contato</h2>
+          <button type="button" id="close-editor" aria-label="Fechar edição">×</button>
+        </header>
+        <fieldset disabled>
+          <label for="lang">Idioma do texto</label>
+          <select id="lang"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select>
+          <details class="contact-fields-group" name="contact-fields" open>
+            <summary>Apresentação</summary>
+            <div class="contact-fields">
+              <label for="title">Título</label><input id="title" maxlength="100" required>
+              <label for="summary">Frase da assinatura</label><textarea id="summary" maxlength="300" rows="3"></textarea>
+              <label for="contactName">Identificação do contato</label><input id="contactName" maxlength="120">
+            </div>
+          </details>
+          <details class="contact-fields-group" name="contact-fields">
+            <summary>Canais de contato</summary>
+            <div class="contact-fields">
+              <p>O e-mail e o telefone são compartilhados pelos três idiomas.</p>
+              <label for="email">E-mail</label><input type="email" id="email" maxlength="254">
+              <label for="phone">Telefone</label><input type="tel" id="phone" maxlength="40">
+            </div>
+          </details>
+        </fieldset>
+      </form>
+    </div>
+    <p id="error" role="alert" hidden></p>
+  </main>
+</body>
+</html>

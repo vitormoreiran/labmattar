@@ -1,7 +1,7 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
-import { chapterAssetRoot, chapterAssets, chapterDataModule, chapterModule } from './mesa-capitulo-3-runtime.mjs';
+import { chapterAssetRoot, chapterAssets, chapterDataModule, chapterModule, contactModule } from './mesa-capitulo-3-runtime.mjs';
 
 // These public assets were patched after the recovered official build.
 // Acquire the exact inspected revisions with read-only requests at build time.
@@ -14,14 +14,24 @@ const published = new Map([
 ]);
 
 function replaceOnce(text, old, replacement) {
-  if (text.split(old).length !== 2) throw Error('O pacote oficial de Como trabalhamos mudou. Revise o ponto de ligação da prévia.');
+  if (text.split(old).length !== 2) throw Error('O pacote oficial do capítulo mudou. Revise o ponto de ligação da prévia.');
   return text.replace(old, replacement);
+}
+
+export function prepareContactRenderer(code) {
+  code = replaceOnce(code,'{t as a}from"./use-published-site-content-UMumlnTl.js"','{useContactDraft as a,contactLink}from"/mesa-editor/contact-runtime.mjs"');
+  for (const key of ['title','summary','contactName','email','phone']) {
+    code = replaceOnce(code,'children:c.'+key,'"data-contact-field":"'+key+'",children:c.'+key);
+  }
+  code = replaceOnce(code,'href:`mailto:${c.email}`','href:contactLink("email",c.email)');
+  return replaceOnce(code,'href:`tel:${(c.phone??``).replace(/\\D/g,``)}`','href:contactLink("phone",c.phone)');
 }
 
 export async function prepareChapterRuntime(directory = 'dist/client') {
   const root = directory + chapterAssetRoot;
   await mkdir(root,{recursive:true});
   await copyFile('scripts/mesa-capitulo-3-publicado.html',root+'/capitulo-3.txt');
+  await copyFile('scripts/mesa-capitulo-5-previa.html',root+'/capitulo-5.txt');
   await Promise.all(chapterAssets.map(async path => {
     const target = root + path;
     await mkdir(dirname(target),{recursive:true});
@@ -41,10 +51,12 @@ export async function prepareChapterRuntime(directory = 'dist/client') {
         'a.refresh();let story=document.querySelector(`.chapter3-shell .story`);if(story){observer=new ResizeObserver(()=>{cancelAnimationFrame(refreshFrame);refreshFrame=requestAnimationFrame(()=>a.refresh())});observer.observe(story)}}))})(),()=>{e=!0,observer?.disconnect(),cancelAnimationFrame(refreshFrame),t?.revert()');
       code = "import { withChapterSections } from '/mesa-editor/chapter-runtime-data.mjs';\n" + code;
       await writeFile(target,code);
+    } else if (path === contactModule) {
+      await writeFile(target,prepareContactRenderer(await readFile('site-oficial/public'+path,'utf8')));
     } else if (path === '/assets/navigation-shared.js') {
       let code = await readFile('site-oficial/public'+path,'utf8');
       // The editor opens ready for work. The separate saved page keeps the site's guide.
-      code = replaceOnce(code,'if(!guideSeen){',"if(!guideSeen && !(chapter===3 && window.parent!==window && new URLSearchParams(location.search).get('mesa')==='1')){");
+      code = replaceOnce(code,'if(!guideSeen){',"if(!guideSeen && !([3,5].includes(chapter) && window.parent!==window && new URLSearchParams(location.search).get('mesa')==='1')){");
       code = replaceOnce(code,'    return (chapterTopics[chapter]?.items||[])',
         '    if(chapter===3)return sectionNodes.map(node=>({id:node.id,label:node.dataset.navTitle||chapterTopics[3].items.find(([id])=>id===node.id)?.[1]})).filter(x=>x.label);\n    return (chapterTopics[chapter]?.items||[])');
       await writeFile(target,code);

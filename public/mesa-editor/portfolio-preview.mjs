@@ -26,7 +26,29 @@ function renderProject(project, index) {
   article.append(intro);
   const slides = project.slides.filter(slide => slide.included);
   const cover = slides.find(slide => slide.type === 'image' && slide.file === project.cover);
-  if (cover) {
+  const sequence = project.cover_mode === 'sequence' ? (project.cover_sequence ?? []).map(file=>
+    project.slides.find(slide=>slide.file===file&&slide.type==='image'&&!slide.missing&&!slide.sync_error)).filter(Boolean) : [];
+  if (sequence.length > 1) {
+    const reel = element('div');
+    reel.className = 'portfolio-cover portfolio-cover-sequence';
+    const covers = sequence.map((slide,index)=>{
+      const img = image(project,slide);
+      img.classList.toggle('is-active',index===0);
+      if (index) img.alt = '';
+      return img;
+    });
+    reel.append(...covers);
+    article.append(reel);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let active = 0;
+      setInterval(()=>{
+        if (document.hidden) return;
+        covers[active].classList.remove('is-active');
+        active = (active+1)%covers.length;
+        covers[active].classList.add('is-active');
+      },1000*(project.cover_interval ?? 5));
+    }
+  } else if (cover) {
     const img = image(project, cover);
     img.className = 'portfolio-cover';
     article.append(img);

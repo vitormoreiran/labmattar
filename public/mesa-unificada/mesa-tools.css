@@ -72,10 +72,19 @@ body[data-mesa-tool="apresentacao"] #montar-outline {
 #montar-outline .montar-page-group {
   margin:11px 8px 4px; font-size:.77rem; color:var(--muted); line-height:1.3;
 }
+#montar-outline button.montar-page-group {
+  display:flex; align-items:center; gap:4px; justify-content:flex-start; text-align:left; white-space:normal;
+  width:100%; min-height:32px; margin:6px 0 2px; padding:4px 8px; border:0;
+  background:var(--tool-paper); color:var(--muted); font-size:.78rem;
+}
+#montar-outline button.montar-page-group:hover { background:var(--mesa-control-hover); }
+#montar-outline .montar-page-group .mesa-sort-grip { width:24px; flex-shrink:0; min-height:39px; margin-block:-4px; }
 #montar-outline .page-card {
   display:grid; grid-template-columns:29px minmax(0,1fr); align-items:center; gap:5px;
   width:100%; min-height:39px; padding:7px 8px; border:1px solid transparent;
 }
+#montar-outline .page-card[data-sortable] { grid-template-columns:24px 24px minmax(0,1fr); padding-inline-start:4px; }
+#montar-outline .page-card > .mesa-sort-grip { width:24px; min-height:38px; margin-block:-6px; }
 #montar-outline .page-card:hover { background:var(--mesa-control-hover); }
 #montar-outline .page-card[aria-pressed="true"] {
   background:var(--mesa-control-active); border-color:var(--mesa-control-line);

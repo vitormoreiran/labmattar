@@ -1,3 +1,4 @@
+import { relativeIndex, sortable, sortGrip } from '/mesa-unificada/mesa-sort.mjs';
 import { maximumGap } from './chapter-blocks.mjs';
 import { pickMesaMedia } from './acervo.mjs';
 
@@ -46,6 +47,16 @@ function gapControl(id, name, value, change) {
 }
 
 export function createComposer(callbacks) {
+  const list = get('blocks');
+  const sort = sortable(list,{
+    selector:'.block-card', disabled:callbacks.disabled, sticky:()=>get('editor').querySelector('.pane-bar'),
+    move(from,to,after) {
+      const rows = [...list.children];
+      const index = rows.findIndex(row=>row.id===from);
+      const target = rows.findIndex(row=>row.id===to);
+      callbacks.move(from.slice(5),relativeIndex(index,target,after),false);
+    },
+  });
   const uploading = new Set();
   let openId;
 
@@ -125,7 +136,7 @@ export function createComposer(callbacks) {
       gapControl('space-section-before','Espaço extra antes',section.spacing.before,value => { section.spacing.before = value; callbacks.layoutChange(); }),
       gapControl('space-section-after','Espaço extra depois',section.spacing.after,value => { section.spacing.after = value; callbacks.layoutChange(); })
     );
-    get('blocks').replaceChildren(...section.blocks.map((block,index) => {
+    list.replaceChildren(...section.blocks.map((block,index) => {
       const item = element('details','block-card'), summary = element('summary');
       const caption = element('span','block-caption'), controls = element('div','block-controls'), order = element('div','block-order');
       const text = () => block.type === 'text' ? block.copy[language].trim() || 'Sem texto' : block.media?.name || 'Sem arquivo';
@@ -135,7 +146,7 @@ export function createComposer(callbacks) {
       item.id = 'card-'+block.id;
       summary.id = 'block-'+block.id;
       caption.textContent = text();
-      summary.append(element('span','block-name',name),caption);
+      summary.append(sortGrip(),element('span','block-name',name),caption);
       summary.onclick = event => {
         event.preventDefault();
         openId = item.open ? undefined : block.id;
@@ -143,8 +154,8 @@ export function createComposer(callbacks) {
         if (openId) callbacks.reveal(block.id);
       };
       order.append(
-        button('↑ Subir','Subir bloco '+number,index === 0,() => callbacks.move(block.id,-1)),
-        button('↓ Descer','Descer bloco '+number,index === section.blocks.length-1,() => callbacks.move(block.id,1)),
+        button('↑ Subir','Subir bloco '+number,index === 0,() => callbacks.move(block.id,index-1,true)),
+        button('↓ Descer','Descer bloco '+number,index === section.blocks.length-1,() => callbacks.move(block.id,index+1,true)),
         button('Remover','Remover bloco '+number,uploading.has(block.id),() => callbacks.remove(block.id))
       );
       controls.append(editorFor(block,language,() => { caption.textContent = text(); }),
@@ -152,6 +163,7 @@ export function createComposer(callbacks) {
       item.append(summary,controls);
       return item;
     }));
+    sort.refresh();
   }
 
   function focus(id, edit = true) {

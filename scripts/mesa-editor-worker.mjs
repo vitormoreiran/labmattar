@@ -230,13 +230,12 @@ export class MesaEditorSession extends DurableObject {
   validateChapter(state) {
     const original = examples.chapter.map(section => section.id);
     if (!Array.isArray(state) || state.length < original.length || state.length > 12 || state[0]?.id !== original[0]) throw error('Sequência do capítulo inválida.');
-    const ids = new Set(), kept = [];
+    const ids = new Set();
     for (const section of state) {
       const id = section?.id;
       const fixed = original.includes(id);
       if ((!fixed && !/^trecho-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) || ids.has(id)) throw error('Seção inválida.');
       ids.add(id);
-      if (fixed) kept.push(id);
       if (fixed && section.blocks !== undefined) throw error('A seção original usa a edição de parágrafos.');
       if (!fixed && section.blocks !== undefined) {
         this.validateComposedSection(section);
@@ -252,7 +251,7 @@ export class MesaEditorSession extends DurableObject {
       }
       if (!filled) throw error('Preencha uma versão da nova seção antes de salvar.');
     }
-    if (original.some((id,index) => id !== kept[index])) throw error('Sequência do capítulo inválida.');
+    if (original.some(id => !ids.has(id))) throw error('Sequência do capítulo inválida.');
   }
 
   validateComposedSection(section) {

@@ -1,3 +1,4 @@
+import { relativeIndex, sortable, sortGrip } from './mesa-unificada/mesa-sort.mjs';
 import {galleryCells,containImage} from './lab-gallery-model.mjs';
 const element=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);if(text!==undefined)node.textContent=text;return node;};
 export function installGalleryEditor({board,container,getState,onChange,onError}){
@@ -16,6 +17,18 @@ export function installGalleryEditor({board,container,getState,onChange,onError}
  const lookup=()=>new Map(getState().assets.map(asset=>[asset.id,asset]));
  const bitmap=asset=>{if(!cache.has(asset.uri))cache.set(asset.uri,(async()=>{const img=new Image();img.src=asset.uri;await img.decode();return img;})());return cache.get(asset.uri);};
  const update=async(gallery,assets=[],create=false)=>{const state=getState();try{await onChange({pageId:state.pageId,gallery,assets,create});}catch(error){onError(error.message);}render();};
+ const sort=sortable(list,{
+  selector:'[data-gallery-item]',key:row=>row.dataset.galleryItem,disabled:()=>loading,
+  move(from,to,after){
+   const next=structuredClone(getState().gallery);
+   const index=next.items.findIndex(item=>item.id===from),target=next.items.findIndex(item=>item.id===to);
+   return moveImage(next,index,relativeIndex(index,target,after));
+  },
+ });
+ function moveImage(gallery,index,target){
+  gallery.items.splice(target,0,gallery.items.splice(index,1)[0]);
+  return update(gallery);
+ }
  function cells(width=board.offsetWidth,height=board.offsetHeight){
   const {gallery}=getState(),reading=board.querySelector('#labCopy'),state=getState().state;
   const hasText=Boolean(state?.title?.trim()||(state?.bodyMode==='visivel'&&state.body?.trim()));
@@ -52,17 +65,18 @@ export function installGalleryEditor({board,container,getState,onChange,onError}
     const asset=assets.get(item.assetId);if(!asset)continue;
     const figure=element('figure',{'data-gallery-occurrence':item.id});figure.append(element('img',{src:asset.uri,alt:item.caption||asset.name}));
     if(item.caption)figure.append(element('figcaption',{'data-lm-text-role':'detail'},item.caption));layer.append(figure);
-    const row=element('div',{class:'lab-gallery-item'}),preview=element('img',{src:asset.uri,alt:asset.name}),caption=element('input',{type:'text',value:item.caption,maxlength:'220','aria-label':'Legenda da imagem '+(index+1)});
+    const row=element('div',{class:'lab-gallery-item','data-gallery-item':item.id}),preview=element('img',{src:asset.uri,alt:asset.name}),caption=element('input',{type:'text',value:item.caption,maxlength:'220','data-sort-focus':'','aria-label':'Legenda da imagem '+(index+1)});
     caption.addEventListener('change',()=>{const next=structuredClone(getState().gallery);next.items[index].caption=caption.value;update(next);});
     const actions=element('div',{class:'lab-gallery-item-actions'});
     for(const [text,label,delta]of [['↑','Mover imagem para antes',-1],['↓','Mover imagem para depois',1]]){
      const button=element('button',{type:'button','aria-label':label},text);button.disabled=index+delta<0||index+delta>=gallery.items.length;
-     button.onclick=()=>{const next=structuredClone(getState().gallery);const [moved]=next.items.splice(index,1);next.items.splice(index+delta,0,moved);update(next);};actions.append(button);
+     button.onclick=()=>moveImage(structuredClone(getState().gallery),index,index+delta);actions.append(button);
     }
     const remove=element('button',{type:'button','aria-label':'Remover imagem '+(index+1)},'REMOVER');remove.onclick=()=>{const next=structuredClone(getState().gallery);next.items.splice(index,1);update(next.items.length?next:null);};actions.append(remove);
-    row.append(preview,caption,actions);list.append(row);
+    row.append(sortGrip(),preview,caption,actions);list.append(row);
    }
    summary.textContent='IMAGENS DA PÁGINA'+(gallery?' / '+gallery.items.length:'');
+   sort.refresh();
   }
   position();
  }

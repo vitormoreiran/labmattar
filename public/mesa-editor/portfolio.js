@@ -1,5 +1,6 @@
 import { pickMesaMedia } from './acervo.mjs';
 import { assetURL, portfolioAssetKey } from './acervo-reference.mjs';
+import { gripMarkup, relativeIndex, sortable } from '/mesa-unificada/mesa-sort.mjs';
 
 function singleCaption(s){
  if(!s.caption_initialized){
@@ -11,7 +12,7 @@ function singleCaption(s){
  return s;
 }
 const $=id=>document.getElementById(id);
-let state,etag,projectId,slideId,dirty=false,undo=[],drag=null,previewIndex=0,saving=false;
+let state,etag,projectId,slideId,dirty=false,undo=[],previewIndex=0,saving=false;
 const categories=()=>[...new Set([...(state.project_categories||[]),...state.projects.map(p=>p.category)])];
 const project=()=>state.projects.find(p=>p.id===projectId);
 const slide=()=>project().slides.find(s=>s.id===slideId);
@@ -29,13 +30,18 @@ function remember(){undo.push(JSON.stringify(state));if(undo.length>60)undo.shif
 function changed(){dirty=true;$('saveState').textContent='Alterações não salvas';}
 function mutate(fn){remember();fn();changed();render();}
 function renderProjects(){
- let out='',category='';
- for(const p of state.projects){if($('projectSearch').value&&!p.title.toLocaleLowerCase('pt-BR').includes($('projectSearch').value.toLocaleLowerCase('pt-BR')))continue;if(category!==p.category){category=p.category;out+='<div class="group">'+esc(category)+'</div>';}
- out+='<button class="project '+(p.id===projectId?'active':'')+'" draggable="true" data-project="'+esc(p.id)+'">'+(p.cover?(p.slides.find(s=>s.file===p.cover)?.type==='video'?'<video src="'+mediaUrl(p,p.cover)+'" muted playsinline preload="metadata"></video>':'<img src="'+mediaUrl(p,p.cover)+'" alt="">'):'<span class="emptyCover">＋</span>')+'<span>'+esc(p.title)+'<small>'+p.slides.filter(s=>s.included&&!s.missing&&!s.sync_error).length+' slides · '+(p.active===false?'Inativo':'Ativo')+'</small></span></button>';
- }$('projects').innerHTML=out||'<p class="muted">Nenhum projeto encontrado.</p>';
+ const search=$('projectSearch').value.trim().toLocaleLowerCase('pt-BR');
+ const groups=Map.groupBy(state.projects.filter(p=>p.title.toLocaleLowerCase('pt-BR').includes(search)),p=>p.category);
+ $('projects').innerHTML=categories().filter(category=>groups.has(category)).map(category=>
+  '<section data-project-group="'+esc(category)+'"><div class="group" data-sort-focus tabindex="0">'+gripMarkup+esc(category)+'</div>'+
+  groups.get(category).map(p=>'<button class="project '+(p.id===projectId?'active':'')+'" data-project="'+esc(p.id)+'" data-category="'+esc(p.category)+'">'+gripMarkup+(p.cover?(p.slides.find(s=>s.file===p.cover)?.type==='video'?'<video src="'+mediaUrl(p,p.cover)+'" muted playsinline preload="metadata"></video>':'<img src="'+mediaUrl(p,p.cover)+'" alt="">'):'<span class="emptyCover">＋</span>')+'<span>'+esc(p.title)+'<small>'+p.slides.filter(s=>s.included&&!s.missing&&!s.sync_error).length+' slides · '+(p.active===false?'Inativo':'Ativo')+'</small></span></button>').join('')+'</section>'
+ ).join('')||'<p class="muted">Nenhum projeto encontrado.</p>';
+ projectSort.refresh();
+ categorySort.refresh();
 }
 function renderGallery(){const p=project();$('category').textContent=p.category;$('title').textContent=p.title;$('progress').textContent=(p.active===false?'Oculta na prévia':'Visível na prévia')+' · '+p.slides.filter(s=>s.included&&!s.missing&&!s.sync_error).length+' itens na galeria';
- $('gallery').innerHTML=p.slides.map((s,i)=>'<button draggable="true" class="card '+(s.id===slideId?'selected ':'')+(!s.included?'excluded':'')+'" data-slide="'+esc(s.id)+'">'+media(p,s)+(p.cover===s.file?'<span class="badge">CAPA</span>':'')+'<div class="meta"><span class="num">'+String(i+1).padStart(2,'0')+' / '+(s.type==='youtube'?'YOUTUBE':s.type==='video'?'VÍDEO':'IMAGEM')+'</span><span class="caption">'+esc(s.caption_official.slice(0,90)||'Escrever legenda')+'</span><span class="state">'+''+(s.missing?' · ARQUIVO AUSENTE':'')+(s.sync_error?' · ERRO NO ARQUIVO':'')+(!s.included?' · fora da apresentação':'')+'</span></div></button>').join('');
+ $('gallery').innerHTML=p.slides.map((s,i)=>'<button class="card '+(s.id===slideId?'selected ':'')+(!s.included?'excluded':'')+'" data-slide="'+esc(s.id)+'">'+gripMarkup+media(p,s)+(p.cover===s.file?'<span class="badge">CAPA</span>':'')+'<div class="meta"><span class="num">'+String(i+1).padStart(2,'0')+' / '+(s.type==='youtube'?'YOUTUBE':s.type==='video'?'VÍDEO':'IMAGEM')+'</span><span class="caption">'+esc(s.caption_official.slice(0,90)||'Escrever legenda')+'</span><span class="state">'+''+(s.missing?' · ARQUIVO AUSENTE':'')+(s.sync_error?' · ERRO NO ARQUIVO':'')+(!s.included?' · fora da apresentação':'')+'</span></div></button>').join('');
+ gallerySort.refresh();
 }
 function inspector(){const p=project(),s=slide(),i=p.slides.indexOf(s);$('inspector').hidden=!s;$('sendToComposition').hidden=window.parent===window||s?.type!=='image';if(!s)return;$('slideTitle').textContent='Imagem '+String(i+1).padStart(2,'0');$('selectedMedia').innerHTML=media(p,s,true);$('identity').textContent=s.original_name ? s.original_name+' · '+s.width+' × '+s.height+' · '+Math.round(s.bytes_optimized/1024)+' KB' : s.id;$('caption').value=s.caption_official;$('included').checked=s.included;$('cover').disabled=p.cover===s.file;$('cover').textContent=p.cover===s.file?'Capa atual do projeto':'Usar como capa do projeto';$('back').disabled=i===0;$('forward').disabled=i===p.slides.length-1;}
 function render(){renderProjects();renderGallery();if(!project().slides.length)$('gallery').innerHTML='<div class="emptyProject">Seu projeto está pronto.<br>Adicione imagens pelo botão acima.</div>';inspector();$('undo').disabled=!undo.length;}
@@ -55,14 +61,39 @@ $('cover').onclick=()=>mutate(()=>{project().cover=slide().file;project().cover_
 function move(delta){mutate(()=>{const list=project().slides,i=list.findIndex(s=>s.id===slideId);list.splice(i+delta,0,list.splice(i,1)[0]);});}
 $('back').onclick=()=>move(-1);$('forward').onclick=()=>move(1);
 $('undo').onclick=()=>{if(!undo.length)return;state=JSON.parse(undo.pop());if(!project())projectId=state.projects[0].id;if(!slide())slideId=project().slides[0]?.id;changed();render();};
-for(const id of ['projects','gallery']){
- $(id).ondragstart=e=>{const b=e.target.closest('[data-slide],[data-project]');if(!b)return;drag={kind:id,id:b.dataset.slide||b.dataset.project};e.dataTransfer.setData('text/plain',drag.id);e.dataTransfer.effectAllowed='move';};
- $(id).ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='move';};
- $(id).ondrop=e=>{e.preventDefault();const b=e.target.closest('[data-slide],[data-project]');if(!b||!drag||drag.kind!==id)return;
- const target=b.dataset.slide||b.dataset.project;if(drag.id===target)return;
- if(id==='projects'&&state.projects.find(p=>p.id===drag.id).category!==state.projects.find(p=>p.id===target).category){toast('Reordene dentro da mesma categoria.');return;}
- mutate(()=>{const list=id==='projects'?state.projects:project().slides;const from=list.findIndex(x=>x.id===drag.id),to=list.findIndex(x=>x.id===target);list.splice(to,0,list.splice(from,1)[0]);});drag=null;};
+function moveItem(list,source,target,after){
+ const from=list.findIndex(item=>item.id===source),to=list.findIndex(item=>item.id===target);
+ if(from<0||to<0)return false;
+ mutate(()=>list.splice(relativeIndex(from,to,after),0,list.splice(from,1)[0]));
 }
+const projectSort=sortable($('projects'),{
+ selector:'[data-project]',key:row=>row.dataset.project,group:row=>row.dataset.category,disabled:()=>saving,
+ move:(from,to,after)=>moveItem(state.projects,from,to,after),
+});
+const categorySort=sortable($('projects'),{
+ selector:'[data-project-group]',key:row=>row.dataset.projectGroup,disabled:()=>saving,
+ move(from,to,after){
+  const ordered=categories(),index=ordered.indexOf(from),target=ordered.indexOf(to);
+  mutate(()=>{
+   ordered.splice(relativeIndex(index,target,after),0,ordered.splice(index,1)[0]);
+   state.project_categories=ordered;
+   state.projects.sort((a,b)=>ordered.indexOf(a.category)-ordered.indexOf(b.category));
+  });
+ },
+});
+const gallerySort=sortable($('gallery'),{
+ selector:'[data-slide]',key:row=>row.dataset.slide,layout:()=>getComputedStyle($('gallery')).gridTemplateColumns.split(' ').length>1?'grid':'y',
+ disabled:()=>saving||uploading,move:(from,to,after)=>moveItem(project().slides,from,to,after),
+});
+const coverSort=sortable($('sequenceImages'),{
+ selector:'.coverOption',key:row=>row.querySelector('input').value,layout:'grid',
+ move(from,to,after){
+  const list=$('sequenceImages');
+  const row=[...list.children].find(item=>item.querySelector('input').value===from);
+  const target=[...list.children].find(item=>item.querySelector('input').value===to);
+  target[after?'after':'before'](row);
+ },
+});
 $('save').onclick=async()=>{
  if(saving||uploading||syncing)return;saving=true;$('save').disabled=true;
  // Freeze the editable surface while committing this snapshot.
@@ -124,7 +155,6 @@ async function importImages(files){
 }
 
 const syncing=false;
-document.addEventListener('dragend',()=>drag=null);
 
 let creatingProject=false;
 $('newProject').onclick=()=>{
@@ -147,7 +177,16 @@ $('newProjectForm').onsubmit=async e=>{
  finally{creatingProject=false;saving=false;$('createProject').disabled=false;$('cancelProject').disabled=false;document.querySelectorAll('main,aside,#inspector,header').forEach(el=>el.inert=false);}
 };
 
-$('editProject').onclick=()=>{const p=project();$('projectCategory').innerHTML=categories().map(c=>'<option>'+esc(c)+'</option>').join('');$('projectCategory').value=p.category;$('projectActive').checked=p.active!==false;$('projectName').value=p.title;$('projectYear').value=p.year||'';$('projectSummary').value=p.summary||'';$('projectBody').value=(p.body||[]).join('\n\n');$('projectCovers').innerHTML=p.slides.filter(s=>['image','video','youtube'].includes(s.type)&&!s.missing&&!s.sync_error).map((s,i)=>'<label class="coverOption"><input type="radio" name="projectCover" value="'+esc(s.file)+'" '+(p.cover===s.file?'checked':'')+'>'+media(p,s)+'<span>'+(s.type==='youtube'?'YouTube ':s.type==='video'?'Vídeo ':'Imagem ')+(i+1)+'</span></label>').join('')||'<p class="muted">Adicione imagens ao projeto para escolher a capa.</p>';$('coverMode').value=p.cover_mode||'single';$('coverInterval').value=p.cover_interval||5;$('sequenceSettings').hidden=$('coverMode').value!=='sequence';document.querySelector('#projectDialog .coverPicker').hidden=$('coverMode').value==='sequence';$('sequenceImages').innerHTML=p.slides.filter(s=>s.type==='image'&&!s.missing&&!s.sync_error).map((s,i)=>'<label class="coverOption"><input type="checkbox" name="coverSequence" value="'+esc(s.file)+'" '+((p.cover_sequence||[]).includes(s.file)?'checked':'')+'><img src="'+mediaUrl(p,s.thumbnail||s.display_file||s.file)+'" alt=""><span>Imagem '+(i+1)+'</span></label>').join('');$('projectDialog').showModal();};
+function renderCoverSequence(project){
+ const images=project.slides.filter(slide=>slide.type==='image'&&!slide.missing&&!slide.sync_error);
+ const chosen=project.cover_sequence||[];
+ const order=[...chosen.map(file=>images.find(slide=>slide.file===file)).filter(Boolean),...images.filter(slide=>!chosen.includes(slide.file))];
+ $('sequenceImages').innerHTML=order.map(slide=>'<label class="coverOption">'+gripMarkup+
+  '<input type="checkbox" data-sort-focus name="coverSequence" value="'+esc(slide.file)+'" '+(chosen.includes(slide.file)?'checked':'')+'><img src="'+mediaUrl(project,slide.thumbnail||slide.display_file||slide.file)+'" alt=""><span>Imagem '+(images.indexOf(slide)+1)+'</span></label>').join('');
+ coverSort.refresh();
+}
+
+$('editProject').onclick=()=>{const p=project();$('projectCategory').innerHTML=categories().map(c=>'<option>'+esc(c)+'</option>').join('');$('projectCategory').value=p.category;$('projectActive').checked=p.active!==false;$('projectName').value=p.title;$('projectYear').value=p.year||'';$('projectSummary').value=p.summary||'';$('projectBody').value=(p.body||[]).join('\n\n');$('projectCovers').innerHTML=p.slides.filter(s=>['image','video','youtube'].includes(s.type)&&!s.missing&&!s.sync_error).map((s,i)=>'<label class="coverOption"><input type="radio" name="projectCover" value="'+esc(s.file)+'" '+(p.cover===s.file?'checked':'')+'>'+media(p,s)+'<span>'+(s.type==='youtube'?'YouTube ':s.type==='video'?'Vídeo ':'Imagem ')+(i+1)+'</span></label>').join('')||'<p class="muted">Adicione imagens ao projeto para escolher a capa.</p>';$('coverMode').value=p.cover_mode||'single';$('coverInterval').value=p.cover_interval||5;$('sequenceSettings').hidden=$('coverMode').value!=='sequence';document.querySelector('#projectDialog .coverPicker').hidden=$('coverMode').value==='sequence';renderCoverSequence(p);$('projectDialog').showModal();};
 $('cancelTexts').onclick=()=>$('projectDialog').close();
 $('projectForm').onsubmit=e=>{e.preventDefault();if($('coverMode').value==='sequence'&&document.querySelectorAll('input[name=coverSequence]:checked').length<2){toast('Selecione pelo menos duas imagens para a sequência.');return;}mutate(()=>{const p=project();state.project_categories=categories();const category=$('projectCategory').value;if(category!==p.category){state.projects.splice(state.projects.indexOf(p),1);p.category=category;const end=state.projects.findLastIndex(x=>x.category===category);state.projects.splice(end<0?state.projects.length:end+1,0,p);}p.cover_mode=$('coverMode').value;p.cover_interval=Number($('coverInterval').value);p.cover_sequence=Array.from(document.querySelectorAll('input[name=coverSequence]:checked')).map(el=>el.value);const cover=document.querySelector('input[name=projectCover]:checked');if(cover)p.cover=cover.value;if(p.cover_mode==='sequence')p.cover=p.cover_sequence[0];p.active=$('projectActive').checked;p.title=$('projectName').value.trim();p.year=$('projectYear').value.trim();p.summary=$('projectSummary').value.trim();p.body=$('projectBody').value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);});$('projectDialog').close();toast('Projeto atualizado. Salve para registrar na nuvem.');};
 $('closeHistory').onclick=()=>$('historyDialog').close();

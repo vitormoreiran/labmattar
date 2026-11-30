@@ -1,3 +1,5 @@
+import { sortable, sortGrip } from './mesa-unificada/mesa-sort.mjs';
+import { movePhotoTo, moveSectionTo } from './lab-desk-model.mjs';
 import {STORY_ROLES,storyTopic,storyLabel,storyCaption} from './lab-story-model.mjs';
 import {STORY_PRESETS} from './lab-story-presets.mjs';
 import {updateStoryText,setStoryCaption,addStoryPhotos,moveStoryPhoto,removeStoryPhoto,setStoryRole,moveStoryTopic,removeStoryTopic,addStoryTopic,setStoryImageScroll} from './lab-story-project.mjs';
@@ -39,15 +41,46 @@ export function installStoryEditor({panel,list,getProject,getContext,beforeEdit,
  const photoUri=page=>page.composition.assets.find(asset=>asset.id===page.composition.pages[0].media.photoAssetId)?.uri||'';
  const error=message=>{status.textContent=message;status.dataset.state='error';};
  const action=async callback=>{if(isBusy()||loading)return;try{beforeEdit();await callback();}catch(error){onError(error.message);}};
+ const topicSort=sortable(list,{
+  selector:'[data-story-topic]',key:row=>row.dataset.storyTopic,
+  allowed:row=>row.dataset.storyTopic!==getProject().story?.topics[0]?.id,disabled:()=>isBusy()||loading,
+  move:(from,to,after)=>action(()=>applyProject(moveSectionTo(getProject(),from,to,after,catalog()))),
+ });
+ const gridSort=sortable(list,{
+  selector:'.lab-story-photo-select',key:row=>row.dataset.pageId,
+  group:row=>row.closest('[data-story-topic]').dataset.storyTopic,layout:'grid',disabled:()=>isBusy()||loading,
+  move:async(from,to,after)=>{
+   let selected;
+   await action(async()=>{
+    const project=getProject(),topic=project.story.topics.find(item=>item.photoPageIds.includes(from));
+    const result=movePhotoTo(project,topic.id,from,to,after,catalog());
+    await applyProject(result.document,result.id);
+    selected=result.id;
+   });
+   return selected;
+  },
+ });
+ const photoSort=sortable(photos,{
+  selector:'[data-story-photo]',key:row=>row.dataset.storyPhoto,disabled:()=>loading||save.disabled,
+  move(from,to,after){
+   try {
+    const result=movePhotoTo(draft,topicId,from,to,after,catalog());
+    draft=result.document;
+    renderPhotos();
+    return result.id;
+   }catch(caught){error(caught.message);return false;}
+  },
+ });
  function renderPhotos(){
   photos.replaceChildren();const topic=storyTopic(draft,topicId);
   for(const [index,item]of topic.photos.entries()){
    const row=el('article',{class:'lab-story-photo','data-story-photo':item.page.id}),image=el('img',{src:photoUri(item.page),alt:'Foto '+(index+1)}),details=el('div'),caption=el('textarea',{'aria-label':'Legenda da foto '+(index+1),maxlength:'380',rows:'2'});caption.value=item.caption;
-   caption.placeholder='Legenda / opcional';caption.onchange=()=>{try{draft=setStoryCaption(draft,topicId,item.page.id,caption.value,catalog());}catch(caught){error(caught.message);}};
+   caption.placeholder='Legenda / opcional';caption.dataset.sortFocus='';caption.onchange=()=>{try{draft=setStoryCaption(draft,topicId,item.page.id,caption.value,catalog());}catch(caught){error(caught.message);}};
    details.append(el('p',{},'FOTO '+String(index+1).padStart(2,'0')),caption);const actions=el('div',{class:'lab-story-photo-actions'});
    for(const [text,label,delta]of [['↑','Mover foto para antes',-1],['↓','Mover foto para depois',1]]){const button=el('button',{type:'button','aria-label':label},text);button.disabled=index+delta<0||index+delta>=topic.photos.length;button.onclick=()=>{try{draft=moveStoryPhoto(draft,topicId,item.page.id,delta,catalog());renderPhotos();}catch(caught){error(caught.message);}};actions.append(button);}
-   const remove=el('button',{type:'button','aria-label':'Remover foto '+(index+1)},'REMOVER');remove.disabled=topic.photos.length===1;remove.onclick=()=>{try{draft=removeStoryPhoto(draft,topicId,item.page.id,catalog());renderPhotos();}catch(caught){error(caught.message);}};actions.append(remove);row.append(image,details,actions);photos.append(row);
+   const remove=el('button',{type:'button','aria-label':'Remover foto '+(index+1)},'REMOVER');remove.disabled=topic.photos.length===1;remove.onclick=()=>{try{draft=removeStoryPhoto(draft,topicId,item.page.id,catalog());renderPhotos();}catch(caught){error(caught.message);}};actions.append(remove);row.append(sortGrip(),image,details,actions);photos.append(row);
   }
+  photoSort.refresh();
  }
  function open(id){
   if(isBusy())return;beforeEdit();draft=clone(getProject());topicId=id;const topic=storyTopic(draft,id);title.value=topic.title;body.value=topic.body;role.value=topic.role;role.disabled=topic.role==='cover';for(const option of role.options)option.disabled=option.value==='cover'&&topic.role!=='cover';status.textContent='';heading.textContent='Editar / '+STORY_ROLES[topic.role];renderPhotos();dialog.showModal();title.focus();
@@ -73,15 +106,17 @@ export function installStoryEditor({panel,list,getProject,getContext,beforeEdit,
   for(const [index,topic]of project.story.topics.entries()){
    const view=storyTopic(project,topic.id),group=el('details',{class:'lab-story-group','data-story-topic':topic.id,'data-current':String(topic.id===selected?.id)}),head=el('summary'),label=el('span',{class:'lab-story-topic-label'});
    label.append(el('span',{},storyLabel(project,topic.id)),el('span',{class:'detail'},String(index).padStart(2,'0')+' / '+STORY_ROLES[topic.role]+' · '+view.photos.length+' foto'+(view.photos.length===1?'':'s')));
-   head.append(label);group.append(head);group.open=topic.id===expandedId;group.addEventListener('toggle',()=>{if(group.open){expandedId=topic.id;for(const other of list.querySelectorAll('details[data-story-topic]'))if(other!==group)other.open=false;}else if(expandedId===topic.id)expandedId=null;});
+   head.append(sortGrip(),label);group.append(head);group.open=topic.id===expandedId;group.addEventListener('toggle',()=>{if(group.open){expandedId=topic.id;for(const other of list.querySelectorAll('details[data-story-topic]'))if(other!==group)other.open=false;}else if(expandedId===topic.id)expandedId=null;});
    const content=el('div',{class:'lab-story-topic-content'}),edit=el('button',{type:'button','data-story-edit':topic.id},'EDITAR TEXTO E FOTOS');edit.onclick=()=>open(topic.id);content.append(edit);
    const photoGrid=el('div',{class:'lab-story-photo-grid'});
-   for(const [imageIndex,item]of view.photos.entries()){const button=el('button',{type:'button',class:'lab-story-photo-select','data-page-id':item.page.id,'aria-pressed':String(item.page.id===current)});button.append(el('img',{src:photoUri(item.page),alt:''}),el('span',{},'Foto '+String(imageIndex+1).padStart(2,'0')));button.onclick=()=>action(()=>selectPage(item.page.id));photoGrid.append(button);}content.append(photoGrid);
+   for(const [imageIndex,item]of view.photos.entries()){const button=el('button',{type:'button',class:'lab-story-photo-select','data-page-id':item.page.id,'aria-pressed':String(item.page.id===current)});button.append(sortGrip(),el('img',{src:photoUri(item.page),alt:''}),el('span',{},'Foto '+String(imageIndex+1).padStart(2,'0')));button.onclick=()=>action(()=>selectPage(item.page.id));photoGrid.append(button);}content.append(photoGrid);
    const readingPages=view.pages.filter(page=>!topic.photoPageIds.includes(page.id));if(readingPages.length){const reading=el('details',{class:'lab-story-reading-pages'});reading.append(el('summary',{},'PÁGINAS DE LEITURA / PDF'));for(const [n,page]of readingPages.entries()){const button=el('button',{type:'button','data-page-id':page.id,'aria-pressed':String(page.id===current)},page.composition.pages[0].text.title.value?'Abertura da seção':'Leitura / continuação '+(n+1));button.onclick=()=>action(()=>selectPage(page.id));reading.append(button);}content.append(reading);}
    const options=el('details',{class:'lab-story-section-options'}),actions=el('div',{class:'lab-story-section-actions'});options.append(el('summary',{},'ORDEM / EXCLUSÃO'));
    for(const [text,label,delta]of [['SUBIR','Mover seção para antes',-1],['DESCER','Mover seção para depois',1]]){const button=el('button',{type:'button','aria-label':label},text);button.disabled=index===0||index+delta<1||index+delta>=project.story.topics.length;button.onclick=()=>action(()=>applyProject(moveStoryTopic(getProject(),topic.id,delta,catalog())));actions.append(button);}
    if(index>0){const remove=el('button',{type:'button','aria-label':'Excluir seção '+view.title},'EXCLUIR');remove.onclick=()=>action(async()=>{if(!await confirmAction('Excluir a seção “'+view.title+'” e suas fotos desta apresentação?','EXCLUIR SEÇÃO'))return;await applyProject(removeStoryTopic(getProject(),topic.id,catalog()));});actions.append(remove);}options.append(actions);content.append(options);group.append(content);list.append(group);
   }
+  topicSort.refresh();
+  gridSort.refresh();
  }
  render();return {render,open,openManager};
 }

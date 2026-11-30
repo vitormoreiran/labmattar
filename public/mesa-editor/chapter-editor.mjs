@@ -1,10 +1,12 @@
 import { blockLimit, languages, newBlock, upgradeChapter } from './chapter-blocks.mjs';
 import { createComposer } from './chapter-composer.mjs';
+import { relativeIndex, sortable, sortGrip } from '/mesa-unificada/mesa-sort.mjs';
 
 const get = id => document.getElementById(id);
 const form = get('editor'), fields = form.querySelector('fieldset'), lang = get('lang');
 const frame = get('chapter-frame'), stage = get('stage'), menu = get('insert-menu');
 const sectionControl = get('section'), titleInput = get('title'), paragraphs = get('paragraphs');
+const sectionOrder = get('section-order'), sectionList = get('chapter-sections');
 const save = get('save'), status = get('status'), errorBox = get('error');
 const toggleEditor = get('toggle-editor'), frameStatus = get('frame-status');
 const originalLabels = new Map([['abertura','Abertura'],['obras-comissionadas','Obras comissionadas'],['processo-criativo','Processo criativo']]);
@@ -23,10 +25,17 @@ const composer = createComposer({
   reveal:revealBlock,
   refresh(id) { if (current()?.blocks?.some(block => block.id === id)) composer.render(current(),lang.value); },
   busy(delta) { uploads += delta; updateSave(); },
-  move(id,direction) {
-    const {blocks} = current(), index = blocks.findIndex(block => block.id === id), next = index + direction;
-    [blocks[index],blocks[next]] = [blocks[next],blocks[index]];
-    updateBlocks(id,false);
+  disabled:()=>saving || form.hidden,
+  move(id,destination,focus) {
+    const {blocks} = current(), index = blocks.findIndex(block => block.id === id);
+    blocks.splice(destination,0,blocks.splice(index,1)[0]);
+    changed(true);
+    updateEditorLabel();
+    if (focus) {
+      composer.render(current(),lang.value,id);
+      revealBlock(id);
+      focusField(id,false);
+    } else composer.render(current(),lang.value);
   },
   remove(id) {
     const section = current();
@@ -37,6 +46,28 @@ const composer = createComposer({
 });
 
 menu.inert = true;
+
+const sectionSort = sortable(sectionList,{
+  selector:'[data-section-order]', key:row=>row.dataset.sectionOrder,
+  allowed:row=>row.dataset.sectionOrder!=='abertura', disabled:()=>saving || !sectionOrder.open,
+  move(from,to,after) {
+    const index = sections.findIndex(section=>section.id===from);
+    const target = sections.findIndex(section=>section.id===to);
+    sections.splice(relativeIndex(index,target,after),0,sections.splice(index,1)[0]);
+    updateSectionControl();
+    changed(true);
+    seek(active);
+  },
+});
+const paragraphSort = sortable(paragraphs,{
+  selector:'.paragraph', key:row=>row.dataset.index, disabled:()=>saving || form.hidden,
+  sticky:()=>form.querySelector('.pane-bar'),
+  move(from,to,after) {
+    const index = Number(from), destination = relativeIndex(index,Number(to),after);
+    moveParagraph(index,destination);
+    return String(destination);
+  },
+});
 
 function send(type, data) {
   if (ready) frame.contentWindow.postMessage({ type, ...data },location.origin);
@@ -90,6 +121,27 @@ function updateSectionControl() {
   sectionControl.replaceChildren(...sections.map(section => new Option(label(section),section.id)));
   sectionControl.value = active;
   get('add-section').disabled = saving || sections.length >= maxSections;
+  sectionOrder.inert = saving;
+  if (sectionOrder.open) renderSectionOrder();
+}
+
+function renderSectionOrder() {
+  sectionList.replaceChildren(...sections.map(section=>{
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.sectionOrder = section.id;
+    button.setAttribute('aria-current',String(section.id===active));
+    button.title = section.id === 'abertura' ? 'A abertura permanece no início' : 'Reordenar com Alt e as setas';
+    button.append(sortGrip(),label(section));
+    button.onclick = ()=>{
+      choose(section.id);
+      seek(active);
+      sectionOrder.open = false;
+      sectionOrder.querySelector('summary').focus();
+    };
+    return button;
+  }));
+  sectionSort.refresh();
 }
 
 function updateEditorLabel() {
@@ -127,8 +179,10 @@ function renderParagraphs() {
     const row = document.createElement('div'), bar = document.createElement('div'), controls = document.createElement('div');
     const textarea = document.createElement('textarea'), label = document.createElement('label');
     row.className = 'paragraph';
+    row.dataset.index = String(index);
     bar.className = 'paragraph-head';
     textarea.id = 'paragraph-' + index;
+    textarea.dataset.sortFocus = '';
     textarea.rows = value.length > 160 ? 5 : 3;
     textarea.maxLength = 4000;
     textarea.value = value;
@@ -144,17 +198,18 @@ function renderParagraphs() {
     label.htmlFor = textarea.id;
     label.textContent = name;
     controls.append(
-      paragraphButton('↑','Subir ' + name.toLowerCase(),index === 0,() => moveParagraph(index,-1)),
-      paragraphButton('↓','Descer ' + name.toLowerCase(),index === entry.body.length - 1,() => moveParagraph(index,1)),
+      paragraphButton('↑','Subir ' + name.toLowerCase(),index === 0,() => moveParagraph(index,index-1)),
+      paragraphButton('↓','Descer ' + name.toLowerCase(),index === entry.body.length - 1,() => moveParagraph(index,index+1)),
       paragraphButton('Remover','Remover ' + name.toLowerCase(),entry.body.length < 2,() => {
         entry.body.splice(index,1);
         updateParagraphs(Math.min(index,entry.body.length - 1));
       })
     );
-    bar.append(label,controls);
+    bar.append(sortGrip(),label,controls);
     row.append(bar,textarea);
     return row;
   }));
+  paragraphSort.refresh();
   updateEditorLabel();
 }
 
@@ -212,9 +267,9 @@ function updateParagraphs(focus) {
   focusField(focus);
 }
 
-function moveParagraph(index, direction) {
-  const body = current()[lang.value].body, destination = index + direction;
-  [body[index],body[destination]] = [body[destination],body[index]];
+function moveParagraph(index,destination) {
+  const body = current()[lang.value].body;
+  body.splice(destination,0,body.splice(index,1)[0]);
   updateParagraphs(destination);
 }
 
@@ -285,6 +340,7 @@ window.addEventListener('message',event => {
   }
   if (type === 'mesa:chapter-dismiss') {
     menu.open = false;
+    sectionOrder.open = false;
     if (!form.hidden) setPane(false);
   }
 });
@@ -313,12 +369,18 @@ new ResizeObserver(fitPhone).observe(stage);
 
 document.addEventListener('pointerdown',event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
+  if (sectionOrder.open && !sectionOrder.contains(event.target)) sectionOrder.open = false;
+});
+sectionOrder.addEventListener('toggle',()=>{
+  if (sectionOrder.open && sections) renderSectionOrder();
+  else sectionSort.cancel();
 });
 document.addEventListener('keydown',event => {
   if (event.key !== 'Escape') return;
-  if (menu.open) {
-    menu.open = false;
-    menu.querySelector('summary').focus();
+  const open = [sectionOrder,menu].find(control=>control.open);
+  if (open) {
+    open.open = false;
+    open.querySelector('summary').focus();
   } else if (!form.hidden) setPane(false);
 });
 
@@ -383,6 +445,8 @@ async function saveChapter(event) {
     return;
   }
   saving = true;
+  sectionOrder.open = false;
+  sectionOrder.inert = true;
   toggleEditor.disabled = save.disabled = fields.disabled = sectionControl.disabled = menu.inert = true;
   status.textContent = 'Salvando…';
   try {

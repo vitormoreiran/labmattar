@@ -1,3 +1,5 @@
+import { relativeIndex, sortable } from '/mesa-unificada/mesa-sort.mjs';
+
 const get = id => document.getElementById(id);
 const frame = get('chapter-frame'), stage = get('stage'), form = get('editor');
 const language = get('lang'), status = get('status'), save = get('save'), toggle = get('toggle-editor');
@@ -10,7 +12,7 @@ const entryTypes = {
 };
 const entryLimit = 30;
 let draft, version, ready = false, saving = false, dirty = false;
-let refresh, drag;
+let refresh;
 
 async function request(init) {
   const response = await fetch('/mesa-api/contact',init);
@@ -59,7 +61,7 @@ function renderEntryFields(row,entry) {
 }
 
 function renderEntries(openId) {
-  cancelDrag();
+  entrySort.cancel();
   const template = get('entry-template');
   entries.replaceChildren(...draft.entries.map((entry,index)=>{
     const row = template.content.firstElementChild.cloneNode(true);
@@ -85,6 +87,7 @@ function renderEntries(openId) {
     renderEntryFields(row,entry);
     return row;
   }));
+  entrySort.refresh();
   get('entries-empty').hidden = draft.entries.length > 0;
 }
 
@@ -101,7 +104,7 @@ function edit(field,entryId) {
 }
 
 function closeEditor() {
-  cancelDrag();
+  entrySort.cancel();
   form.hidden = true;
   toggle.setAttribute('aria-expanded','false');
   toggle.focus({preventScroll:true});
@@ -152,92 +155,14 @@ function moveEntry(index,next) {
   changed();
 }
 
-function cancelDrag() {
-  if (!drag) return;
-  const {handle,pointer,row,target,frame:pending} = drag;
-  drag = null;
-  cancelAnimationFrame(pending);
-  delete row.dataset.dragging;
-  if (target) delete target.dataset.drop;
-  if (handle.hasPointerCapture(pointer)) handle.releasePointerCapture(pointer);
-}
-
-function updateDrop(autoscroll) {
-  const {x,y,rows,target} = drag;
-  const pane = form.getBoundingClientRect();
-  if (target) delete target.dataset.drop;
-  if (x < pane.left || x > pane.right || y < pane.top || y > pane.bottom) {
-    drag.next = -1;
-    drag.target = null;
-    return false;
-  }
-  const previous = form.scrollTop;
-  if (autoscroll) {
-    const top = form.querySelector('.pane-bar').getBoundingClientRect().bottom;
-    const zone = Math.min(50,(pane.bottom-top)/3);
-    const edge = y < top+zone ? y-top-zone : Math.max(0,y-pane.bottom+zone);
-    if (edge) form.scrollTop += Math.sign(edge)*Math.min(18,Math.ceil(Math.abs(edge)/3));
-  }
-  const before = rows.findIndex(row=>{
-    const rect = row.getBoundingClientRect();
-    return y < rect.top+rect.height/2;
-  });
-  drag.next = before < 0 ? rows.length : before;
-  drag.target = before < 0 ? rows.at(-1) : rows[before];
-  drag.target.dataset.drop = before < 0 ? 'after' : 'before';
-  return form.scrollTop !== previous;
-}
-
-function scheduleDrop() {
-  if (drag.frame) return;
-  drag.frame = requestAnimationFrame(()=>{
-    drag.frame = 0;
-    if (updateDrop(true)) scheduleDrop();
-  });
-}
-
-entries.addEventListener('pointerdown',event=>{
-  const handle = event.target.closest('.entry-grip');
-  if (!handle || saving || drag || !event.isPrimary || event.button !== 0) return;
-  const row = handle.closest('.contact-entry');
-  const rows = [...entries.children];
-  if (rows.length < 2) return;
-  const index = rows.indexOf(row);
-  rows.splice(index,1);
-  drag = {handle,row,rows,index,pointer:event.pointerId,start:event.clientY,active:false,next:index};
-  handle.setPointerCapture(event.pointerId);
-  event.preventDefault();
+const entrySort = sortable(entries,{
+  selector:'.contact-entry', disabled:()=>saving || form.hidden, sticky:()=>form.querySelector('.pane-bar'),
+  move(from,to,after) {
+    const index = draft.entries.findIndex(entry=>entry.id===from);
+    const target = draft.entries.findIndex(entry=>entry.id===to);
+    moveEntry(index,relativeIndex(index,target,after));
+  },
 });
-entries.addEventListener('pointermove',event=>{
-  if (drag?.pointer !== event.pointerId) return;
-  if (!drag.active && Math.abs(event.clientY-drag.start) < 5) return;
-  drag.active = true;
-  drag.row.dataset.dragging = '';
-  drag.x = event.clientX;
-  drag.y = event.clientY;
-  scheduleDrop();
-});
-entries.addEventListener('pointerup',event=>{
-  if (drag?.pointer !== event.pointerId) return;
-  const {row,index,active} = drag;
-  drag.x = event.clientX;
-  drag.y = event.clientY;
-  if (active) updateDrop(false);
-  const next = drag.next;
-  cancelDrag();
-  if (!active || next < 0 || next === index) return;
-  moveEntry(index,next);
-  get(row.id).querySelector('summary').scrollIntoView({block:'nearest'});
-});
-for (const type of ['pointercancel','lostpointercapture']) {
-  entries.addEventListener(type,event=>{if (drag?.pointer === event.pointerId) cancelDrag();});
-}
-document.addEventListener('keydown',event=>{
-  if (event.key !== 'Escape' || !drag) return;
-  event.stopPropagation();
-  cancelDrag();
-},true);
-
 insertion.addEventListener('click',event=>{
   const type = event.target.dataset.add;
   if (!entryTypes[type] || insertion.inert) return;
@@ -264,10 +189,6 @@ document.addEventListener('click',event=>{
 });
 
 entries.addEventListener('click',event=>{
-  if (event.target.closest('.entry-grip')) {
-    event.preventDefault();
-    return;
-  }
   const action = event.target.dataset.action;
   if (!action || saving) return;
   const id = event.target.closest('[data-entry]').dataset.entry;
@@ -313,7 +234,7 @@ form.addEventListener('submit',async event=>{
     showError('Dê um nome ao contato ou à informação antes de salvar.');
     return;
   }
-  cancelDrag();
+  entrySort.cancel();
   saving = true;
   form.querySelector('fieldset').disabled = true;
   setStatus();

@@ -11,6 +11,8 @@ import {installStoryEditor} from './lab-story-ui.mjs?v=20261118-paginas-organiza
 import {createStoryTemplate,syncStoryReading} from './lab-story-project.mjs';
 import {storyLabel} from './lab-story-model.mjs';
 import {STORY_PRESETS,loadStoryPreset} from './lab-story-presets.mjs';
+import {relativeIndex,sortable,sortGrip} from './mesa-unificada/mesa-sort.mjs';
+import {moveSectionTo} from './lab-desk-model.mjs';
 const by=id=>document.getElementById(id),copy=value=>JSON.parse(JSON.stringify(value));
 const board=by('labArtboard'),bridge=()=>window.LabProductionBridge;
 const key='labmattar-pages-v1';
@@ -40,6 +42,7 @@ function commit(){
   return result;
 }
 let pageListKey='',deliveryFormat='pdf',videoAbort=null;
+let pageSort,sectionSort,motionOrder,clipOrder;
 function deliveryBusy(){return busy||switching||Boolean(window.LabExportPNG?.isExporting?.());}
 function closeDelivery(){if(deliveryBusy())return;by('labDeliveryDialog').close();commit();}
 function renderDelivery(){
@@ -104,7 +107,8 @@ function renderPages(){
       const header=document.createElement('div');header.className='lab-section-heading';
       const caption=document.createElement('span');caption.textContent=section.name+' / '+pages.filter(page=>page.sectionId===section.id).length+' páginas';
       const add=document.createElement('button');add.type='button';add.textContent='+ PÁGINA';add.dataset.addToSection=section.id;add.addEventListener('click',()=>addPageToSection(section.id).catch(error=>notify(error.message,true)));
-      header.append(caption,add);group.append(header);const entries=document.createElement('div');entries.className='lab-section-pages';group.append(entries);list.append(group);targets.set(section.id,entries);
+      caption.tabIndex=0;caption.dataset.sortFocus='';
+      header.append(sortGrip(),caption,add);group.append(header);const entries=document.createElement('div');entries.className='lab-section-pages';group.append(entries);list.append(group);targets.set(section.id,entries);
     }
     pages.forEach((page,index)=>{
       const button=document.createElement('button');button.type='button';button.dataset.pageId=page.id;button.dataset.pageIndex=String(index);
@@ -112,9 +116,11 @@ function renderPages(){
       const number=document.createElement('span');number.className='lab-page-number';number.textContent=String(index+1).padStart(2,'0');
       const caption=document.createElement('span'),name=document.createElement('span'),format=document.createElement('small');
       name.textContent=page.name;format.textContent=({horizontal:'16:9 / Horizontal',vertical:'9:16 / Vertical',quadrado:'1:1 / Quadrado',editorial:'Editorial',a4:'A4 vertical'})[page.composition.pages[0].surface.format];
-      caption.append(name,format);button.append(number,caption);
+      caption.append(name,format);button.append(sortGrip(),number,caption);
       button.addEventListener('click',async()=>{try{await switchPage(index);by('labPageList').querySelector('[data-page-index="'+index+'"]')?.focus({preventScroll:true});}catch(error){notify(error.message,true);}});(targets.get(page.sectionId)||list).append(button);
     });pageListKey=listKey;
+    pageSort?.refresh();
+    sectionSort?.refresh();
   }
   by('labPageEarlier').disabled=current===0||Boolean(sections&&pages[current-1]?.sectionId!==pages[current].sectionId);by('labPageLater').disabled=current===pages.length-1||Boolean(sections&&pages[current+1]?.sectionId!==pages[current].sectionId);
   renderSectionControls();
@@ -403,6 +409,7 @@ function placeMotions(){
 function renderMotionControls(){
   const list=by('labMotionInstance');list.replaceChildren();
   if(!catalog){
+    motionOrder?.([]);
     by('labMotionSettings').hidden=true;by('labMotionEmpty').hidden=false;
     by('labMotionEmpty').textContent=catalogLoading?'Carregando o acervo Motion. Você já pode editar e salvar as páginas.':'Acervo Motion indisponível. Os motions do projeto estão preservados. Recarregue o catálogo para visualizar e exportar esses elementos.';
     by('labMotionOpen').textContent=catalogLoading?'CARREGANDO MOTION…':'RECARREGAR CATÁLOGO MOTION';by('labMotionOpen').disabled=catalogLoading;
@@ -411,6 +418,7 @@ function renderMotionControls(){
   by('labMotionOpen').disabled=false;by('labMotionOpen').textContent='ADICIONAR MOTION';
   by('labMotionEmpty').textContent='Adicione uma animação da Matriz à página atual.';
   for(const motion of pages[current].motions){const asset=catalog.find(asset=>asset.id===motion.assetId);list.add(new Option(asset.title,motion.id));}
+  motionOrder?.([...list.options]);
   if(!pages[current].motions.some(motion=>motion.id===selectedMotion))selectedMotion=pages[current].motions[0]?.id||'';
   by('labMotionSettings').hidden=!selectedMotion;by('labMotionEmpty').hidden=Boolean(selectedMotion);list.value=selectedMotion;
   const motion=pages[current].motions.find(motion=>motion.id===selectedMotion);if(!motion)return;
@@ -475,6 +483,7 @@ function renderClipControls(){
   const clips=pages[current]?.clips||[],select=by('labClipInstance');
   select.replaceChildren();
   for(const clip of clips)select.add(new Option(clip.name,clip.id));
+  clipOrder?.([...select.options]);
   if(!clips.some(clip=>clip.id===selectedClip))selectedClip=clips[0]?.id||'';
   by('labClipSettings').hidden=!selectedClip;
   by('labClipEmpty').hidden=Boolean(clips.length);
@@ -486,6 +495,42 @@ function renderClipControls(){
   }
   by('labClipPlay').textContent=clipsPlaying?'PAUSAR VÍDEO':'REPRODUZIR VÍDEO';
   by('labClipPlay').setAttribute('aria-pressed',String(clipsPlaying));
+}
+function installLayerOrder(select,field,title,render){
+  const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div');
+  details.className='lab-layer-order';
+  summary.textContent=title;
+  details.append(summary,list);
+  select.after(details);
+  const sort=sortable(list,{
+    selector:'[data-layer]',key:row=>row.dataset.layer,disabled:deliveryBusy,
+    move(from,to,after){
+      const layers=pages[current][field];
+      const index=layers.findIndex(item=>item.id===from),target=layers.findIndex(item=>item.id===to);
+      movePage(layers,index,relativeIndex(index,target,after)-index);
+      render();
+      commit();
+    },
+  });
+  let rendered='';
+  return options=>{
+    details.hidden=options.length<2;
+    const key=JSON.stringify(options.map(option=>[option.value,option.text]));
+    if(key===rendered)return;
+    rendered=key;
+    list.replaceChildren(...options.map(option=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset.layer=option.value;
+      button.append(sortGrip(),option.text);
+      button.onclick=()=>{
+        select.value=option.value;
+        select.dispatchEvent(new Event('change'));
+      };
+      return button;
+    }));
+    sort.refresh();
+  };
 }
 async function capturePrivateClips(width,height){
   const items=[],layer=by('labPageVideos');
@@ -774,7 +819,35 @@ async function init(){
       }
       notify('Imagens da página atualizadas.');
     }});
-  storyEditor=installStoryEditor({panel,list:by('labPageList'),
+  const pageList=by('labPageList');
+  pageSort=sortable(pageList,{
+    selector:'[data-page-index]',key:row=>row.dataset.pageId,
+    group:row=>row.closest('[data-section-id]')?.dataset.sectionId,disabled:deliveryBusy,
+    move(from,to,after){
+      commit();
+      const selected=pages[current].id;
+      const index=pages.findIndex(page=>page.id===from),target=pages.findIndex(page=>page.id===to);
+      movePage(pages,index,relativeIndex(index,target,after)-index);
+      current=pages.findIndex(page=>page.id===selected);
+      enabled=true;
+      commit();
+    },
+  });
+  sectionSort=sortable(pageList,{
+    selector:'.lab-section-group',key:row=>row.dataset.sectionId,disabled:deliveryBusy,
+    async move(from,to,after){
+      try{
+        commit();
+        const currentId=pages[current].id,context=bridge().snapshot();
+        const document=moveSectionTo(sequenceDocument(name,pages,sections,documentSignature,imageAssets,story),from,to,after,context.photoCatalog);
+        await load(document,{currentIndex:document.pages.findIndex(page=>page.id===currentId)});
+        commit();
+      }catch(error){notify(error.message,true);return false;}
+    },
+  });
+  motionOrder=installLayerOrder(by('labMotionInstance'),'motions','Ordem dos motions',renderMotions);
+  clipOrder=installLayerOrder(by('labClipInstance'),'clips','Ordem dos vídeos',renderClips);
+  storyEditor=installStoryEditor({panel,list:pageList,
     getProject:()=>({kind:SEQUENCE_KIND,schemaVersion:1,name,pages,signature:documentSignature,...(imageAssets.length?{imageAssets}:{}),...(story?{story}:{})}),
     getContext:()=>({pageId:pages[current]?.id,...bridge().snapshot()}),beforeEdit:commit,isBusy:deliveryBusy,onError:message=>notify(message,true),confirmAction:confirmSectionAction,
     selectPage:id=>switchPage(pages.findIndex(page=>page.id===id)),

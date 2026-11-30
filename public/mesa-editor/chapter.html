@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Como trabalhamos · Editor LABMATTAR</title>
 <link rel="stylesheet" href="/manual-headings.css">
-<link rel="stylesheet" href="/mesa-editor/chapter-editor.css">
+<link rel="stylesheet" href="/mesa-editor/chapter-editor.css?v=20261130-ordenacao">
 <script type="module" src="/mesa-editor/chapter-editor.mjs"></script>
 <body class="chapter-editor">
 <header class="editor-bar">
@@ -20,6 +20,10 @@
   <div class="chapter-toolbar">
     <div class="chapter-tools">
       <label class="section-control"><span>Seção</span><select id="section" aria-label="Seção do capítulo" disabled></select></label>
+      <details class="insertion" id="section-order" inert>
+        <summary>Ordem das seções</summary>
+        <div class="insert-options" id="chapter-sections" aria-label="Ordem das seções"></div>
+      </details>
       <details class="insertion" id="insert-menu">
         <summary>＋ Adicionar</summary>
         <div class="insert-options">

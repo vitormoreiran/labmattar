@@ -19,12 +19,13 @@ function replaceOnce(text, old, replacement) {
 }
 
 export function prepareContactRenderer(code) {
-  code = replaceOnce(code,'{t as a}from"./use-published-site-content-UMumlnTl.js"','{useContactDraft as a,contactLink}from"/mesa-editor/contact-runtime.mjs"');
+  code = replaceOnce(code,'{t as a}from"./use-published-site-content-UMumlnTl.js"','{useContactDraft as a,contactLink,renderContactEntries}from"/mesa-editor/contact-runtime.mjs"');
   for (const key of ['title','summary','contactName','email','phone']) {
     code = replaceOnce(code,'children:c.'+key,'"data-contact-field":"'+key+'",children:c.'+key);
   }
   code = replaceOnce(code,'href:`mailto:${c.email}`','href:contactLink("email",c.email)');
-  return replaceOnce(code,'href:`tel:${(c.phone??``).replace(/\\D/g,``)}`','href:contactLink("phone",c.phone)');
+  code = replaceOnce(code,'href:`tel:${(c.phone??``).replace(/\\D/g,``)}`','href:contactLink("phone",c.phone)');
+  return replaceOnce(code,'children:c.phone})]})]})','children:c.phone})]}),renderContactEntries(c)]})');
 }
 
 export async function prepareChapterRuntime(directory = 'dist/client') {

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Contato · Editor LABMATTAR</title>
   <link rel="stylesheet" href="/manual-headings.css">
-  <link rel="stylesheet" href="/mesa-editor/chapter-editor.css?v=20261129-contato">
+  <link rel="stylesheet" href="/mesa-editor/chapter-editor.css?v=20261130-contato">
   <script type="module" src="/mesa-editor/contact-editor.mjs"></script>
 </head>
 <body class="chapter-editor contact-editor">
@@ -27,6 +27,13 @@
           <button type="button" data-size="narrow" aria-pressed="false">Celular</button>
         </div>
         <button type="button" id="toggle-editor" aria-controls="editor" aria-expanded="false" disabled>Editar contato</button>
+        <details id="add-entry" class="insertion" inert>
+          <summary>＋ Adicionar</summary>
+          <div class="insert-options">
+            <button type="button" data-add="contact">Novo contato</button>
+            <button type="button" data-add="info">Nova informação</button>
+          </div>
+        </details>
       </div>
     </div>
     <div class="chapter-area">
@@ -47,21 +54,44 @@
             <div class="contact-fields">
               <label for="title">Título</label><input id="title" maxlength="100" required>
               <label for="summary">Frase da assinatura</label><textarea id="summary" maxlength="300" rows="3"></textarea>
-              <label for="contactName">Identificação do contato</label><input id="contactName" maxlength="120">
             </div>
           </details>
           <details class="contact-fields-group" name="contact-fields">
-            <summary>Canais de contato</summary>
+            <summary>Contato principal</summary>
             <div class="contact-fields">
+              <label for="contactName">Identificação do contato</label><input id="contactName" maxlength="120">
               <p>O e-mail e o telefone são compartilhados pelos três idiomas.</p>
               <label for="email">E-mail</label><input type="email" id="email" maxlength="254">
               <label for="phone">Telefone</label><input type="tel" id="phone" maxlength="40">
             </div>
+          </details>
+          <details id="entries-group" class="contact-fields-group" name="contact-fields">
+            <summary>Contatos e informações adicionais</summary>
+            <div id="entries"></div>
+            <p class="contact-empty" id="entries-empty">Use Adicionar para incluir um contato ou uma informação.</p>
           </details>
         </fieldset>
       </form>
     </div>
     <p id="error" role="alert" hidden></p>
   </main>
+  <template id="entry-template">
+    <details class="contact-entry" name="contact-entries">
+      <summary><span class="entry-type"></span><strong class="entry-label"></strong></summary>
+      <div class="contact-fields">
+        <label data-label="label"></label><input data-field="label" maxlength="120">
+        <label data-label="body"></label><textarea data-field="body" maxlength="600" rows="3"></textarea>
+        <label data-label="email">E-mail</label><input data-field="email" type="email" maxlength="254">
+        <label data-label="phone">Telefone</label><input data-field="phone" type="tel" maxlength="40">
+        <label data-label="whatsapp">WhatsApp</label><input data-field="whatsapp" type="tel" maxlength="40" placeholder="+55 …">
+        <label data-label="url">Link (opcional)</label><input data-field="url" type="url" maxlength="1024" placeholder="https://">
+        <div class="entry-actions">
+          <button type="button" data-action="up">Mover acima</button>
+          <button type="button" data-action="down">Mover abaixo</button>
+          <button type="button" class="danger" data-action="remove">Remover</button>
+        </div>
+      </div>
+    </details>
+  </template>
 </body>
 </html>

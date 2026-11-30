@@ -3,6 +3,12 @@ const frame = get('chapter-frame'), stage = get('stage'), form = get('editor');
 const language = get('lang'), status = get('status'), save = get('save'), toggle = get('toggle-editor');
 const localizedFields = ['title','summary','contactName'], channels = ['email','phone'];
 const editable = [...localizedFields,...channels];
+const entries = get('entries'), insertion = get('add-entry');
+const entryTypes = {
+  contact:{name:'Contato',label:'Nome ou equipe',body:'Função ou área (opcional)',fields:['email','phone','whatsapp']},
+  info:{name:'Informação',label:'Título da informação',body:'Texto',fields:['url']},
+};
+const entryLimit = 30;
 let draft, version, ready = false, saving = false, dirty = false;
 let refresh;
 
@@ -21,6 +27,7 @@ function preview() {
 function setStatus() {
   document.body.toggleAttribute('data-dirty',dirty);
   save.disabled = !dirty || saving;
+  insertion.inert = saving || draft.entries.length >= entryLimit;
   status.textContent = saving ? 'Salvando…' : dirty ? 'Alterações pendentes' : version.etag === '0' ? 'Sessão de teste' : 'Prévia salva';
 }
 
@@ -34,14 +41,61 @@ function renderFields() {
   if (!draft) return;
   for (const field of localizedFields) get(field).value = draft.copy[language.value][field];
   for (const field of channels) get(field).value = draft[field];
+  for (const entry of draft.entries) renderEntryFields(get(entry.id),entry);
 }
 
-function edit(field) {
+function entryCaption(row,entry) {
+  const copy = entry.copy[language.value];
+  row.querySelector('.entry-label').textContent = copy.label.trim()
+    || Object.values(entry.copy).find(value=>value.label.trim())?.label
+    || (entry.type === 'contact' ? 'Novo contato' : 'Nova informação');
+}
+
+function renderEntryFields(row,entry) {
+  for (const input of row.querySelectorAll('[data-field]')) {
+    input.value = entry.copy[language.value][input.dataset.field] ?? entry[input.dataset.field];
+  }
+  entryCaption(row,entry);
+}
+
+function renderEntries(openId) {
+  const template = get('entry-template');
+  entries.replaceChildren(...draft.entries.map((entry,index)=>{
+    const row = template.content.firstElementChild.cloneNode(true);
+    const config = entryTypes[entry.type];
+    row.id = entry.id;
+    row.dataset.entry = entry.id;
+    row.open = entry.id === openId;
+    row.querySelector('.entry-type').textContent = config.name;
+    for (const input of row.querySelectorAll('[data-field]')) {
+      const key = input.dataset.field;
+      const label = row.querySelector(`[data-label="${key}"]`);
+      if (key !== 'label' && key !== 'body' && !config.fields.includes(key)) {
+        label.remove();
+        input.remove();
+        continue;
+      }
+      input.id = entry.id+'-'+key;
+      label.htmlFor = input.id;
+      if (config[key]) label.textContent = config[key];
+    }
+    row.querySelector('[data-action="up"]').disabled = index === 0;
+    row.querySelector('[data-action="down"]').disabled = index === draft.entries.length-1;
+    renderEntryFields(row,entry);
+    return row;
+  }));
+  get('entries-empty').hidden = draft.entries.length > 0;
+}
+
+function edit(field,entryId) {
   if (!draft || saving) return;
+  const input = get(entryId ? entryId+'-'+field : field);
+  if (!input || !form.contains(input)) return;
   form.hidden = false;
   toggle.setAttribute('aria-expanded','true');
-  const input = get(field);
-  input.closest('details').open = true;
+  for (const group of form.querySelectorAll('details')) {
+    if (group.contains(input)) group.open = true;
+  }
   input.focus();
 }
 
@@ -59,14 +113,14 @@ function setLanguage(value) {
 
 window.addEventListener('message',event=>{
   if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
-  const {type,field,language:active} = event.data || {};
+  const {type,field,entryId,language:active} = event.data || {};
   if (type === 'mesa:contact-ready') {
     ready = true;
     get('frame-status').hidden = true;
     if (!dirty) setLanguage(active);
     preview();
   }
-  if (type === 'mesa:contact-edit' && editable.includes(field)) edit(field);
+  if (type === 'mesa:contact-edit' && (editable.includes(field) || draft?.entries.some(entry=>entry.id===entryId))) edit(field,entryId);
   if (type === 'mesa:contact-dismiss' && !form.hidden) closeEditor();
   if (type === 'mesa:contact-language') setLanguage(active);
 });
@@ -75,20 +129,91 @@ language.addEventListener('change',()=>{renderFields();preview();});
 toggle.onclick = () => { if(form.hidden) edit('title'); else closeEditor(); };
 get('close-editor').onclick = closeEditor;
 form.addEventListener('keydown',event=>{if(event.key==='Escape')closeEditor();});
-form.addEventListener('input',event=>{
-  const {id,value} = event.target;
-  if (!draft || saving || !editable.includes(id)) return;
-  const section = localizedFields.includes(id) ? draft.copy[language.value] : draft;
-  section[id] = value;
+form.addEventListener('invalid',event=>{
+  const input = event.target;
+  if (input.id) edit(input.dataset.field ?? input.id,input.closest('[data-entry]')?.dataset.entry);
+},true);
+
+function changed() {
   dirty = JSON.stringify(draft)!==JSON.stringify(version.state);
   setStatus();
   showError('');
   clearTimeout(refresh);
   refresh = setTimeout(preview,70);
+}
+
+insertion.addEventListener('click',event=>{
+  const type = event.target.dataset.add;
+  if (!entryTypes[type] || insertion.inert) return;
+  const entry = {
+    id:'contato-'+crypto.randomUUID(),
+    type,
+    copy:Object.fromEntries([...language.options].map(option=>[option.value,{label:'',body:''}])),
+    ...Object.fromEntries(entryTypes[type].fields.map(field=>[field,''])),
+  };
+  draft.entries.push(entry);
+  insertion.open = false;
+  renderEntries(entry.id);
+  edit('label',entry.id);
+  changed();
+});
+insertion.addEventListener('keydown',event=>{
+  if (event.key === 'Escape' && insertion.open) {
+    insertion.open = false;
+    insertion.querySelector('summary').focus();
+  }
+});
+document.addEventListener('click',event=>{
+  if (!insertion.contains(event.target)) insertion.open = false;
+});
+
+entries.addEventListener('click',event=>{
+  const action = event.target.dataset.action;
+  if (!action || saving) return;
+  const id = event.target.closest('[data-entry]').dataset.entry;
+  const index = draft.entries.findIndex(entry=>entry.id===id);
+  if (action === 'remove') {
+    draft.entries.splice(index,1);
+    renderEntries();
+    const neighbor = draft.entries[index] ?? draft.entries[index-1];
+    const follow = neighbor ? get(neighbor.id) : get('entries-group');
+    follow.querySelector('summary').focus();
+  } else {
+    const next = index + (action === 'up' ? -1 : 1);
+    [draft.entries[index],draft.entries[next]] = [draft.entries[next],draft.entries[index]];
+    renderEntries(id);
+    const button = get(id).querySelector(`[data-action="${action}"]`);
+    (button.disabled ? get(id).querySelector('summary') : button).focus();
+  }
+  changed();
+});
+
+form.addEventListener('input',event=>{
+  if (!draft || saving) return;
+  const {id,value,dataset} = event.target;
+  const row = event.target.closest('[data-entry]');
+  if (row) {
+    const entry = draft.entries.find(entry=>entry.id===row.dataset.entry);
+    const field = dataset.field;
+    const copy = entry.copy[language.value];
+    (Object.hasOwn(copy,field) ? copy : entry)[field] = value;
+    entryCaption(row,entry);
+  } else {
+    if (!editable.includes(id)) return;
+    const section = localizedFields.includes(id) ? draft.copy[language.value] : draft;
+    section[id] = value;
+  }
+  changed();
 });
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   if (save.disabled) return;
+  const unnamed = draft.entries.find(entry=>!Object.values(entry.copy).some(value=>value.label.trim()));
+  if (unnamed) {
+    edit('label',unnamed.id);
+    showError('Dê um nome ao contato ou à informação antes de salvar.');
+    return;
+  }
   saving = true;
   form.querySelector('fieldset').disabled = true;
   setStatus();
@@ -125,8 +250,10 @@ new ResizeObserver(()=>{
 
 request().then(value=>{
   version = value;
+  version.state.entries ??= [];
   draft = structuredClone(version.state);
   form.querySelector('fieldset').disabled = toggle.disabled = false;
+  renderEntries();
   renderFields();
   preview();
   setStatus();

@@ -186,13 +186,45 @@ export class MesaEditorSession extends DurableObject {
       }
       copy[language] = Object.fromEntries(fields.map(([field]) => [field,value[field].trim()]));
     }
-    if (!text(state.email,254) || !text(state.phone,40)) throw error('Revise os canais de contato.');
-    const email = state.email.trim(), phone = state.phone.trim();
-    if (email && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) throw error('Informe um e-mail válido.');
-    if (phone && (!/^\+?[0-9 ().-]+$/.test(phone) || !/^\d{8,15}$/.test(phone.replace(/\D/g,'')))) {
-      throw error('Informe um telefone com 8 a 15 dígitos.');
+    const validPhone = value => /^\+?[0-9 ().-]+$/.test(value) && /^\d{8,15}$/.test(value.replace(/\D/g,''));
+    function channels(record) {
+      if (!text(record.email,254) || !text(record.phone,40)) throw error('Revise os canais de contato.');
+      const email = record.email.trim(), phone = record.phone.trim();
+      if (email && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) throw error('Informe um e-mail válido.');
+      if (phone && !validPhone(phone)) throw error('Informe um telefone com 8 a 15 dígitos.');
+      return { email, phone };
     }
-    return { copy, email, phone };
+    const records = state.entries ?? [];
+    if (!Array.isArray(records) || records.length > 30) throw error('Use até 30 contatos e informações adicionais.');
+    const ids = new Set();
+    const entries = records.map(entry=>{
+      if (!entry || !/^contato-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(entry.id) || ids.has(entry.id)
+          || !['contact','info'].includes(entry.type)) throw error('Um dos itens do contato é inválido.');
+      ids.add(entry.id);
+      const entryCopy = Object.fromEntries(chapterLanguages.map(language=>{
+        const value = entry.copy?.[language];
+        if (!text(value?.label,120) || !text(value?.body,600)) throw error('Revise o título ou o texto das informações adicionais.');
+        return [language,{label:value.label.trim(),body:value.body.trim()}];
+      }));
+      if (!Object.values(entryCopy).some(value=>value.label)) throw error('Dê um nome a cada contato ou informação adicionada.');
+      const item = {id:entry.id,type:entry.type,copy:entryCopy};
+      if (entry.type === 'contact') {
+        if (!text(entry.whatsapp,40)) throw error('Revise o número do WhatsApp.');
+        const whatsapp = entry.whatsapp.trim();
+        if (whatsapp && (!whatsapp.startsWith('+') || !validPhone(whatsapp))) throw error('Informe o WhatsApp com +, código do país e número.');
+        return {...item,...channels(entry),whatsapp};
+      }
+      if (!text(entry.url,1024)) throw error('Revise o link da informação.');
+      const url = entry.url.trim();
+      if (url) {
+        const parsed = URL.parse(url);
+        if (!parsed || !['http:','https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
+          throw error('Use um link completo com https:// ou http://.');
+        }
+      }
+      return {...item,url};
+    });
+    return { copy,...channels(state),entries };
   }
 
   validateChapter(state) {

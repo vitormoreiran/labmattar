@@ -4,6 +4,22 @@
 .chapter5-contact [data-contact-field][tabindex="0"] { cursor:text; outline-offset:4px; }
 .chapter5-contact [data-contact-field][tabindex="0"]:is(:hover,:focus-visible) { outline:1px dashed #fffa; }
 .chapter5-contact a[data-contact-field][tabindex="0"] { cursor:pointer; }
-@media(max-width:380px) {
-  .chapter5-contact h2[data-contact-field] { font-size:clamp(30px,13vw,49px); }
+.chapter5-contact-primary { container-type:inline-size; }
+.chapter5-contact h2[data-contact-field] { font-size:clamp(36px,18cqw,112px); }
+.chapter5-contact .chapter5-signature p { white-space:normal; text-wrap:pretty; }
+.chapter5-contact:has(.chapter5-entries) { padding-block-end:max(100px,12svh); }
+.chapter5-entries {
+  display:grid; gap:clamp(16px,3svh,30px); margin-block-start:clamp(24px,4svh,42px);
+  font-family:Univers Mattar,Arial,sans-serif; font-size:clamp(15px,1.05vw,18px); line-height:1.35;
 }
+.chapter5-entry { min-inline-size:0; border-top:1px solid #ffffff57; padding-block-start:clamp(12px,2svh,19px); }
+.chapter5-entry h3 {
+  margin:0; font-family:Perpetua Titling,Times New Roman,serif; font-weight:400;
+  font-size:clamp(19px,1.8vw,27px); line-height:1.12;
+}
+.chapter5-entry p { margin:7px 0 0; white-space:pre-line; }
+.chapter5-entry-links { display:flex; flex-wrap:wrap; gap:5px 16px; margin-block-start:8px; }
+.chapter5-entry-links a {
+  color:inherit; text-decoration:underline; text-underline-offset:.22em; text-decoration-color:#ffffff80;
+}
+.chapter5-entry-links a:is(:hover,:focus-visible) { text-decoration-color:currentColor; }

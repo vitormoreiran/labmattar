@@ -328,7 +328,7 @@ window.addEventListener('message',event => {
   }
   if (type === 'mesa:chapter-positioned' && event.data.request === waitingForSeek) waitingForSeek = undefined;
   if (!sections || saving) return;
-  if (type === 'mesa:chapter-visible' && waitingForSeek === undefined) choose(section);
+  if (type === 'mesa:chapter-visible' && waitingForSeek === undefined && form.hidden) choose(section);
   if (type === 'mesa:chapter-language' && languages.includes(event.data.language) && lang.value !== event.data.language) {
     lang.value = event.data.language;
     lang.onchange();

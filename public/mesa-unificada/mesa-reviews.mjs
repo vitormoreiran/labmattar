@@ -29,7 +29,7 @@ export function installMesaReviews({getProject,render}) {
   footer.append(publishStatus,back,prepare,create);
   dialog.append(header,body,frame,footer);
   document.body.append(dialog);
-  let current, prepared, previewURL, busy=false, requestId=0;
+  let current, prepared, busy=false, requestId=0;
 
   function setBusy(value) {
     busy=value;
@@ -42,11 +42,10 @@ export function installMesaReviews({getProject,render}) {
     body.hidden=prepare.hidden=false;
     frame.hidden=back.hidden=create.hidden=publishStatus.hidden=true;
     publishStatus.textContent='';
-    frame.removeAttribute('src');
-    if(previewURL)URL.revokeObjectURL(previewURL);
-    prepared=previewURL=undefined;
+    frame.removeAttribute('srcdoc');
+    prepared=undefined;
   }
-  function showPreview(url){
+  function showPreview(markup){
     dialog.setAttribute('data-preview','');
     body.hidden=prepare.hidden=true;
     frame.hidden=back.hidden=create.hidden=publishStatus.hidden=false;
@@ -55,7 +54,7 @@ export function installMesaReviews({getProject,render}) {
       const loaded=()=>{cleanup();resolve();};
       const timer=setTimeout(()=>{cleanup();reject(Error('A prévia demorou para abrir. Tente novamente.'));},20000);
       frame.addEventListener('load',loaded,{once:true});
-      frame.src=url;
+      frame.srcdoc=markup;
     });
   }
   async function request(url,init) {
@@ -150,8 +149,7 @@ export function installMesaReviews({getProject,render}) {
       const html=await render();
       if (!html?.size) throw Error('Não foi possível gerar a apresentação para revisão.');
       if (html.size>24*1024*1024) throw Error('A revisão excede 24 MB. Reduza o tamanho das mídias ou a quantidade de páginas.');
-      previewURL=URL.createObjectURL(html);
-      await showPreview(previewURL);
+      await showPreview(await html.text());
       prepared=html;
       back.focus();
     }catch(error){showLinks();feedback.textContent=error.message;}

@@ -45,7 +45,7 @@ function renderGallery(){const p=project();$('category').textContent=p.category;
  gallerySort.refresh();
 }
 function inspector(){const p=project(),s=slide(),i=p.slides.indexOf(s);$('inspector').hidden=!s;$('sendToComposition').hidden=window.parent===window||s?.type!=='image';if(!s)return;$('slideTitle').textContent='Imagem '+String(i+1).padStart(2,'0');$('selectedMedia').innerHTML=media(p,s,true);$('identity').textContent=s.original_name ? s.original_name+' · '+s.width+' × '+s.height+' · '+Math.round(s.bytes_optimized/1024)+' KB' : s.id;$('caption').value=s.caption_official;$('included').checked=s.included;$('cover').disabled=p.cover===s.file;$('cover').textContent=p.cover===s.file?'Capa atual do projeto':'Usar como capa do projeto';$('back').disabled=i===0;$('forward').disabled=i===p.slides.length-1;}
-function render(){renderProjects();renderGallery();if(!project().slides.length)$('gallery').innerHTML='<div class="emptyProject">Seu projeto está pronto.<br>Adicione imagens pelo botão acima.</div>';inspector();$('undo').disabled=!undo.length;}
+function render(){renderProjects();renderGallery();$('siteLink').href='/capitulo-2#'+encodeURIComponent(projectId);if(!project().slides.length)$('gallery').innerHTML='<div class="emptyProject">Seu projeto está pronto.<br>Adicione imagens pelo botão acima.</div>';inspector();$('undo').disabled=!undo.length;}
 function selectProject(id){
  if(id===projectId||!state?.projects.some(item=>item.id===id))return;
  projectId=id;slideId=project().slides[0]?.id;render();
@@ -53,7 +53,6 @@ function selectProject(id){
 }
 function announceProject(){
  if(window.parent!==window)window.parent.postMessage({type:'mesa:portfolio-opened',id:projectId},location.origin);
- $('siteLink').href='/capitulo-2#'+encodeURIComponent(projectId);
 }
 createWorkActions({getProject:()=>state&&project()});
 const siteDialog=$('site-preview-dialog'), siteFrame=$('portfolio-site-frame');

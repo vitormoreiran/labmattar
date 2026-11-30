@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { createHash } from 'node:crypto';
+import { chapterAssetPath } from './mesa-capitulo-3-runtime.mjs';
 
 const source = 'site-oficial/public';
 const origin = 'https://labmattar.com';
@@ -148,7 +149,7 @@ function composeCatalog(preview,defaults,published) {
 function liveGallery(entry) {return Array.isArray(entry?.gallery);}
 
 async function copyAsset(path,directory,dataRoot) {
-  const target = directory+dataRoot+path;
+  const target = directory+chapterAssetPath(path,dataRoot);
   await mkdir(dirname(target),{recursive:true});
   try { await copyFile(source+path,target); }
   catch (error) {

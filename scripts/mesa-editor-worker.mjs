@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { examples } from './mesa-editor-fixtures.mjs';
 import native from './mesa-native-seed.mjs';
-import { chapterAssetRoot } from './mesa-capitulo-3-runtime.mjs';
+import { chapterAssetPath } from './mesa-capitulo-3-runtime.mjs';
 import { reviewLifetime, reviewMissing, reviewToken } from './mesa-review-store.mjs';
 
 const COOKIE = '__Host-labmattar-mesa';
@@ -558,7 +558,7 @@ export class MesaEditorSession extends DurableObject {
     const publicPath = seedMedia.get(key);
     const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
     if(siteMedia.has(key)){
-      const response=await this.env.ASSETS.fetch(new Request(new URL(chapterAssetRoot+siteMedia.get(key),request.url),request));
+      const response=await this.env.ASSETS.fetch(new Request(new URL(chapterAssetPath(siteMedia.get(key)),request.url),request));
       if(!response.ok)throw error('Mídia publicada indisponível.',404);
       return response;
     }

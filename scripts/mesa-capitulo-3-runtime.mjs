@@ -41,6 +41,10 @@ export const chapterAssets = [
 ];
 
 export const chapterAssetRoot = '/mesa-capitulo-3-runtime';
+export function chapterAssetPath(path,root=chapterAssetRoot) {
+  // Workers Assets skips dotfiles. Escape leading underscores as well to keep paths unique.
+  return root+path.replace(/\/(?=[._])/g,'/_');
+}
 const assetPaths = new Set(chapterAssets);
 export const siteAssets = [
   '/assets/page-kPe09_cL.js','/assets/page-oorIu5QC.js','/assets/page-DSt4rUw4.js','/assets/signature-handoff.js',
@@ -58,7 +62,7 @@ export async function handleChapterRuntime(request, env) {
   if (!page && !isAlias && !assetPaths.has(url.pathname) && !siteAssets.includes(url.pathname) && !media) return null;
   if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status:405, headers:{ Allow:'GET, HEAD' } });
   if (isAlias) return Response.redirect(new URL(chapterPage,url),302);
-  const path = chapterAssetRoot + (page ? page + '.txt' : url.pathname.replace(/^\/mesa-site-media(?=\/media\/)/,''));
+  const path = chapterAssetPath(page ? page + '.txt' : url.pathname.replace(/^\/mesa-site-media(?=\/media\/)/,''));
   url.pathname = path;
   const response = await env.ASSETS.fetch(new Request(url, request));
   if (!page || !response.ok) return response;

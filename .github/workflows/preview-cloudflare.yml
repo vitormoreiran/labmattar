@@ -256,7 +256,7 @@ jobs:
           done
           catalog_ready=false
           for attempt in {1..8}; do
-            if curl --fail --silent --show-error --max-time 20 --cookie-jar /tmp/mesa-preview-session \
+            if curl --fail --silent --show-error --max-time 20 \
               "$base/mesa-api/portfolio/state?commit=$GITHUB_SHA&attempt=$attempt" -o /tmp/mesa-preview-catalog.json &&
               node -e 'const {state}=require("/tmp/mesa-preview-catalog.json"); const p=state?.projects??[]; console.log(p.length+" obras na prévia. Aleteia: "+p.some(x=>x.id==="aleteia")+". Catálogo: "+state?.catalog); if(p.length<19||!p.some(x=>x.id==="aleteia")||state?.catalog!==2)process.exitCode=1'; then
               catalog_ready=true
@@ -265,12 +265,14 @@ jobs:
             sleep 4
           done
           test "$catalog_ready" = true
-          node -e 'const p=require("/tmp/mesa-preview-catalog.json").state.projects.find(p=>p.id==="aleteia"); const images=p.slides.filter(s=>s.included&&s.type==="image"); if(!images.length)process.exit(1); for(const s of images)console.log("/mesa-media/"+p.folder+"/"+s.file)' > /tmp/mesa-preview-aleteia
+          node -e 'const p=require("/tmp/mesa-preview-catalog.json").state.projects.find(p=>p.id==="aleteia"); const images=p.slides.filter(s=>(s.included||s.file===p.cover)&&s.type==="image"&&s.file.startsWith("site/")); if(!images.length)process.exit(1); for(const s of images)console.log("/mesa-media/"+p.folder+"/"+s.file)' > /tmp/mesa-preview-aleteia
           while IFS= read -r asset; do
             curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
-              --cookie /tmp/mesa-preview-session --range 0-31 --dump-header /tmp/mesa-preview-media-headers \
-              "$base$asset" -o /dev/null
+              -H 'Sec-Fetch-Dest: image' -H 'Sec-Fetch-Mode: no-cors' -H 'Sec-Fetch-Site: same-origin' \
+              --referer "$base/compor.html" --dump-header /tmp/mesa-preview-media-headers \
+              "$base$asset" -o /tmp/mesa-preview-image
             grep -qi '^content-type: image/' /tmp/mesa-preview-media-headers
+            test "$(wc -c < /tmp/mesa-preview-image)" -gt 32
           done < /tmp/mesa-preview-aleteia
           echo "$(wc -l < /tmp/mesa-preview-aleteia) imagens da Aleteia servidas no Worker de prévia."
           for chapter in 1 2 4 5; do

@@ -162,8 +162,18 @@ export async function routeMesa(request, env) {
     return store.fetch(new Request('https://review.invalid/content',{method:request.method}));
   }
   if (!url.pathname.startsWith('/mesa-api/') && !url.pathname.startsWith('/mesa-media/')) return null;
-  if (!env.MESA_EDITOR) return json({ error: 'Editor de prévia indisponível.' }, 503);
   const readOnly = ['GET', 'HEAD'].includes(request.method);
+  if (readOnly && url.pathname.startsWith('/mesa-media/')) {
+    // These exact keys refer to public assets in the compiled site catalog.
+    const source = siteMedia.get(url.pathname.slice('/mesa-media/'.length));
+    if (source) {
+      const headers = new Headers();
+      const range = request.headers.get('Range');
+      if (range) headers.set('Range', range);
+      return env.ASSETS.fetch(new Request(new URL(chapterAssetPath(source),url), {method:request.method,headers}));
+    }
+  }
+  if (!env.MESA_EDITOR) return json({ error: 'Editor de prévia indisponível.' }, 503);
   if (!readOnly && request.headers.get('origin') !== url.origin) return json({ error: 'Origem inválida.' }, 403);
   let id = request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
   const fresh = !id;
@@ -557,11 +567,6 @@ export class MesaEditorSession extends DurableObject {
     if (!safeKey(key)) throw error('Arquivo inválido.');
     const publicPath = seedMedia.get(key);
     const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
-    if(siteMedia.has(key)){
-      const response=await this.env.ASSETS.fetch(new Request(new URL(chapterAssetPath(siteMedia.get(key)),request.url),request));
-      if(!response.ok)throw error('Mídia publicada indisponível.',404);
-      return response;
-    }
     if (publicPath) {
       const response = await fetch(new URL(publicPath, 'https://labmattar.com'), { method: request.method, redirect: 'follow' });
       if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) throw error('Imagem pública indisponível.', 404);

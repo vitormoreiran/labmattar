@@ -162,7 +162,7 @@ function setMode(value){
 async function configure(target='edit'){await flushText();await native(async()=>{if(!inMesa)await api.selectPage(selectedId);api.workspace(target);setMode('configure');});}
 async function backToPages(){if(api.isBusy()){toast('Aguarde a operação atual terminar.');return;}const dialog=host.document.getElementById('labDeliveryDialog');if(dialog.open)host.document.getElementById('labDeliveryBack').click();setMode('desk');read();fieldKey='';render();await saveCurrent();}
 async function openProject(key){if(loading||key===currentKey)return;await flushText();await saveCurrent();loading=true;$('saveState').textContent='Abrindo projeto…';const old=api.snapshot(),oldKey=currentKey;try{const saved=records.find(p=>p.id===key),next=saved?.document||await loadStoryPreset(key.replace('reference:',''));await native(()=>api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(p=>p.id===saved?.currentPageId))}));currentKey=key;history=[];filter='';read();fieldKey='';render();await saveCurrent();}catch(error){currentKey=oldKey;await api.load(old.document,{currentIndex:old.document.pages.findIndex(p=>p.id===old.currentPageId)});throw error;}finally{loading=false;scheduleRead();}}
-async function createDraft(build){
+async function createDraft(build,key='project-'+crypto.randomUUID()){
   if(loading || previewBusy)throw Error('Conclua a operação atual antes de criar um projeto.');
   loading=true;
   try{
@@ -170,11 +170,11 @@ async function createDraft(build){
     await native(read);
     await saveCurrent();
     const before=api.snapshot(), oldKey=currentKey;
-    const next=build();
+    const next=await build();
     try{
       await native(()=>api.load(next));
       api.persist();
-      currentKey='project-'+crypto.randomUUID();
+      currentKey=key;
       history=[];filter='';fieldKey='';read();setMode('desk');render();
       setPageInspector(false);
       await saveCurrent();
@@ -430,6 +430,24 @@ function connectMesaLibrary(){
       const {id}=event.data;
       if(!records.some(item=>item.id===id))toast('Este rascunho não está disponível neste navegador.',true);
       else run(async()=>{setMode('desk');await openProject(id);});
+      return;
+    }
+    if(event.data?.type==='mesa:open-aleteia-study'){
+      run(async()=>{
+        const key='project-exemplo-proposta-aleteia';
+        if(records.some(project=>project.id===key)){
+          setMode('desk');
+          await openProject(key);
+          return;
+        }
+        await createDraft(async()=>{
+          const response=await fetch('/mesa-editor/exemplos/proposta-aleteia.labmattar.json');
+          if(!response.ok)throw Error('Não foi possível abrir a proposta da Aleteia. Tente novamente.');
+          const project=await response.json();
+          for(const page of project.pages)page.id='page-'+crypto.randomUUID();
+          return project;
+        },key);
+      });
       return;
     }
     if(event.data?.type==='mesa:create-from-model'){

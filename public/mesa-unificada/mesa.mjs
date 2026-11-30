@@ -30,6 +30,7 @@ function route() {
       if(arg==='editar')return {area:'montar',screen:'montar'};
       if(arg==='rascunho' && /^project-[a-z0-9-]+$/i.test(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-draft',id}};
       if(arg==='referencia' && references.has(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-reference',id}};
+      if(arg==='exemplo' && id==='proposta-aleteia')return {area:'montar',screen:'montar',action:{type:'mesa:open-aleteia-study'}};
       return {area:'montar',screen:'montar-inicio'};
     case 'criacao':
     case 'criacoes': return {area:'montar',screen:'montar-inicio'};

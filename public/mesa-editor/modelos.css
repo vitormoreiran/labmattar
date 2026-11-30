@@ -75,6 +75,10 @@ body.model-library .model-stage #model-preview:focus-visible { outline-offset:-4
 }
 #model-pager button { min-width:43px; font-size:1.12rem; }
 #model-pager button:hover:not(:disabled), #model-dialog button:not(.model-primary):hover { border-color:var(--ink); background:var(--mat); }
+#model-study {
+  display:inline-flex; align-items:center; min-height:44px; margin-top:7px;
+  color:var(--ink); text-underline-offset:3px; font-size:.9rem;
+}
 
 #model-dialog {
   background:var(--paper); color:var(--ink); border:1px solid var(--line); padding:22px;

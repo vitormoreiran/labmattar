@@ -44,6 +44,7 @@ function select(model) {
   const length = model.pages.length;
   get('model-meta').textContent = model.formatLabel+' · '+(length === 1 ? '1 página' : length+' páginas');
   get('model-pager').hidden = length === 1;
+  get('model-study').hidden = model.id !== 'proposta';
   showPage(0);
 }
 

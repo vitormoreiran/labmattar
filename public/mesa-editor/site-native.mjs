@@ -109,17 +109,22 @@ function contentOf(state) {
   return {projects,previewProjects,previewCategories};
 }
 
+let portfolioSelection;
+
+export function restorePortfolioSelection(restore) {
+  if(portfolioSelection&&document.getElementById(portfolioSelection)) {
+    history.replaceState(history.state,'',location.pathname+location.search+'#'+encodeURIComponent(portfolioSelection));
+    portfolioSelection=null;
+  }
+  if(location.hash)restore();
+}
+
 export function bindPortfolio(update) {
   let active=true;
   function apply(state,slug) {
     if(!active||!state?.projects)return;
+    portfolioSelection=slug;
     update(contentOf(state));
-    if(slug)requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      const target=document.getElementById(slug);
-      if(!target)return;
-      target.scrollIntoView({block:'start',behavior:'instant'});
-      window.dispatchEvent(new CustomEvent('mattar:direct-project',{detail:{id:slug,slug}}));
-    }));
   }
   const slug=location.hash.slice(1);
   function receive(event){

@@ -51,12 +51,15 @@ export function prepareInvitationRenderer(code) {
 export function preparePortfolioRenderer(code) {
   const lookup='fetch(`/api/content/portfolio`,{cache:`no-store`}).then(e=>e.ok?e.json():null).then(n=>{e&&n?.content&&t(n.content)}).catch(()=>void 0),()=>{e=!1}';
   code = switchCode(code,lookup,'bindPortfolio(content=>{if(e){l(0);d(null);p(0);t(content)}})');
+  code = switchCode(code,'if(window.location.hash)restoreHash();','restorePortfolioSelection(restoreHash);');
+  // The original motion restores text on teardown. Give edited copy its own DOM nodes.
+  code = switchCode(code,'},t.slug)})]},e.name))','},JSON.stringify([t.slug,t.title,t.year,t.description,t.expandedBody]))})]},JSON.stringify([e.id,e.name,e.description])))');
   code = switchCode(code,'cover:n?.cover||t.cover,images:', 'cover:n?.cover||t.cover,coverSequence:n?.coverSequence||t.coverSequence,coverInterval:n?.coverInterval||t.coverInterval,images:');
   code = switchCode(code,'r=t?.slug,i=n.findIndex','r=t?.slug??t?.id,i=n.findIndex');
   code = switchCode(code,'V=B.slug===`aleteia`&&','V=!B.editorGallery&&B.slug===`aleteia`&&');
   code = switchCode(code,'t.images.length+ +(t.slug===`aleteia`&&','t.images.length+ +(!t.editorGallery&&t.slug===`aleteia`&&');
   code = switchCode(code,'className:`chapter2-gallery-count`,type:`button`,','className:`chapter2-gallery-count`,type:`button`,disabled:Boolean(t.editorGallery&&!t.images.length),');
-  return 'import {bindPortfolio} from "/mesa-editor/site-native.mjs";\n'+code;
+  return 'import {bindPortfolio,restorePortfolioSelection} from "/mesa-editor/site-native.mjs";\n'+code;
 }
 
 function inspectNative(portfolio, defaults) {

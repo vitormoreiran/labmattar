@@ -254,8 +254,17 @@ jobs:
           for asset in mesa-unificada.html mesa-unificada/mesa.mjs mesa-unificada/mesa.css mesa-editor/portfolio.html mesa-editor/chapter.html mesa-editor/site-chapter.html; do
             matches_preview "$asset" "public/$asset"
           done
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 20 \
-            "$base/mesa-api/portfolio/state" | node -e 'let s="";process.stdin.on("data",v=>s+=v).on("end",()=>{const p=JSON.parse(s).state.projects;if(p.length<19||!p.some(x=>x.id==="aleteia"))process.exit(1);console.log(p.length+" obras na prévia.")})'
+          catalog_ready=false
+          for attempt in {1..8}; do
+            if curl --fail --silent --show-error --max-time 20 \
+              "$base/mesa-api/portfolio/state?commit=$GITHUB_SHA&attempt=$attempt" -o /tmp/mesa-preview-catalog.json &&
+              node -e 'const {state}=require("/tmp/mesa-preview-catalog.json"); const p=state?.projects??[]; console.log(p.length+" obras na prévia. Aleteia: "+p.some(x=>x.id==="aleteia")+". Catálogo: "+state?.catalog); if(p.length<19||!p.some(x=>x.id==="aleteia")||state?.catalog!==2)process.exitCode=1'; then
+              catalog_ready=true
+              break
+            fi
+            sleep 4
+          done
+          test "$catalog_ready" = true
           for chapter in 1 2 4 5; do
             matches_preview "capitulo-$chapter" "scripts/mesa-capitulo-$chapter-previa.html"
           done

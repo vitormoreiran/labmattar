@@ -140,7 +140,7 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
           const library=document.querySelector('iframe[title="Acervo de modelos"]')?.contentDocument;
           return ['modelos','mesa-controls','mesa-areas'].every(name=>library?.querySelector(`link[href$="/${name}.css"]`)?.sheet);
         });
-        await view.locator('#model-image').evaluate(image=>image.decode());
+        await view.locator('#model-image[src]').evaluate(image=>image.decode());
       }
       const target=area==='acervo'?view.locator('body'):view.locator('#mesa-'+area);
       const {content,viewport}=await target.evaluate(el=>({content:el.scrollWidth,viewport:el.ownerDocument.documentElement.clientWidth}));

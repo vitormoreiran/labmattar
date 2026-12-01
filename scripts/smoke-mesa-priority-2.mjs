@@ -174,9 +174,11 @@ async function testContacts(page,base){
   await label(entry,'Texto').fill('Book the experience in advance.');
   await text(stage,'Aleteia information').waitFor({state:'attached'});
   await label(editor,'Idioma do texto').selectOption('pt');
+  await text(stage,'Informações da Aleteia').waitFor({state:'attached'});
   await entry.locator('summary').press('Alt+ArrowUp');
   await saved(editor);
   const stored=(await get(page,base,'/mesa-api/contact')).state.entries;
+  assert.equal(stored[0].copy.pt.label,'Informações da Aleteia');
   assert.equal(stored[0].copy.en.label,'Aleteia information');
   await open(page,base,'/capitulo-5');
   const items=page.locator('.chapter5-entries .chapter5-entry');

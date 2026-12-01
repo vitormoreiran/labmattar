@@ -27,6 +27,20 @@ async function profile(page){
   return (await response.json()).account;
 }
 
+async function finishEnrollment(page,modal,action,name,role){
+  const [response]=await Promise.all([
+    page.waitForResponse(res=>new URL(res.url()).pathname==='/mesa-api/account/create'&&res.request().method()==='POST'),
+    button(modal,action).click(),
+  ]);
+  assert.equal(response.status(),201,`Criação da conta ${role}`);
+  await modal.getByLabel('Chave da sua conta',{exact:true}).waitFor();
+  const sessionCookie=(await page.context().cookies(page.url())).some(cookie=>cookie.name==='__Host-labmattar-account');
+  assert.equal(sessionCookie,true,`A criação da conta ${role} deve iniciar uma sessão no navegador`);
+  await Promise.all([page.waitForEvent('domcontentloaded'),button(modal,'Abrir a Mesa').click()]);
+  assert.equal((await profile(page))?.role,role,`Sessão da conta ${role} depois de abrir a Mesa`);
+  await page.locator('#mesa-account').filter({hasText:name}).waitFor();
+}
+
 async function createTeam(owner,editor,base,stamp){
   await Promise.all([openMesa(owner,base,'inicio'),openMesa(editor,base,'inicio')]);
   await button(owner,'Conta').click();
@@ -34,9 +48,7 @@ async function createTeam(owner,editor,base,stamp){
   await button(ownerDialog,'Criar espaço').click();
   await ownerDialog.getByLabel('Seu nome',{exact:true}).fill('Responsável Aleteia');
   await ownerDialog.getByLabel('Nome do espaço',{exact:true}).fill('Aleteia · Testes da Mesa '+stamp);
-  await button(ownerDialog,'Criar meu espaço').click();
-  await button(ownerDialog,'Abrir a Mesa').click();
-  await ownerDialog.waitFor({state:'hidden'});
+  await finishEnrollment(owner,ownerDialog,'Criar meu espaço','Responsável Aleteia','responsavel');
   await button(owner,'Conta').click();
   await button(ownerDialog,'Convidar editor').click();
   const code=await ownerDialog.getByLabel('Convite da equipe',{exact:true}).inputValue();
@@ -45,9 +57,7 @@ async function createTeam(owner,editor,base,stamp){
   await button(editorDialog,'Usar convite').click();
   await editorDialog.getByLabel('Seu nome',{exact:true}).fill('Editora Aleteia');
   await editorDialog.getByLabel('Convite da equipe',{exact:true}).fill(code);
-  await button(editorDialog,'Criar conta de editor').click();
-  await button(editorDialog,'Abrir a Mesa').click();
-  await editorDialog.waitFor({state:'hidden'});
+  await finishEnrollment(editor,editorDialog,'Criar conta de editor','Editora Aleteia','editor');
   const [lead,member]=await Promise.all([profile(owner),profile(editor)]);
   assert.equal(lead.role,'responsavel');
   assert.equal(member.role,'editor');

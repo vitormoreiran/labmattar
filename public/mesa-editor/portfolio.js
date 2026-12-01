@@ -15,6 +15,11 @@ function singleCaption(s){
 const $=id=>document.getElementById(id);
 let state,etag,projectId,slideId,dirty=false,undo=[],previewIndex=0,saving=false;
 const categories=()=>[...new Set([...(state.project_categories||[]),...state.projects.map(p=>p.category)])];
+function selectCategory(id,value){
+ const select=$(id);
+ select.replaceChildren(...categories().map(category=>new Option(category,category)));
+ select.value=value;
+}
 const project=()=>state.projects.find(p=>p.id===projectId);
 const slide=()=>project().slides.find(s=>s.id===slideId);
 function mediaUrl(project,file) {
@@ -207,8 +212,8 @@ let creatingProject=false;
 $('newProject').onclick=()=>{
  if(saving||uploading||syncing||creatingProject){toast('Aguarde a operação atual terminar.');return;}
  $('newProjectName').value='';$('newProjectError').textContent='';
- $('newProjectCategory').innerHTML=categories().map(c=>'<option>'+esc(c)+'</option>').join('');
- $('newProjectCategory').value=project().category;$('newProjectDialog').showModal();$('newProjectName').focus();
+ selectCategory('newProjectCategory',project().category);
+ $('newProjectDialog').showModal();$('newProjectName').focus();
 };
 $('cancelProject').onclick=()=>$('newProjectDialog').close();
 $('newProjectForm').onsubmit=async e=>{
@@ -233,7 +238,7 @@ function renderCoverSequence(project){
  coverSort.refresh();
 }
 
-$('editProject').onclick=()=>{const p=project();$('projectCategory').innerHTML=categories().map(c=>'<option>'+esc(c)+'</option>').join('');$('projectCategory').value=p.category;$('projectActive').checked=p.active!==false;$('projectName').value=p.title;$('projectYear').value=p.year||'';$('projectSummary').value=p.summary||'';$('projectBody').value=(p.body||[]).join('\n\n');$('projectCovers').innerHTML=p.slides.filter(s=>['image','video','youtube'].includes(s.type)&&!s.missing&&!s.sync_error).map((s,i)=>'<label class="coverOption"><input type="radio" name="projectCover" value="'+esc(s.file)+'" '+(p.cover===s.file?'checked':'')+'>'+media(p,s)+'<span>'+(s.type==='youtube'?'YouTube ':s.type==='video'?'Vídeo ':'Imagem ')+(i+1)+'</span></label>').join('')||'<p class="muted">Adicione imagens ao projeto para escolher a capa.</p>';$('coverMode').value=p.cover_mode||'single';$('coverInterval').value=p.cover_interval||5;$('sequenceSettings').hidden=$('coverMode').value!=='sequence';document.querySelector('#projectDialog .coverPicker').hidden=$('coverMode').value==='sequence';renderCoverSequence(p);$('projectDialog').showModal();};
+$('editProject').onclick=()=>{const p=project();selectCategory('projectCategory',p.category);$('projectActive').checked=p.active!==false;$('projectName').value=p.title;$('projectYear').value=p.year||'';$('projectSummary').value=p.summary||'';$('projectBody').value=(p.body||[]).join('\n\n');$('projectCovers').innerHTML=p.slides.filter(s=>['image','video','youtube'].includes(s.type)&&!s.missing&&!s.sync_error).map((s,i)=>'<label class="coverOption"><input type="radio" name="projectCover" value="'+esc(s.file)+'" '+(p.cover===s.file?'checked':'')+'>'+media(p,s)+'<span>'+(s.type==='youtube'?'YouTube ':s.type==='video'?'Vídeo ':'Imagem ')+(i+1)+'</span></label>').join('')||'<p class="muted">Adicione imagens ao projeto para escolher a capa.</p>';$('coverMode').value=p.cover_mode||'single';$('coverInterval').value=p.cover_interval||5;$('sequenceSettings').hidden=$('coverMode').value!=='sequence';document.querySelector('#projectDialog .coverPicker').hidden=$('coverMode').value==='sequence';renderCoverSequence(p);$('projectDialog').showModal();};
 $('cancelTexts').onclick=()=>$('projectDialog').close();
 $('projectForm').onsubmit=e=>{e.preventDefault();if($('coverMode').value==='sequence'&&document.querySelectorAll('input[name=coverSequence]:checked').length<2){toast('Selecione pelo menos duas imagens para a sequência.');return;}mutate(()=>{const p=project();state.project_categories=categories();const category=$('projectCategory').value;if(category!==p.category){state.projects.splice(state.projects.indexOf(p),1);p.category=category;const end=state.projects.findLastIndex(x=>x.category===category);state.projects.splice(end<0?state.projects.length:end+1,0,p);}p.cover_mode=$('coverMode').value;p.cover_interval=Number($('coverInterval').value);p.cover_sequence=Array.from(document.querySelectorAll('input[name=coverSequence]:checked')).map(el=>el.value);const cover=document.querySelector('input[name=projectCover]:checked');if(cover)p.cover=cover.value;if(p.cover_mode==='sequence')p.cover=p.cover_sequence[0];p.active=$('projectActive').checked;p.title=$('projectName').value.trim();p.year=$('projectYear').value.trim();p.summary=$('projectSummary').value.trim();p.body=$('projectBody').value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);});$('projectDialog').close();toast('Projeto atualizado. Salve para registrar na nuvem.');};
 $('closeHistory').onclick=()=>$('historyDialog').close();

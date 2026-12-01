@@ -110,13 +110,13 @@ function styleTool(frame,screen) {
   if (!doc?.body || new URL(doc.URL).origin !== location.origin || doc.body.dataset.mesaControls!==undefined) return;
   if (tool.style) doc.body.dataset.mesaTool = tool.style;
   doc.body.dataset.mesaControls = '';
-  const area=screen==='acervo'?'acervo':screen==='obra'?'portfolio':chapterReviewTargets[screen]?'site':null;
+  const area=screen==='obra'?'portfolio':chapterReviewTargets[screen]?'site':null;
   const styles=tool.style?['mesa-tools','mesa-controls']:['mesa-controls'];
   if(area){
     doc.body.dataset.mesaRefined='';
     doc.body.dataset.mesaArea=area;
     styles.push('mesa-areas');
-    if(area!=='acervo')installEditorBar(doc,screen);
+    installEditorBar(doc,screen);
   }
   for (const name of styles) {
     const sheet = doc.createElement('link');

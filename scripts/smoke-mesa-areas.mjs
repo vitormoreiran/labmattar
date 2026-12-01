@@ -114,7 +114,8 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
       const view=area==='acervo'?frame(page,'Acervo de modelos'):page;
       await heading(view,title).waitFor();
       const target=area==='acervo'?view.locator('body'):view.locator('#mesa-'+area);
-      assert.ok(await target.evaluate(el=>el.scrollWidth<=innerWidth+1));
+      const {content,viewport}=await target.evaluate(el=>({content:el.scrollWidth,viewport:el.ownerDocument.documentElement.clientWidth}));
+      assert.ok(content<=viewport+1,`${title}: ${content}px de conteúdo em ${viewport}px de largura`);
     }
     await page.getByRole('searchbox',{name:'Buscar obra'}).fill('Aleteia');
     await link(page,'Editar ALETEIA').click();

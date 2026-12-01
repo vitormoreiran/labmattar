@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mesa-input-preview-${{ github.ref }}
+  group: mesa-input-preview-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:

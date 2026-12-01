@@ -69,9 +69,9 @@ try{
     const outer=window.parent;
     outer.mesaTouchProof=[];
     for(const doc of [outer.document,document,document.getElementById('engine').contentDocument]) {
-      for (const type of ['pointerdown','pointerup','pointercancel','touchstart']) {
+      for (const type of ['pointerdown','pointerup','pointercancel','lostpointercapture','touchstart','touchend','touchcancel']) {
         doc.addEventListener(type,event=>{
-          if(event.isTrusted)outer.mesaTouchProof.push([event.type,event.pointerType,event.target.tagName,event.target.id,event.clientX,event.clientY]);
+          if(event.isTrusted)outer.mesaTouchProof.push([event.type,event.pointerType,event.target.tagName,event.target.className,event.clientX,event.clientY]);
         },true);
       }
     }
@@ -101,13 +101,20 @@ try{
   await touch([
     position(points.from,0),press,pause(150),
     position({x:points.from.x,y:points.from.y+8},100),position(points.to,520),
-    pause(80),release,
+    pause(150),release,pause(450),
   ]);
+  const trace=()=>js('return window.mesaTouchProof');
+  try {
+    await until(async()=>(await trace()).some(event=>event[0]==='pointerup'&&event[1]==='touch'),
+      'O Safari não entregou a soltura do gesto.',5000);
+  } finally {
+    console.log('Eventos do gesto:',await trace());
+  }
+  const touches=await trace();
+  assert.ok(touches.some(event=>event[0]==='pointerdown'&&event[1]==='touch'&&event[3]==='mesa-sort-grip'));
+  assert.ok(touches.some(event=>event[0]==='pointermove'&&event[1]==='touch'));
+  assert.equal(touches.some(event=>event[0]==='pointercancel'||event[0]==='touchcancel'),false);
   await intoDesk();
-  const touches=await js('return window.parent.mesaTouchProof');
-  console.log('Eventos do gesto:',touches);
-  assert.ok(['pointerdown','pointermove','pointerup'].every(type=>touches.some(event=>event[0]===type&&event[1]==='touch')),JSON.stringify(touches));
-  assert.equal(touches.some(event=>event[0]==='pointercancel'),false);
   await until(async()=>JSON.stringify(await backgrounds())===JSON.stringify([original[1],original[0]]),
     'O arraste por toque não inverteu a ordem das imagens.');
   await js("document.querySelector('#close-outline').click()");

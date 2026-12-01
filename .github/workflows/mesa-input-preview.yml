@@ -1,0 +1,84 @@
+name: Validar toque e teclado da Mesa
+
+on:
+  push:
+    branches: [preview/mesa-unificada]
+    paths:
+      - '.github/workflows/mesa-input-preview.yml'
+      - 'scripts/smoke-mesa-ios-safari.mjs'
+      - 'scripts/smoke-mesa-keyboard.mjs'
+      - 'public/lab-desk.mjs'
+      - 'public/mesa-unificada/mesa-compor.mjs'
+      - 'public/mesa-unificada/mesa-sort.*'
+      - 'public/mesa-editor/chapter-editor.mjs'
+      - 'public/mesa-editor/portfolio.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mesa-input-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firefox:
+    if: github.ref == 'refs/heads/preview/mesa-unificada'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar Firefox de teste
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            echo "https://archive.ubuntu.com/ubuntu" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps firefox
+      - name: Conferir controles, teclas e foco no Firefox
+        run: |
+          base=https://labmattar-mesa-previa.vitormoreiran.workers.dev
+          for path in lab-desk.mjs mesa-unificada/mesa-compor.mjs; do
+            for attempt in $(seq 1 36); do
+              if curl --fail --silent --show-error --max-time 15 "$base/$path?commit=$GITHUB_SHA" -o "$RUNNER_TEMP/mesa-asset" &&
+                 cmp -s "public/$path" "$RUNNER_TEMP/mesa-asset"; then break; fi
+              if [ "$attempt" = 36 ]; then echo "A prévia não recebeu $path."; exit 1; fi
+              sleep 5
+            done
+          done
+          node scripts/smoke-mesa-keyboard.mjs
+
+  safari-iphone:
+    if: github.ref == 'refs/heads/preview/mesa-unificada'
+    runs-on: macos-15
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Iniciar o Safari no simulador de iPhone
+        run: |
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/mesa-ios-devices.json"
+          udid=$(node -e '
+            const {devices}=require(process.argv[1]);
+            const releases=Object.keys(devices).filter(key=>key.includes(".iOS-")).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+            const candidates=[...releases.filter(key=>key.includes(".iOS-18-")), ...releases];
+            const device=candidates.flatMap(key=>devices[key]).find(item=>item.isAvailable&&item.name.startsWith("iPhone 16"));
+            if(!device)process.exit(1);
+            process.stdout.write(device.udid);
+          ' "$RUNNER_TEMP/mesa-ios-devices.json")
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl spawn "$udid" defaults write com.apple.mobilesafari AllowRemoteAutomation -bool true
+          xcrun simctl launch "$udid" com.apple.mobilesafari
+          sudo safaridriver --enable
+          safaridriver -p 4444 > "$RUNNER_TEMP/mesa-safaridriver.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent 'http://127.0.0.1:4444/status' >/dev/null; then break; fi
+            if [ "$attempt" = 30 ]; then cat "$RUNNER_TEMP/mesa-safaridriver.log"; exit 1; fi
+            sleep 1
+          done
+          MESA_IOS_UDID="$udid" node scripts/smoke-mesa-ios-safari.mjs

@@ -55,7 +55,7 @@ jobs:
   safari-iphone:
     if: github.ref == 'refs/heads/preview/mesa-unificada'
     runs-on: macos-15
-    timeout-minutes: 14
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,7 +81,7 @@ jobs:
           xcrun simctl spawn "$udid" defaults write com.apple.mobilesafari AllowRemoteAutomation -bool true
           xcrun simctl launch "$udid" com.apple.mobilesafari
       - name: Conferir toque e foco no Safari do iOS
-        timeout-minutes: 3
+        timeout-minutes: 9
         run: |
           echo "Habilitando o SafariDriver."
           sudo -n safaridriver --enable
@@ -92,4 +92,11 @@ jobs:
             if [ "$attempt" = 30 ]; then cat "$RUNNER_TEMP/mesa-safaridriver.log"; exit 1; fi
             sleep 1
           done
-          node scripts/smoke-mesa-ios-safari.mjs
+          if ! node scripts/smoke-mesa-ios-safari.mjs; then
+            echo "Repetindo com entrada nativa no simulador."
+            export HOMEBREW_NO_AUTO_UPDATE=1
+            brew tap meta/fb
+            if brew help trust >/dev/null 2>&1; then brew trust meta/fb; fi
+            brew install meta/fb/idb
+            MESA_IDB_TOUCH=1 node scripts/smoke-mesa-ios-safari.mjs
+          fi

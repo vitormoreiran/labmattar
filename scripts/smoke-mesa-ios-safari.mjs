@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
 import {setTimeout} from 'node:timers/promises';
+import {promisify} from 'node:util';
 
 const preview='https://labmattar-mesa-previa.vitormoreiran.workers.dev';
 const wd='http://127.0.0.1:4444';
@@ -36,6 +38,50 @@ const position=(point,duration)=>({type:'pointerMove',origin:'viewport',duration
 const press={type:'pointerDown',button:0}, release={type:'pointerUp',button:0};
 const pause=duration=>({type:'pause',duration});
 const touch=actions=>send('/actions','POST',{actions:[{type:'pointer',id:'finger',parameters:{pointerType:'touch'},actions}]});
+const nativeTouch=Boolean(process.env.MESA_IDB_TOUCH);
+const run=promisify(execFile);
+const deviceInput=(action,...args)=>run('idb',['ui',action,...args.map(String),'--udid',process.env.MESA_IOS_UDID],{timeout:20000});
+let offset={x:0,y:0};
+
+async function calibrateDeviceTouch(){
+  await top();
+  await js(`
+    window.mesaCalibration=null;
+    const watch=(win,x,y)=>{
+      win.document.addEventListener('pointerdown',event=>{
+        if(event.isTrusted&&event.pointerType==='touch')window.mesaCalibration={x:x+event.clientX,y:y+event.clientY};
+      },{once:true,capture:true});
+      for(const frame of win.document.querySelectorAll('iframe')){
+        if(!frame.contentDocument)continue;
+        const box=frame.getBoundingClientRect();
+        watch(frame.contentWindow,x+box.left,y+box.top);
+      }
+    };
+    watch(window,0,0);
+  `);
+  const probe={x:205,y:320};
+  await deviceInput('tap',probe.x,probe.y);
+  const hit=await until(()=>js('return window.mesaCalibration'),'O gesto nativo não chegou à página do Safari.',5000);
+  offset={x:Math.round(probe.x-hit.x),y:Math.round(probe.y-hit.y)};
+  console.log('Origem do Safari na tela do simulador:',offset);
+  await intoDesk();
+}
+
+async function activateControl(selector){
+  if(!nativeTouch){
+    await js('document.querySelector(arguments[0]).click()',[selector]);
+    return;
+  }
+  await top();
+  const point=await js(`
+    const frame=document.querySelector('iframe[title="Laboratório de Composição"]');
+    const box=frame.getBoundingClientRect();
+    const target=frame.contentDocument.querySelector(arguments[0]).getBoundingClientRect();
+    return {x:Math.round(box.left+target.left+target.width/2),y:Math.round(box.top+target.top+target.height/2)};
+  `,[selector]);
+  await deviceInput('tap',point.x+offset.x,point.y+offset.y);
+  await intoDesk();
+}
 
 try{
   await send('/url','POST',{url:preview+'/mesa-unificada#montar/referencia/aleteia'});
@@ -47,7 +93,8 @@ try{
   await intoDesk();
   await until(()=>js("return document.querySelector('#projectTitle')?.textContent.toLowerCase()==='aleteia' && document.querySelectorAll('#gallery [data-page]').length>=32"),
     'A apresentação da Aleteia não terminou de abrir.');
-  await js("document.querySelector('#montar-stage-outline').click()");
+  if(nativeTouch)await calibrateDeviceTouch();
+  await activateControl('#montar-stage-outline');
   await until(()=>js("return document.body.hasAttribute('data-montar-outline-open')"),'O painel Páginas não abriu no Safari.');
   await js("document.querySelector('[data-outline-view=\"list\"]').click()");
 
@@ -99,11 +146,16 @@ try{
   assert.ok(points.to.y>points.from.y,JSON.stringify(points));
   console.log('Gesto de arraste:',points);
   assert.equal(points.hit,true,'A alça precisa estar visível no ponto de toque.');
-  await touch([
-    position(points.from,0),press,pause(150),
-    position({x:points.from.x,y:points.from.y+8},100),position(points.to,520),
-    pause(150),release,pause(450),
-  ]);
+  if(nativeTouch){
+    await deviceInput('swipe',points.from.x+offset.x,points.from.y+offset.y,
+      points.to.x+offset.x,points.to.y+offset.y,'--duration','0.65','--delta','5');
+  }else{
+    await touch([
+      position(points.from,0),press,pause(150),
+      position({x:points.from.x,y:points.from.y+8},100),position(points.to,520),
+      pause(150),release,pause(450),
+    ]);
+  }
   const trace=()=>js('return window.mesaTouchProof');
   try {
     await until(async()=>(await trace()).some(event=>event[0]==='pointerup'&&event[1]==='touch'),
@@ -118,7 +170,7 @@ try{
   await intoDesk();
   await until(async()=>JSON.stringify(await backgrounds())===JSON.stringify([original[1],original[0]]),
     'O arraste por toque não inverteu a ordem das imagens.');
-  await js("document.querySelector('#close-outline').click()");
+  await activateControl('#close-outline');
   await until(()=>js("return document.activeElement.id==='montar-stage-outline' && document.activeElement.getAttribute('aria-expanded')==='false'"),
     'O foco do Safari não voltou ao botão Páginas.');
   console.log('Safari no iPhone: arraste por toque em duas páginas da Aleteia e retorno do foco ao fechar Páginas.');

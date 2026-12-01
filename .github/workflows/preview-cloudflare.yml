@@ -72,6 +72,7 @@ on:
       - 'scripts/smoke-mesa-video.mjs'
       - 'scripts/smoke-mesa-workbench.mjs'
       - 'scripts/smoke-mesa-areas.mjs'
+      - 'scripts/smoke-mesa-priority.mjs'
       - 'site-oficial/**'
       - 'presentations/**'
       - 'scripts/*official*'
@@ -349,6 +350,12 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install chromium
+      - name: Validar equipe, aprovações e recuperação da Aleteia em dois navegadores
+        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        timeout-minutes: 10
+        run: |
+          npx playwright install --with-deps firefox
+          node scripts/smoke-mesa-priority.mjs
       - name: Reproduzir o MP4 da Aleteia pelo convite no desktop e celular
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         timeout-minutes: 8

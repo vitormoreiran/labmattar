@@ -321,7 +321,7 @@ function addSection() {
 window.addEventListener('message',event => {
   if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
   const { type, section, field } = event.data ?? {};
-  if (type === 'mesa:chapter-ready') {
+  if (type === 'mesa:chapter-ready' && !ready) {
     ready = true;
     frameStatus.hidden = true;
     preview();
@@ -345,6 +345,8 @@ window.addEventListener('message',event => {
     if (!form.hidden) setPane(false);
   }
 });
+// The chapter can finish loading before this editor installs its listener.
+frame.contentWindow.postMessage({type:'mesa:chapter-connect'},location.origin);
 setTimeout(() => {
   if (!ready) frameStatus.textContent = 'Recarregue a Mesa para tentar abrir o capítulo.';
 },15000);

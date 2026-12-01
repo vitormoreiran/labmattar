@@ -142,6 +142,7 @@ function linkEditor(apply) {
 
   function receive(event) {
     if (event.origin !== origin || event.source !== window.parent || !event.data) return;
+    if (event.data.type === 'mesa:chapter-connect') report('mesa:chapter-ready');
     if (event.data.type === 'mesa:chapter-draft') applyDraft(event.data.sections,event.data.language);
     if (['mesa:chapter-seek','mesa:chapter-reveal'].includes(event.data.type)) {
       const id = event.data.section;

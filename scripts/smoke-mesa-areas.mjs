@@ -35,8 +35,22 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     await link(page,'Site').click();
     await heading(page,'Site').waitFor();
     await page.getByText('Edite os capítulos e confira as mudanças na composição do site.',{exact:true}).waitFor();
-    await link(page,'Editar capítulo Como trabalhamos').click();
     const site=frame(page,'Editor de Como trabalhamos');
+    const chapter=site.frameLocator('#chapter-frame');
+    let releaseEditor;
+    if(checkChapter){
+      const chapterReady=new Promise(resolve=>{releaseEditor=resolve;});
+      await page.route('**/mesa-editor/chapter-editor.mjs',async route=>{
+        await chapterReady;
+        await route.continue();
+      },{times:1});
+    }
+    try {
+      await link(page,'Editar capítulo Como trabalhamos').click();
+      if(checkChapter)await chapter.locator('#proposta p[title="Editar parágrafo"]').first().waitFor({state:'attached'});
+    } finally {
+      releaseEditor?.();
+    }
     await heading(site,'Como trabalhamos').waitFor();
     await link(site,'Voltar ao Site').waitFor();
     assert.equal(await page.locator('#mesa-detailbar').isVisible(),false);
@@ -51,7 +65,6 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
       await button(site,'Editar seção').click();
       const paragraph=site.locator('#paragraph-0');
       await paragraph.fill('Texto revisado na prévia da Mesa.');
-      const chapter=site.frameLocator('#chapter-frame');
       await chapter.locator('#proposta p').filter({hasText:/Texto revisado na prévia da Mesa/i}).first().waitFor({state:'attached'});
       await site.locator('#close-editor').click();
     }

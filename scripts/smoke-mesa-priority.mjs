@@ -81,6 +81,7 @@ async function testDraftConflict(owner,editor,base,stamp){
   const editorTitle='Aleteia · Capa recuperada da editora';
   await openMesa(owner,base,'portfolio/aleteia');
   const portfolio=frame(owner,'Editor do Portfólio');
+  await portfolio.getByRole('heading',{name:'ALETEIA',exact:true}).waitFor();
   await button(portfolio,'Criar a partir da obra').click();
   const creation=dialog(portfolio,'Criar a partir da obra');
   await creation.getByLabel('Nome da criação',{exact:true}).fill(draftName);

@@ -354,6 +354,9 @@ jobs:
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         timeout-minutes: 10
         run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            echo "https://archive.ubuntu.com/ubuntu" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
           npx playwright install --with-deps firefox
           node scripts/smoke-mesa-priority.mjs
       - name: Reproduzir o MP4 da Aleteia pelo convite no desktop e celular

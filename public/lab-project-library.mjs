@@ -56,6 +56,33 @@ export async function libraryList({local=false}={}){
   return [...drafts,...references];
 }
 
+export async function libraryArchived(){
+  const {drafts}=await request('/mesa-api/drafts?status=archived');
+  return drafts;
+}
+
+export function libraryHistory(id){
+  return request('/mesa-api/drafts/'+encodeURIComponent(id)+'/history');
+}
+
+export function libraryChange(id,action,etag,version){
+  return request('/mesa-api/drafts/'+encodeURIComponent(id)+'/history',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,etag,version}),
+  });
+}
+
+export async function libraryImportLocal(id){
+  if(!await libraryAccount())throw Error('Entre na sua conta para importar o rascunho.');
+  const record=(await localList()).find(item=>item.id===id&&id.startsWith('project-'));
+  if(!record)throw Error('Rascunho indisponível neste navegador.');
+  const saved=await request('/mesa-api/drafts/'+encodeURIComponent(id)+'/import',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({record:{id,document:record.document,source:record.source}}),
+  });
+  const needsVideo=record.document.pages.some(page=>page.backgroundVideo?.provider==='local'||page.clips?.some(clip=>clip.provider==='local'));
+  return {...saved,needsVideo};
+}
+
 export async function libraryGet(id,{local=false}={}){
   const account=local?null:await libraryAccount();
   if(!account||!id.startsWith('project-'))return (await localList()).find(record=>record.id===id);

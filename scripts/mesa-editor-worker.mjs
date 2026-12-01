@@ -7,6 +7,7 @@ import { getMesaAccount, routeMesaAccount } from './mesa-account-worker.mjs';
 import { MesaWorkspace, sharedDraftLimit } from './mesa-workspace-data.mjs';
 
 const COOKIE = '__Host-labmattar-mesa';
+const legacySession = request=>request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
 const MAX_JSON = 900_000;
 const MEDIA_LIMIT = 12 * 1024 * 1024;
 const SESSION_LIMIT = 36 * 1024 * 1024;
@@ -184,13 +185,16 @@ export async function routeMesa(request, env) {
   catch(failure){return json({error:failure.status?failure.message:'Contas indisponíveis na prévia.'},failure.status||503);}
   const headers=new Headers(request.headers);
   headers.delete('x-mesa-workspace-actor');
+  headers.delete('x-mesa-legacy-session');
   if(account){
     headers.set('x-mesa-workspace-actor',encodeURIComponent(JSON.stringify({id:account.id,name:account.name,role:account.role})));
+    const legacy=legacySession(request);
+    if(legacy&&/^\/mesa-api\/drafts\/project-[a-z0-9-]+\/import$/.test(url.pathname)&&request.method==='POST')headers.set('x-mesa-legacy-session',legacy);
     return env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName('workspace:'+account.space)).fetch(new Request(request,{headers}));
   }
-  if(/^\/mesa-api\/(drafts|approvals)(\/|$)/.test(url.pathname)||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao')||
+  if(/^\/mesa-api\/(drafts|approvals|approval-items)(\/|$)/.test(url.pathname)||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao')||
     request.headers.get('cookie')?.includes('__Host-labmattar-account='))return json({error:'Entre na sua conta para acessar este espaço.'},401);
-  let id = request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
+  let id = legacySession(request);
   const fresh = !id;
   if (fresh && (!readOnly || ![...editorialScopes.map(scope=>'/mesa-api/'+scope), '/mesa-api/portfolio/state', '/mesa-api/acervo', '/mesa-api/reviews'].includes(url.pathname))) {
     return json({ error: 'Abra o Editor para iniciar a sessão de prévia.' }, 403);
@@ -614,21 +618,66 @@ export class MesaEditorSession extends DurableObject {
     return new Response(body,{status:range ? 206 : 200,headers});
   }
 
+  async importDraft(request,workspace,id,actor){
+    const record=(await readJSON(request,sharedDraftLimit))?.record;
+    const keys=new Set();
+    for(const page of Array.isArray(record?.document?.pages)?record.document.pages.slice(0,100):[]){
+      for(const asset of Array.isArray(page.composition?.assets)?page.composition.assets:[]){
+        if(typeof asset?.uri==='string'&&asset.uri.startsWith('/mesa-media/'))keys.add(asset.uri.slice('/mesa-media/'.length));
+      }
+    }
+    const files=[];
+    let size=0;
+    const legacy=request.headers.get('x-mesa-legacy-session');
+    for(const key of keys){
+      if(this.mediaMime(key))continue;
+      if(!legacy||!safeKey(key)||key.length>256)throw error('Uma imagem do rascunho precisa ser vinculada novamente na sessão de origem.',422);
+      const source=this.env.MESA_EDITOR.get(this.env.MESA_EDITOR.idFromName(legacy));
+      const response=await source.fetch('https://mesa-media.invalid/mesa-media/'+key);
+      const length=Number(response.headers.get('content-length')),mime=response.headers.get('content-type');
+      if(!response.ok||!imageTypes.has(mime)||!Number.isSafeInteger(length)||length<1){
+        await response.body?.cancel();
+        throw error('Uma imagem do rascunho precisa ser vinculada novamente na sessão de origem.',422);
+      }
+      size+=length;
+      if(size>SESSION_LIMIT){await response.body?.cancel();throw error('As imagens do rascunho excedem o limite da prévia.',413);}
+      files.push({key,mime,bytes:await response.arrayBuffer()});
+    }
+    return this.ctx.storage.transactionSync(()=>{
+      const saved=workspace.saveDraft(id,{record,etag:'0'},actor);
+      for(const chapter of [true,false]){
+        const pending=files.filter(file=>/^(?:acervo|chapter)\//.test(file.key)===chapter&&!this.mediaMime(file.key));
+        if(pending.length)this.storeMedia(pending,chapter);
+      }
+      return saved;
+    });
+  }
+
   async fetch(request) {
     const url = new URL(request.url), path = url.pathname, method = request.method;
     try {
       const encodedActor=request.headers.get('x-mesa-workspace-actor');
       const actor=encodedActor?JSON.parse(decodeURIComponent(encodedActor)):null;
-      const top=/^\/mesa-api\/(drafts|approvals)(?:\/([^/]+))?$/.exec(path);
+      const top=/^\/mesa-api\/(drafts|approvals|approval-items)(?:\/([^/]+))?(?:\/(history|import))?$/.exec(path);
       const view=method==='GET'&&(url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao'));
       if(top||view){
         if(!actor)throw error('Entre na sua conta para acessar este espaço.',401);
         const workspace=this.workspace??=new MesaWorkspace(this.ctx,scope=>this.latest(scope),seed);
         if(top?.[1]==='drafts'){
-          if(method==='GET')return json(top[2]?workspace.draft(top[2]):{drafts:workspace.drafts()});
-          if(method==='PUT'&&top[2])return json(workspace.saveDraft(top[2],await readJSON(request,sharedDraftLimit),actor));
+          const [, ,id,action]=top;
+          if(!id&&method==='GET')return json({drafts:workspace.drafts(url.searchParams.get('status')==='archived')});
+          if(id&&action==='history'&&method==='GET')return json(workspace.draftHistory(id));
+          if(id&&action==='history'&&method==='POST')return json(workspace.changeDraft(id,await readJSON(request,4096),actor));
+          if(id&&action==='import'&&method==='POST')return json(await this.importDraft(request,workspace,id,actor),201);
+          if(id&&!action&&method==='GET')return json(workspace.draft(id));
+          if(id&&!action&&method==='PUT')return json(workspace.saveDraft(id,await readJSON(request,sharedDraftLimit),actor));
         }
-        if(top?.[1]==='approvals'){
+        if(top?.[1]==='approval-items'&&!top[3]){
+          if(method==='GET'&&!top[2])return json(workspace.reviewItems(url.searchParams.get('target'),url.searchParams.get('area')));
+          if(method==='POST'&&!top[2])return json(workspace.submitItem(await readJSON(request,4096),actor),201);
+          if(method==='POST'&&top[2])return json(workspace.decideItem(top[2],await readJSON(request,4096),actor));
+        }
+        if(top?.[1]==='approvals'&&!top[3]){
           if(method==='GET'&&!top[2])return json(workspace.approvals());
           if(method==='POST'&&!top[2])return json(workspace.submit(await readJSON(request),actor),201);
           if(method==='POST'&&top[2])return json(workspace.decide(top[2],await readJSON(request),actor));

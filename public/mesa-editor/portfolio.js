@@ -48,6 +48,7 @@ function inspector(){const p=project(),s=slide(),i=p.slides.indexOf(s);$('inspec
 function render(){renderProjects();renderGallery();$('siteLink').href='/capitulo-2#'+encodeURIComponent(projectId);if(!project().slides.length)$('gallery').innerHTML='<div class="emptyProject">Seu projeto está pronto.<br>Adicione imagens pelo botão acima.</div>';inspector();$('undo').disabled=!undo.length;}
 function selectProject(id){
  if(id===projectId||!state?.projects.some(item=>item.id===id))return;
+ if($('projectDialog').open)$('projectDialog').close();
  projectId=id;slideId=project().slides[0]?.id;render();
  announceProject();
 }
@@ -127,7 +128,22 @@ $('previewDialog').onclose=()=>$('previewMedia').innerHTML='';
 $('prevSlide').onclick=()=>{previewIndex--;showPreview();};$('nextSlide').onclick=()=>{previewIndex++;showPreview();};
 document.onkeydown=e=>{if($('previewDialog').open){if(e.key==='ArrowRight')$('nextSlide').click();if(e.key==='ArrowLeft')$('prevSlide').click();}else if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();$('save').click();}};
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue='';}};
-(async()=>{try{const r=await fetch('/mesa-api/portfolio/state');if(!r.ok)throw Error('Falha ao carregar catálogo');({state,etag}=await r.json());state.projects.forEach(p=>p.slides.forEach(singleCaption));projectId=state.projects[0].id;slideId=project().slides[0]?.id;render();$('pickSharedMedia').disabled=false;$('saveState').textContent=state.updated_at?'Todas as alterações salvas':'Pronto para começar';fetch('/mesa-api/portfolio/me').then(r=>r.json()).then(u=>$('syncStatus').textContent=u.email+' · Alterações salvas na prévia');if(window.parent!==window)window.parent.postMessage({type:'mesa:portfolio-ready'},location.origin);}catch(e){$('saveState').textContent=e.message;}})();
+(async()=>{
+ try{
+  const response=await fetch('/mesa-api/portfolio/state');
+  if(!response.ok)throw Error('Falha ao carregar catálogo');
+  ({state,etag}=await response.json());
+  state.projects.forEach(p=>p.slides.forEach(singleCaption));
+  const requested=window.parent!==window?new URLSearchParams(location.search).get('obra'):null;
+  projectId=(state.projects.find(item=>item.id===requested)||state.projects[0]).id;
+  slideId=project().slides[0]?.id;
+  render();
+  $('pickSharedMedia').disabled=$('editProject').disabled=false;
+  $('saveState').textContent=state.updated_at?'Todas as alterações salvas':'Pronto para começar';
+  fetch('/mesa-api/portfolio/me').then(r=>r.json()).then(u=>$('syncStatus').textContent=u.email+' · Alterações salvas na prévia');
+  if(window.parent!==window)window.parent.postMessage({type:'mesa:portfolio-ready'},location.origin);
+ }catch(e){$('saveState').textContent=e.message;}
+})();
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='mesa:select-portfolio'||!state)return;
  if(event.data.create)$('newProject').click();

@@ -262,7 +262,9 @@ jobs:
           done
           curl --fail --silent --show-error --max-time 20 "$base/mesa-api/account?commit=$GITHUB_SHA" |
             node -e 'let body="";process.stdin.on("data",s=>body+=s).on("end",()=>{if(JSON.parse(body).account!==null)process.exit(1)})'
-          test "$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$base/mesa-api/drafts")" = 401
+          for private_path in drafts 'drafts?status=archived' account/team approval-items; do
+            test "$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$base/mesa-api/$private_path")" = 401
+          done
           catalog_ready=false
           for attempt in {1..8}; do
             if curl --fail --silent --show-error --max-time 20 \

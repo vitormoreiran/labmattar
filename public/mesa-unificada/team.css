@@ -28,9 +28,34 @@
 .mesa-approval-card { width:100%; display:grid; justify-items:start; gap:7px; padding:13px; border-radius:10px; background:var(--wash); }
 .mesa-version-links { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; }
 .mesa-version-links a { min-height:34px; display:inline-flex; align-items:center; text-underline-offset:.2em; }
+#mesa-context-review { margin-left:auto; }
+#mesa-approval-queue { border-top:1px solid var(--rule); margin-top:30px; padding-top:16px; }
+.mesa-team-roster { display:grid; gap:12px; }
+.mesa-team-row,.mesa-draft-row { width:100%; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--rule); }
+.mesa-team-row :is(strong,small),.mesa-draft-row :is(strong,small) { display:block; overflow-wrap:anywhere; }
+.mesa-team-row details { text-align:right; }
+.mesa-team-row details[open] { grid-column:1/-1; text-align:left; }
+.mesa-team-row summary,.mesa-review-changes summary,#montar-draft-tools summary { cursor:pointer; padding:8px 0; }
+.mesa-team-row .mesa-team-actions { margin-top:5px; }
+.mesa-team-confirm { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; padding:9px; border-radius:8px; background:var(--wash); }
+.mesa-team-confirm p { flex:1 0 100%; }
+.mesa-approval-section select { max-width:100%; min-height:44px; padding:6px 9px; border:1px solid var(--rule); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; }
+.mesa-changes { width:100%; margin:0; padding:0; list-style:none; overflow-wrap:anywhere; }
+.mesa-changes li { display:grid; gap:2px; padding:8px 0; border-bottom:1px solid var(--rule); }
+.mesa-changes :is(del,ins) { color:var(--muted); font-size:.84rem; }
+.mesa-changes ins { color:var(--ink); text-decoration:none; }
+.mesa-review-changes { width:100%; }
+.mesa-draft-row > a.creation-row { min-height:40px; padding:0; border:0; }
+.mesa-draft-row small { font-size:.8rem; color:var(--muted); }
+#montar-draft-tools { margin-top:10px; }
+#montar-draft-tools details { border-bottom:1px solid var(--rule); }
+#montar-draft-tools details > p,#montar-library-status { color:var(--muted); font-size:.84rem; }
+#montar-library-status:empty { display:none; }
 @media(max-width:640px){
   .mesa-account-controls .mesa-env { display:none; }
   .mesa-account-controls { grid-column:2; grid-row:1; }
   .mesa-index-actions { justify-content:flex-start; flex-wrap:wrap; }
   .mesa-team-dialog>header,.mesa-team-body { padding-inline:14px; }
+  .mesa-team-dialog :is(button,summary),.mesa-draft-row .index-action,#montar-draft-tools summary { min-height:44px; }
+  .mesa-team-confirm { padding:8px; }
 }

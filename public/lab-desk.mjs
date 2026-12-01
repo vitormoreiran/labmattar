@@ -202,7 +202,7 @@ async function openProject(key,{reload=false}={}){
     const next=saved?.document||await loadStoryPreset(key.replace('reference:',''));
     await native(()=>api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(page=>page.id===saved?.currentPageId))}));
     if(saved){records=records.filter(item=>item.id!==key);records.push(saved);}
-    currentKey=key;pendingText=false;history=[];filter='';read();fieldKey='';render();await saveCurrent();
+    currentKey=key;draftSource=saved?.source;pendingText=false;history=[];filter='';read();fieldKey='';render();await saveCurrent();
   }catch(error){
     currentKey=oldKey;
     await api.load(old.document,{currentIndex:old.document.pages.findIndex(page=>page.id===old.currentPageId)});
@@ -560,7 +560,7 @@ function connectMesaLibrary(){
     if(event.data?.type==='mesa:open-draft'){
       const {id}=event.data;
       if(!teamAccount&&!records.some(item=>item.id===id))toast('Este rascunho não está disponível neste navegador.',true);
-      else run(async()=>{setMode('desk');await openProject(id);});
+      else run(async()=>{setMode('desk');await openProject(id,{reload:!!teamAccount});});
       return;
     }
     if(event.data?.type==='mesa:open-aleteia-study'){

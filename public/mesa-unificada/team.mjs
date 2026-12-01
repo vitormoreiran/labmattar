@@ -16,6 +16,9 @@ const scopeLinks={
   contact:['Contato','/capitulo-5'],
 };
 const sections={site:['gastro','chapter','invitation-copy','contact'],portfolio:['portfolio']};
+const work=target=>target.startsWith('work:');
+const areaOf=target=>work(target)||target==='portfolio-layout'?'portfolio':'site';
+const targetName=(target,titles={})=>titles[target]||scopeLinks[target]?.[0]||(target==='portfolio-layout'?'Ordem do catálogo':target.slice(5));
 
 async function request(path,body){
   const response=await fetch('/mesa-api/'+path,body===undefined?{cache:'no-store'}:{
@@ -27,7 +30,7 @@ async function request(path,body){
   return result;
 }
 
-function makeDialog(id,title){
+export function makeDialog(id,title){
   const dialog=element('dialog','',{class:'mesa-team-dialog','aria-labelledby':id});
   const heading=element('h2',title,{id}),header=element('header'),close=button('Fechar');
   close.setAttribute('aria-label','Fechar '+title.toLocaleLowerCase('pt-BR'));
@@ -66,7 +69,74 @@ export function installMesaTeam(){
   const profileButton=document.getElementById('mesa-account');
   const profile=makeDialog('mesa-profile-heading','Conta');
   const approval=makeDialog('mesa-approval-heading','Aprovações');
-  let account,issued,kind,busy=false;
+  let account,issued,kind,selected,legacy,busy=false,overview,targetTitle;
+
+  async function drawTeam(container){
+    const data=await request('account/team');
+    if(!container.isConnected)return;
+    const result=element('div');
+    const run=async(action,id,message)=>{
+      try{
+        const response=await request('account/team',{action,id});
+        if(response.code){
+          const help=response.expires?'Uso único. Válido até '+date.format(response.expires)+'. Use-o em Recuperar acesso.':
+            'Guarde com segurança. Use este código uma vez em Recuperar acesso.';
+          result.replaceChildren(credential('Código de recuperação',response.code,help,profile.status));
+        }else if(action==='transfer')location.reload();
+        else{
+          if(action==='revoke-invite')profile.body.querySelector('[data-issued-invite="'+id+'"]')?.remove();
+          await drawTeam(container);
+        }
+        profile.status.textContent=message;
+      }catch(error){profile.status.textContent=error.message;}
+    };
+    const members=section('Equipe');
+    for(const member of data.members){
+      const row=element('article','',{class:'mesa-team-row'}),label=element('div');
+      label.append(element('strong',member.name+(member.id===account.id?' (você)':'')),
+        element('small',member.role==='responsavel'?'Responsável':'Editor',{class:'mesa-team-muted'}));
+      row.append(label);
+      if(member.id===account.id||account.role==='responsavel'){
+        const options=element('details'),summary=element('summary','Gerenciar'),actions=element('div','',{class:'mesa-team-actions'}),generate=button('Gerar código de recuperação');
+        generate.onclick=()=>run('recovery',member.id,'Código de recuperação gerado para '+member.name+'.');
+        actions.append(generate);
+        if(member.id!==account.id){
+          for(const [action,label,question,message] of [
+            ['remove','Revogar acesso','Revogar o acesso de '+member.name+' e encerrar as sessões dessa conta?','Acesso revogado.'],
+            ['transfer','Transferir responsabilidade','Tornar '+member.name+' responsável pelo espaço? Sua conta passará a ser editora.','Responsabilidade transferida.'],
+          ]){
+            const trigger=button(label);
+            trigger.onclick=()=>{
+              const confirmation=element('div','',{class:'mesa-team-confirm'});
+              const cancel=button('Cancelar'),accept=button('Confirmar',true);
+              cancel.onclick=()=>confirmation.remove();
+              accept.onclick=async()=>{accept.disabled=true;await run(action,member.id,message);accept.disabled=false;};
+              confirmation.append(element('p',question),cancel,accept);
+              row.querySelector('.mesa-team-confirm')?.remove();
+              row.append(confirmation);
+              accept.focus();
+            };
+            actions.append(trigger);
+          }
+        }
+        options.append(summary,actions);
+        row.append(options);
+      }
+      members.append(row);
+    }
+    container.replaceChildren(members,result);
+    if(account.role!=='responsavel')return;
+    const invites=section('Convites ativos');
+    if(!data.invites.length)invites.append(element('p','Nenhum convite ativo.',{class:'mesa-team-muted'}));
+    data.invites.forEach(({id,expires},index)=>{
+      const row=element('div','',{class:'mesa-team-row'}),remove=button('Revogar convite');
+      remove.setAttribute('aria-label','Revogar convite '+(index+1));
+      remove.onclick=async()=>{remove.disabled=true;await run('revoke-invite',id,'Convite revogado.');remove.disabled=false;};
+      row.append(element('span','Válido até '+date.format(expires)),remove);
+      invites.append(row);
+    });
+    container.append(invites);
+  }
 
   function setProfile(mode='login'){
     profile.status.textContent='';
@@ -85,31 +155,40 @@ export function installMesaTeam(){
         try{await request('account/logout',{});location.reload();}
         catch(error){profile.status.textContent=error.message;signOut.disabled=false;}
       };
+      const team=element('div','',{class:'mesa-team-roster'});
       if(account.role==='responsavel'){
         const invite=button('Convidar editor',true),pass=element('div');
         invite.onclick=async()=>{
           invite.disabled=true;
           try{
             const result=await request('account/invite',{});
-            pass.replaceChildren(credential('Convite da equipe',result.invite,'Convite de uso único. Válido até '+date.format(result.expires)+'.',profile.status));
+            const display=credential('Convite da equipe',result.invite,'Convite de uso único. Válido até '+date.format(result.expires)+'.',profile.status);
+            display.dataset.issuedInvite=result.inviteId;
+            pass.replaceChildren(display);
+            await drawTeam(team);
           }catch(error){profile.status.textContent=error.message;}
           finally{invite.disabled=false;}
         };
-        actions.append(invite);profile.body.append(pass);
+        actions.append(invite);profile.body.append(actions,pass);
       }
-      actions.append(signOut);profile.body.append(actions);
+      actions.append(signOut);
+      if(!actions.isConnected)profile.body.append(actions);
+      profile.body.append(team);
+      drawTeam(team).catch(error=>{profile.status.textContent=error.message;});
       return;
     }
     const modes=element('div','',{class:'mesa-team-modes','aria-label':'Acesso à Mesa'});
-    for(const [id,title] of [['login','Entrar'],['space','Criar espaço'],['join','Usar convite']]){
+    for(const [id,title] of [['login','Entrar'],['space','Criar espaço'],['join','Usar convite'],['recover','Recuperar acesso']]){
       const select=button(title);
       select.setAttribute('aria-pressed',String(id===mode));
       select.onclick=()=>setProfile(id);
       modes.append(select);
     }
-    const form=element('form'),caption=mode==='login'?'Entrar na conta':mode==='space'?'Criar meu espaço':'Criar conta de editor';
+    const form=element('form'),caption={login:'Entrar na conta',space:'Criar meu espaço',join:'Criar conta de editor',recover:'Recuperar minha conta'}[mode];
     const submit=element('button',caption,{type:'submit',class:'index-action primary'});
     if(mode==='login')form.append(field('Chave da conta','mesa-login-key',{type:'password',maxLength:70,autocomplete:'current-password'}).wrapper);
+    else if(mode==='recover')form.append(field('Código de recuperação','mesa-recovery-code',{type:'password',maxLength:80}).wrapper,
+      element('p','Use o código que você guardou ou peça um código ao responsável pelo espaço.',{class:'mesa-team-muted'}));
     else{
       form.append(field('Seu nome','mesa-person-name',{autocomplete:'name'}).wrapper);
       if(mode==='space')form.append(field('Nome do espaço','mesa-space-name',{autocomplete:'organization'}).wrapper);
@@ -119,9 +198,10 @@ export function installMesaTeam(){
     form.onsubmit=async event=>{
       event.preventDefault();submit.disabled=true;profile.status.textContent='';
       const data=new FormData(form);
-      const body=mode==='login'?{key:data.get('mesa-login-key')}:{name:data.get('mesa-person-name'),spaceName:data.get('mesa-space-name'),invite:data.get('mesa-join-code')};
+      const body=mode==='login'?{key:data.get('mesa-login-key')}:mode==='recover'?{code:data.get('mesa-recovery-code')}:
+        {name:data.get('mesa-person-name'),spaceName:data.get('mesa-space-name'),invite:data.get('mesa-join-code')};
       try{
-        const result=await request(mode==='login'?'account/login':'account/create',body);
+        const result=await request('account/'+(['login','recover'].includes(mode)?mode:'create'),body);
         if(result.key){issued=result.key;setProfile();}
         else location.reload();
       }catch(error){profile.status.textContent=error.message;submit.disabled=false;}
@@ -144,6 +224,24 @@ export function installMesaTeam(){
     return box;
   }
 
+  function itemLink(target,query,label){
+    const targetPath=scopeLinks[target]?.[1]||scopeLinks.portfolio[1];
+    const hash=work(target)?'#'+encodeURIComponent(target.slice(5)):'';
+    return element('a',label,{href:targetPath+'?'+query+hash,target:'_blank',rel:'noopener noreferrer'});
+  }
+
+  function changeList(changes){
+    const list=element('ul','',{class:'mesa-changes'});
+    for(const change of changes){
+      const item=element('li');
+      item.append(element('strong',change.field));
+      if(change.before)item.append(element('del',change.before));
+      if(change.after)item.append(element('ins',change.after));
+      list.append(item);
+    }
+    return list;
+  }
+
   function releaseCard(release,current){
     const card=element('article','',{class:'mesa-approval-card'});
     const label=release.status==='pending'?'Aguardando decisão':release.status==='changes'?'Ajustes solicitados':
@@ -152,7 +250,13 @@ export function installMesaTeam(){
     if(release.note)card.append(element('p',release.note));
     if(release.decided_by)card.append(element('p',release.decided_by+' · '+date.format(release.decided),{class:'mesa-team-muted'}));
     if(release.decision_note)card.append(element('p',release.decision_note));
-    card.append(links(kind,'mesa-solicitacao='+encodeURIComponent(release.id)));
+    const query='mesa-solicitacao='+encodeURIComponent(release.id);
+    card.append(release.target?itemLink(release.target,query,'Abrir versão enviada'):links(kind,query));
+    if(release.changes?.length){
+      const details=element('details','',{class:'mesa-review-changes'});
+      details.append(element('summary','Ver o que mudou'),changeList(release.changes));
+      card.append(details);
+    }
     if(account.role==='responsavel'&&release.status==='pending'){
       const comment=field('Observação da decisão','mesa-decision-'+release.id,{multiline:true,required:false,maxLength:800});
       const actions=element('div','',{class:'mesa-team-actions'}),approve=button('Aprovar na prévia',true),changes=button('Pedir ajustes');
@@ -171,53 +275,152 @@ export function installMesaTeam(){
   async function decision(id,action,note,message){
     if(busy)return;
     busy=true;
-    try{await request('approvals/'+id,{action,note});await loadApproval(message);}
+    try{
+      await request((legacy?'approvals/':'approval-items/')+id,{action,note});
+      await loadApproval(message);
+      refreshOverview();
+    }
     catch(error){approval.status.textContent=error.message;}
     finally{busy=false;}
   }
 
-  async function loadApproval(message=''){
+  async function loadLegacy(message){
     const group=kind;
     approval.status.textContent=message||'Carregando versões…';
     const state=await request('approvals');
     if(group!==kind||!approval.dialog.open)return;
     approval.status.textContent=message;
     const related=state.releases.filter(item=>item.kind===kind),pending=related.find(item=>item.status==='pending');
-    const active=state.active[kind],changed=state.changed[kind];
-    const current=section('Versão aprovada'),draft=section('Alterações salvas');
+    const active=state.active[kind];
+    const current=section('Versão aprovada');
     current.append(links(kind,'mesa-versao=aprovada'));
-    if(!active)current.append(element('p','A prévia mostra a versão de base até a primeira aprovação.',{class:'mesa-team-muted'}));
-    draft.append(element('p',changed.length?changed.map(scope=>scopeLinks[scope][0]).join(' · '):'Nenhuma alteração pendente.'));
-    if(pending)draft.append(element('p','Há uma versão aguardando decisão.',{class:'mesa-team-muted'}));
-    else if(changed.length){
-      const note=field('Nota para a revisão','mesa-approval-note',{multiline:true,required:false,maxLength:800});
-      const submit=button('Enviar para aprovação',true);
-      submit.onclick=async()=>{
-        if(busy)return;
-        busy=true;submit.disabled=true;
-        try{await request('approvals',{kind,note:note.input.value});await loadApproval('Versão enviada para aprovação.');}
-        catch(error){approval.status.textContent=error.message;submit.disabled=false;}
-        finally{busy=false;}
-      };
-      draft.append(note.wrapper,submit);
-    }
-    approval.body.replaceChildren(current,draft);
+    approval.body.replaceChildren(current);
     if(pending){const review=section('Solicitação em revisão');review.append(releaseCard(pending,false));approval.body.append(review);}
     const previous=related.filter(item=>item.status!=='pending');
     if(previous.length){const history=section('Histórico');history.append(...previous.map(item=>releaseCard(item,item.id===active)));approval.body.append(history);}
   }
 
-  const ready=libraryAccount().then(value=>{
-    account=value;
-    if(account){profileButton.textContent=account.name;profileButton.setAttribute('aria-label','Conta');profileButton.title=account.spaceName;}
-  }).catch(error=>{profile.status.textContent=error.message;});
-  profileButton.onclick=async()=>{await ready;setProfile();if(!profile.dialog.open)profile.dialog.showModal();};
-  for(const trigger of document.querySelectorAll('[data-mesa-approvals]'))trigger.onclick=async()=>{
+  async function loadApproval(message=''){
+    if(legacy)return loadLegacy(message);
+    const target=selected;
+    approval.status.textContent='Carregando versões…';
+    if(!target){
+      const data=await request('approval-items?area='+kind);
+      if(target!==selected||!approval.dialog.open)return;
+      overview=data;
+      approval.status.textContent=message;
+      const options=section(kind==='site'?'Capítulos':'Obras e catálogo'),picker=element('select','',{id:'mesa-approval-target'});
+      options.append(element('label','Escolha o conteúdo',{for:picker.id}),picker);
+      picker.append(element('option','Selecione…',{value:''}));
+      data.items.forEach(item=>picker.append(element('option',targetName(item.id,data.labels)+(item.pending?' · Em revisão':''),{value:item.id})));
+      picker.onchange=()=>{if(picker.value)openApprovals(kind,picker.value);};
+      const history=button('Histórico de aprovações em conjunto');
+      history.onclick=()=>openApprovals(kind,null,true);
+      approval.body.replaceChildren(options,history);
+      return;
+    }
+    const state=await request('approval-items?target='+encodeURIComponent(target));
+    if(target!==selected||!approval.dialog.open)return;
+    approval.heading.textContent='Aprovações · '+(state.title||targetTitle||targetName(target,overview?.labels));
+    approval.status.textContent=message;
+    const pending=state.releases.find(item=>item.status==='pending');
+    const current=section('Versão aprovada'),draft=section('Alterações salvas');
+    const back=button(kind==='site'?'Escolher outro capítulo':'Escolher outro conteúdo');
+    back.onclick=()=>openApprovals(kind);
+    current.append(itemLink(target,'mesa-versao=aprovada','Abrir versão aprovada'));
+    if(state.changes.length){
+      draft.append(changeList(state.changes));
+      if(!pending){
+        const note=field('Nota para a revisão','mesa-approval-note',{multiline:true,required:false,maxLength:800});
+        const submit=button('Enviar para aprovação',true);
+        submit.onclick=async()=>{
+          if(busy)return;
+          busy=true;submit.disabled=true;
+          try{
+            await request('approval-items',{target,note:note.input.value});
+            await loadApproval('Versão enviada para aprovação.');
+            refreshOverview();
+          }catch(error){approval.status.textContent=error.message;submit.disabled=false;}
+          finally{busy=false;}
+        };
+        draft.append(note.wrapper,submit);
+      }
+    }else draft.append(element('p','Nenhuma alteração em relação à versão aprovada.',{class:'mesa-team-muted'}));
+    if(pending)draft.append(element('p','Há uma versão deste conteúdo aguardando decisão.',{class:'mesa-team-muted'}));
+    approval.body.replaceChildren(back,current);
+    if(pending){
+      const review=section('Solicitação em revisão');
+      review.append(releaseCard(pending,false));
+      approval.body.append(review);
+    }
+    approval.body.append(draft);
+    const previous=state.releases.filter(item=>item.status!=='pending');
+    if(previous.length){
+      const history=section('Histórico');
+      history.append(...previous.map(item=>releaseCard(item,item.id===state.active)));
+      approval.body.append(history);
+    }
+  }
+
+  async function openApprovals(group,target=null,old=false,title){
     await ready;
-    if(!account){setProfile();profile.status.textContent='Entre na sua conta para enviar ou decidir uma aprovação.';profile.dialog.showModal();return;}
-    kind=trigger.dataset.mesaApprovals;
-    approval.heading.textContent='Aprovações · '+(kind==='site'?'Site':'Portfólio');
-    approval.body.replaceChildren();approval.dialog.showModal();
+    try{await syncAccount();}
+    catch(error){profile.status.textContent=error.message;if(!profile.dialog.open)profile.dialog.showModal();return;}
+    if(!account){
+      setProfile();profile.status.textContent='Entre na sua conta para enviar ou decidir uma aprovação.';
+      if(!profile.dialog.open)profile.dialog.showModal();
+      return;
+    }
+    kind=group;selected=target;legacy=old;targetTitle=title;
+    const areaLabel=group==='site'?'Site':'Portfólio';
+    approval.heading.textContent='Aprovações · '+(target?(title||targetName(target,overview?.labels)):areaLabel);
+    approval.body.replaceChildren();
+    if(!approval.dialog.open)approval.dialog.showModal();
     try{await loadApproval();}catch(error){approval.status.textContent=error.message;}
+  }
+
+  async function refreshOverview(){
+    if(!account)return;
+    const queue=document.getElementById('mesa-approval-queue'),list=document.getElementById('mesa-pending-reviews');
+    try{
+      overview=await request('approval-items');
+      const rows=[...overview.pending,...overview.legacy].map(release=>{
+        const title=release.target?targetName(release.target,overview.labels):release.kind==='site'?'Site':'Portfólio';
+        const row=element('div','',{class:'mesa-team-row'}),label=element('div'),open=button('Abrir revisão');
+        label.append(element('strong',title),element('small',release.author+' · '+date.format(release.submitted),{class:'mesa-team-muted'}));
+        open.onclick=()=>openApprovals(release.target?areaOf(release.target):release.kind,release.target||null,!release.target,title);
+        row.append(label,open);
+        return row;
+      });
+      list.replaceChildren(...(rows.length?rows:[element('p','Nenhuma solicitação aguardando decisão.',{class:'mesa-team-muted'})]));
+      queue.hidden=false;
+    }catch{
+      list.textContent='Não foi possível carregar as solicitações.';
+      queue.hidden=false;
+    }
+  }
+
+  const ready=libraryAccount().then(value=>{
+    updateAccount(value);
+    refreshOverview();
+  }).catch(error=>{profile.status.textContent=error.message;});
+  function updateAccount(value){
+    account=value;
+    profileButton.textContent=account?.name||'Conta';
+    profileButton.setAttribute('aria-label','Conta');
+    profileButton.title=account?.spaceName||'';
+  }
+  async function syncAccount(){updateAccount((await request('account')).account);}
+  profileButton.onclick=async()=>{
+    await ready;
+    try{await syncAccount();setProfile();}
+    catch(error){profile.status.textContent=error.message;}
+    if(!profile.dialog.open)profile.dialog.showModal();
   };
+  document.addEventListener('click',event=>{
+    const trigger=event.target.closest('[data-mesa-approvals]');
+    if(trigger)openApprovals(trigger.dataset.mesaApprovals,trigger.dataset.reviewTarget||null,false,trigger.dataset.reviewTitle);
+  });
+  window.addEventListener('hashchange',()=>{if(location.hash==='#inicio')refreshOverview();});
+  window.addEventListener('focus',()=>{if(location.hash==='#inicio'||!location.hash)refreshOverview();});
 }

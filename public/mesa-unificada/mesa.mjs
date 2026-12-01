@@ -1,6 +1,6 @@
 import { findModel } from '/mesa-editor/modelos-data.mjs';
-import { libraryAccount, libraryList } from '/lab-project-library.mjs';
-import { installMesaTeam } from './team.mjs';
+import { libraryAccount, libraryArchived, libraryChange, libraryHistory, libraryImportLocal, libraryList } from '/lab-project-library.mjs';
+import { installMesaTeam, makeDialog } from './team.mjs';
 import { assetURL } from '/mesa-editor/acervo-reference.mjs';
 
 const get = id => document.getElementById(id);
@@ -24,6 +24,8 @@ const projectSearch = get('mesa-project-search');
 const draftForm = get('mesa-create-draft'), draftName = get('draft-name');
 const references = new Set(['aleteia','poiesis','cada-corpo-abre-um-mundo']);
 let starterKind;
+const draftManager=makeDialog('mesa-draft-manager-title','Gerenciar rascunho');
+const draftDate=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'});
 
 function route() {
   const [place,arg,id] = location.hash.slice(1).split('/');
@@ -85,7 +87,10 @@ function frameFor(screen) {
   if (frames.has(screen)) return frames.get(screen);
   const frame = document.createElement('iframe');
   frame.title = tools[screen].title;
-  frame.src = tools[screen].src;
+  const src=new URL(tools[screen].src,location.origin);
+  const work=screen==='obra'?route().action?.id:null;
+  if(work)src.searchParams.set('obra',work);
+  frame.src = src.href;
   frame.allow = 'fullscreen';
   frame.addEventListener('load', () => styleTool(frame,screen));
   frames.set(screen,frame);
@@ -99,27 +104,25 @@ async function showDrafts(screen) {
     const account=await libraryAccount();
     const drafts = records.filter(record => /^project-[a-z0-9-]+$/i.test(record.id)).sort((a,b) => b.updatedAt-a.updatedAt);
     if(screen==='montar-inicio'){
-      const entries = drafts.map(draft=>{
-        const link=node('a','','creation-row'), title=node('div');
-        const length=draft.count??draft.document.pages.length;
-        title.append(node('strong',draft.name),node('small',length+(length===1?' página':' páginas')+(draft.updatedBy?' · '+draft.updatedBy:'')));
-        link.href='#montar/rascunho/'+draft.id;
-        const arrow=node('span','','mesa-icon');
-        arrow.dataset.icon='next';
-        arrow.setAttribute('aria-hidden','true');
-        link.append(title,arrow);
-        return link;
-      });
       get('drafts-title').textContent=account?'Rascunhos do espaço':'Rascunhos';
-      get('montar-drafts').replaceChildren(...(entries.length?entries:[node('p',account?'Nenhum rascunho no espaço.':'Nenhum rascunho neste navegador.','creation-empty')]));
+      fillDraftRows('montar-drafts',drafts,account?'Nenhum rascunho no espaço.':'Nenhum rascunho neste navegador.');
+      get('montar-draft-tools').hidden=!account;
+      if(account){
+        const [archived,local]=await Promise.all([libraryArchived(),libraryList({local:true})]);
+        const copied=new Set([...drafts,...archived].map(draft=>draft.id));
+        fillDraftRows('montar-archived-drafts',archived,'Nenhum rascunho arquivado.');
+        fillDraftRows('montar-local-drafts',local.filter(draft=>draft.id.startsWith('project-')&&!copied.has(draft.id)),
+          'Nenhum rascunho local para copiar.',true);
+      }
       return;
     }
     const latest = drafts[0];
-    if (!latest) return;
-    get('resume-project-name').textContent = latest.name;
-    get('resume-project-meta').textContent = latest.shared?'Montar · Rascunho compartilhado':'Montar · Rascunho neste navegador';
-    get('resume-montar').href = '#montar/rascunho/'+latest.id;
-  } catch {}
+    get('resume-project-name').textContent = latest?.name||'Apresentações de referência';
+    get('resume-project-meta').textContent = latest?(latest.shared?'Montar · Rascunho compartilhado':'Montar · Rascunho neste navegador'):'Montar · Laboratório de Composição';
+    get('resume-montar').href = latest?'#montar/rascunho/'+latest.id:'#montar';
+  } catch(error) {
+    if(screen==='montar-inicio')get('montar-drafts').replaceChildren(node('p',error.message,'creation-empty'));
+  }
 }
 
 function node(tag,text,className) {
@@ -127,6 +130,85 @@ function node(tag,text,className) {
   if (text) element.textContent = text;
   if (className) element.className = className;
   return element;
+}
+
+function actionButton(label,handler){
+  const action=node('button',label,'index-action');
+  action.type='button';action.onclick=handler;
+  return action;
+}
+
+function draftCaption(draft){
+  const length=draft.count??draft.document.pages.length;
+  return length+(length===1?' página':' páginas')+(draft.updatedBy?' · '+draft.updatedBy:'');
+}
+
+function fillDraftRows(id,records,empty,local=false){
+  const rows=records.map(draft=>{
+    const row=node('article','','mesa-draft-row'),title=node('div');
+    title.append(node('strong',draft.name),node('small',draftCaption(draft)));
+    if(local||draft.archivedAt)row.append(title);
+    else{
+      const link=node('a','','creation-row');
+      link.href='#montar/rascunho/'+draft.id;
+      link.append(title);row.append(link);
+    }
+    if(draft.shared||local){
+      const manage=actionButton(local?'Copiar para o espaço':'Gerenciar',async()=>{
+        if(!local){await openDraftManager(draft);return;}
+        const status=get('montar-library-status');
+        manage.disabled=true;status.textContent='Copiando rascunho…';
+        try{
+          const saved=await libraryImportLocal(draft.id);
+          status.textContent=saved.needsVideo?'Rascunho copiado. Vídeos locais precisam ser vinculados novamente para a equipe.':'Rascunho copiado para o espaço.';
+          await showDrafts('montar-inicio');
+        }catch(error){status.textContent=error.message;manage.disabled=false;}
+      });
+      manage.setAttribute('aria-label',(local?'Copiar para o espaço: ':'Gerenciar ')+draft.name);
+      row.append(manage);
+    }
+    return row;
+  });
+  get(id).replaceChildren(...(rows.length?rows:[node('p',empty,'creation-empty')]));
+}
+
+async function openDraftManager(draft){
+  draftManager.heading.textContent=draft.name;
+  draftManager.status.textContent='Abrindo histórico…';
+  draftManager.body.replaceChildren();
+  if(!draftManager.dialog.open)draftManager.dialog.showModal();
+  try{drawDraftManager(await libraryHistory(draft.id));}
+  catch(error){draftManager.status.textContent=error.message;}
+}
+
+function drawDraftManager({current,versions},message=''){
+  draftManager.status.textContent=message;
+  const change=async(action,version,trigger)=>{
+    trigger.disabled=true;
+    try{
+      const data=await libraryChange(current.id,action,current.etag,version);
+      drawDraftManager(data,{archive:'Rascunho arquivado.',unarchive:'Rascunho reativado.',restore:'Versão restaurada.'}[action]);
+      await showDrafts('montar-inicio');
+    }catch(error){draftManager.status.textContent=error.message;trigger.disabled=false;}
+  };
+  const active=node('section','','mesa-approval-section');
+  active.append(node('h3',current.archivedAt?'Arquivado':'Versão atual'),node('p',draftCaption(current)+' · '+draftDate.format(current.updatedAt)));
+  const toggle=actionButton(current.archivedAt?'Reativar rascunho':'Arquivar rascunho',()=>change(current.archivedAt?'unarchive':'archive',null,toggle));
+  active.append(toggle);
+  const history=node('section','','mesa-approval-section');
+  history.append(node('h3','Versões anteriores'));
+  if(!versions.length)history.append(node('p','O histórico começa com a próxima alteração salva.','mesa-team-muted'));
+  for(const version of versions){
+    const row=node('div','','mesa-team-row');
+    row.append(node('span',draftCaption(version)+' · '+draftDate.format(version.updatedAt)));
+    if(!current.archivedAt){
+      const restore=actionButton('Restaurar versão',()=>change('restore',version.etag,restore));
+      restore.setAttribute('aria-label','Restaurar versão '+version.etag+' · '+draftCaption(version));
+      row.append(restore);
+    }
+    history.append(row);
+  }
+  draftManager.body.replaceChildren(active,history);
 }
 
 function portfolioRow(project) {
@@ -240,8 +322,13 @@ draftForm.addEventListener('submit',event=>{
   forwardDraft();
 });
 
-function setContext(screen) {
+function setContext(screen,action) {
   const back = get('mesa-back'), label = get('mesa-back-label'), detail = get('mesa-detailbar');
+  const review=get('mesa-context-review');
+  const target=screen==='obra'&&action?.id?'work:'+action.id:({gastro:'gastro',capitulo:'chapter',convite:'invitation-copy',contato:'contact'})[screen];
+  review.hidden=!target;
+  review.dataset.mesaApprovals=screen==='obra'?'portfolio':'site';
+  review.dataset.reviewTarget=target||'';
   detail.hidden = !['obra','capitulo','contato','gastro','convite','montar','nova'].includes(screen);
   if (detail.hidden) return;
   if (screen==='montar'||screen==='nova') {
@@ -269,7 +356,7 @@ function render(event) {
     if (link.hash==='#'+area) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
-  setContext(screen);
+  setContext(screen,action);
   document.title = (tools[screen]?.title || ({site:'Capítulos do site',portfolio:'Obras do Portfólio'})[screen] || 'Mesa Unificada')+' · LABMATTAR';
   window.scrollTo(0,0);
   if(event && previousFocus?.closest('[hidden]')){
@@ -348,6 +435,7 @@ window.addEventListener('message',event=>{
     }
     if (data?.type==='mesa:portfolio-opened' && route().screen==='obra' && /^[a-z0-9][a-z0-9-]{0,110}$/.test(data.id)) {
       history.replaceState(null,'','#portfolio/'+data.id);
+      setContext('obra',{id:data.id});
     }
     if (data?.type==='mesa:compose-image' && typeof data.url==='string' && data.url.startsWith('/mesa-media/')) {
       pendingImage = data;

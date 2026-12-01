@@ -4,6 +4,8 @@ const cookieName='__Host-labmattar-account';
 const day=86_400_000;
 const keyFormat=/^mesa_[0-9a-f]{64}$/;
 const passFormat=/^equipe_[0-9a-f]{48}$/;
+const recoveryFormat=/^recuperar_[0-9a-f]{64}$/;
+const identifier=/^[a-f0-9-]{36}$/;
 const encoder=new TextEncoder();
 const hex=bytes=>Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
 const random=length=>hex(crypto.getRandomValues(new Uint8Array(length)));
@@ -65,7 +67,8 @@ export class MesaAccounts extends DurableObject {
       CREATE INDEX IF NOT EXISTS accounts_by_space ON accounts(space);
       CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, account TEXT NOT NULL, expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS passes (token_hash TEXT PRIMARY KEY, space TEXT NOT NULL, expires INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS attempts (address TEXT PRIMARY KEY, expires INTEGER NOT NULL, count INTEGER NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS attempts (address TEXT PRIMARY KEY, expires INTEGER NOT NULL, count INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS recovery_codes (account TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL);`);
   }
 
   async session(request){
@@ -112,15 +115,76 @@ export class MesaAccounts extends DurableObject {
     return this.signIn(account,key);
   }
 
+  team(account){
+    const members=this.sql.exec('SELECT id,name,role FROM accounts WHERE space=? ORDER BY role DESC,name COLLATE NOCASE',account.space).toArray();
+    const invites=account.role==='responsavel'?this.sql.exec('SELECT token_hash AS id, expires FROM passes WHERE space=? AND expires>? ORDER BY expires DESC',account.space,Date.now()).toArray():[];
+    return {members,invites};
+  }
+
+  async manage(account,body){
+    const {action,id}=body||{};
+    if(action==='revoke-invite'){
+      const issuer=this.sql.exec('SELECT role FROM accounts WHERE id=? AND space=?',account.id,account.space).toArray()[0];
+      if(issuer?.role!=='responsavel'||!keyFormat.test('mesa_'+id))throw problem('Convite indisponível.',403);
+      this.sql.exec('DELETE FROM passes WHERE token_hash=? AND space=?',id,account.space);
+      return json(this.team(account));
+    }
+    if(!identifier.test(id||''))throw problem('Escolha um membro da equipe.');
+    const code=action==='recovery'?'recuperar_'+random(32):null;
+    const hash=code?await digest(code):null;
+    return this.ctx.storage.transactionSync(()=>{
+      const issuer=this.sql.exec('SELECT role FROM accounts WHERE id=? AND space=?',account.id,account.space).toArray()[0];
+      const member=this.sql.exec('SELECT id,role FROM accounts WHERE id=? AND space=?',id,account.space).toArray()[0];
+      if(!issuer||!member)throw problem('O membro não faz parte deste espaço.',404);
+      if(action==='recovery'&&(id===account.id||issuer.role==='responsavel')){
+        const expires=id===account.id?null:Date.now()+2*day;
+        this.sql.exec('INSERT OR REPLACE INTO recovery_codes VALUES (?,?,?)',id,hash,expires??253402300799000);
+        return json({code,expires});
+      }
+      if(issuer.role!=='responsavel'||id===account.id||member.role!=='editor')throw problem('Só o responsável pode alterar o acesso de outro membro.',403);
+      if(action==='remove'){
+        this.sql.exec('DELETE FROM sessions WHERE account=?',id);
+        this.sql.exec('DELETE FROM recovery_codes WHERE account=?',id);
+        this.sql.exec('DELETE FROM accounts WHERE id=?',id);
+      }else if(action==='transfer'){
+        this.sql.exec(`UPDATE accounts SET role=CASE WHEN id=? THEN 'responsavel' ELSE 'editor' END WHERE id IN (?,?)`,id,id,account.id);
+        return json(this.team({...account,role:'editor'}));
+      }else throw problem('Ação da equipe inválida.');
+      return json(this.team(account));
+    });
+  }
+
+  async recover(body){
+    const code=typeof body.code==='string'?body.code.trim().toLowerCase():'';
+    if(!recoveryFormat.test(code))throw problem('Código de recuperação inválido ou vencido.',401);
+    const key='mesa_'+random(32);
+    const [hash,accessHash]=await Promise.all([digest(code),digest(key)]);
+    const account=this.ctx.storage.transactionSync(()=>{
+      const member=this.sql.exec(`SELECT a.id,a.name,a.space,a.role,s.name AS spaceName FROM recovery_codes r
+        JOIN accounts a ON a.id=r.account JOIN spaces s ON s.id=a.space WHERE r.token_hash=? AND r.expires>?`,hash,Date.now()).toArray()[0];
+      if(!member)throw problem('Código de recuperação inválido ou vencido.',401);
+      this.sql.exec('DELETE FROM recovery_codes WHERE account=?',member.id);
+      this.sql.exec('DELETE FROM sessions WHERE account=?',member.id);
+      this.sql.exec('UPDATE accounts SET access_hash=? WHERE id=?',accessHash,member.id);
+      return member;
+    });
+    return this.signIn(account,key);
+  }
+
   async fetch(request){
     const path=new URL(request.url).pathname,method=request.method;
     try{
-      if(method==='GET'&&path==='/session')return json({account:await this.session(request)});
-      if(method==='POST'&&['/create','/login'].includes(path)){
+      if(method==='GET'&&path==='/session'){
+        const account=await this.session(request),response=json({account});
+        if(!account&&request.headers.has('x-mesa-session'))response.headers.set('Set-Cookie',cookie('',0));
+        return response;
+      }
+      if(method==='POST'&&['/create','/login','/recover'].includes(path)){
         await this.limit(request);
         const body=await request.json().catch(()=>null);
         if(!body||typeof body!=='object')throw problem('Dados da conta inválidos.');
         if(path==='/create')return await this.create(body);
+        if(path==='/recover')return await this.recover(body);
         const key=typeof body.key==='string'?body.key.trim().toLowerCase():'';
         const account=keyFormat.test(key)&&this.sql.exec(`SELECT a.id,a.name,a.space,a.role,s.name AS spaceName FROM accounts a JOIN spaces s ON s.id=a.space WHERE a.access_hash=?`,await digest(key)).toArray()[0];
         if(!account)throw problem('Chave da conta inválida.',401);
@@ -136,10 +200,16 @@ export class MesaAccounts extends DurableObject {
         if(account?.role!=='responsavel')throw problem('Só quem responde pelo espaço pode convidar a equipe.',403);
         const invite='equipe_'+random(24), expires=Date.now()+2*day;
         const hash=await digest(invite);
+        if(this.sql.exec('SELECT role FROM accounts WHERE id=?',account.id).toArray()[0]?.role!=='responsavel')throw problem('A responsabilidade pelo espaço mudou.',403);
         this.sql.exec('DELETE FROM passes WHERE expires<=?',Date.now());
         if(this.sql.exec('SELECT COUNT(*) AS total FROM passes WHERE space=?',account.space).one().total>=20)throw problem('Use os convites ativos antes de gerar outro.',409);
         this.sql.exec('INSERT INTO passes VALUES (?,?,?)',hash,account.space,expires);
-        return json({invite,expires},201);
+        return json({invite,expires,inviteId:hash},201);
+      }
+      if(path==='/team'&&['GET','POST'].includes(method)){
+        const account=await this.session(request);
+        if(!account)throw problem('Entre na sua conta para gerenciar a equipe.',401);
+        return method==='GET'?json(this.team(account)):await this.manage(account,await request.json().catch(()=>null));
       }
       throw problem('Rota da conta indisponível.',404);
     }catch(error){return json({error:error.status?error.message:'Não foi possível acessar a conta.'},error.status||500);}

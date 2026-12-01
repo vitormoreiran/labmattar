@@ -88,9 +88,10 @@ try{
     const handle=item(arguments[0]).querySelector('.mesa-sort-grip');
     const grip=handle.getBoundingClientRect();
     const target=item(arguments[1]).getBoundingClientRect();
+    const x=Math.round(box.left+grip.left+grip.width*.75);
     return {
-      from:{x:Math.round(box.left+grip.left+grip.width*.75),y:Math.round(box.top+grip.top+grip.height/2)},
-      to:{x:Math.round(box.left+target.left+target.width/2),y:Math.round(box.top+target.top+target.height*.75)},
+      from:{x,y:Math.round(box.top+grip.top+grip.height/2)},
+      to:{x,y:Math.round(box.top+target.top+target.height*.75)},
       hit:doc.elementFromPoint(grip.left+grip.width*.75,grip.top+grip.height/2)===handle,
       viewport:[innerWidth,innerHeight,visualViewport.width,visualViewport.height,visualViewport.offsetLeft,visualViewport.offsetTop],
     };

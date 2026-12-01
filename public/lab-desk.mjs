@@ -408,6 +408,12 @@ function setPageInspector(open){
   if(open)document.body.dataset.inspectorOpen='true';
   else delete document.body.dataset.inspectorOpen;
 }
+function setCompositionInspector(open){
+  const trigger=$('montar-properties');
+  trigger.setAttribute('aria-pressed',String(open));
+  mesaCompor.showInspector(open);
+  if(!open)trigger.focus({preventScroll:true});
+}
 function setPageOutline(open){
   const drawer=outlineDrawer.matches;
   document.body.toggleAttribute('data-montar-outline-open',drawer&&open);
@@ -434,7 +440,7 @@ for(const project of (await manifest)?.projects||[])for(const page of project.pa
   knownThumbs.set(page.id,page.image);
 }
 const style=host.document.createElement('style');style.textContent='#labStudioToggle{display:none!important}';host.document.head.append(style);host.document.querySelector('[data-workspace-view=pages]').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();run(backToPages);},true);
-if(inMesa)mesaCompor=installMesaCompor(host);
+if(inMesa)mesaCompor=installMesaCompor(host,()=>setCompositionInspector(false));
 for(const id of ['labDeliveryDialog','labStoryDialog'])host.document.getElementById(id).addEventListener('close',()=>{if(mode==='export'||mode==='section'){setMode('desk');scheduleRead();}});
 host.addEventListener('labmattar:pages-commit',scheduleRead);new MutationObserver(()=>{const status=host.document.getElementById('labExportStatus');if(status.textContent)$('operationStatus').textContent=status.textContent;if(previewBusy&&status.textContent)$('presentationStatus').textContent=status.textContent;if(status.dataset.state==='error')toast(status.textContent,true);}).observe(host.document.getElementById('labExportStatus'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-state']});
 read();
@@ -529,11 +535,7 @@ function connectMesaLibrary(){
   }
   new MutationObserver(syncZoom).observe(host.document.getElementById('labArtboard'),{attributes:true,attributeFilter:['data-preview-zoom']});
   syncZoom();
-  properties.onclick=()=>{
-    const show=properties.getAttribute('aria-pressed')!=='true';
-    mesaCompor.showInspector(show);
-    properties.setAttribute('aria-pressed',String(show));
-  };
+  properties.onclick=()=>setCompositionInspector(properties.getAttribute('aria-pressed')!=='true');
   const files=document.createElement('details'), filesLabel=document.createElement('summary'), filesMenu=document.createElement('div');
   files.className='montar-files';filesLabel.append('Arquivo',makeIcon('down'));
   filesMenu.append($('import'),$('save'),$('export'),$('presentationSettings'));

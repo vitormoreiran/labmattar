@@ -1,6 +1,6 @@
 import {resizePane} from './mesa-pane-resize.mjs';
 
-export function installMesaCompor(host) {
+export function installMesaCompor(host,closeInspector) {
   const doc = host.document;
   const get = id => doc.getElementById(id);
   const lab = get('laboratorio');
@@ -325,10 +325,14 @@ export function installMesaCompor(host) {
     if (event.key !== 'Escape' || event.defaultPrevented ||
         doc.querySelector('dialog[open]') || doc.body.classList.contains('lm-acervo-open')) return;
     const details = event.target.closest('.mesa-compor-adjust[open]');
-    if (!details) return;
+    if (!inspector.contains(event.target)) return;
     event.preventDefault();
-    details.open = false;
-    details.querySelector('summary').focus();
+    if (details) {
+      details.open = false;
+      details.querySelector('summary').focus();
+    } else {
+      closeInspector();
+    }
   });
 
   for (const name of ['mesa-controls','mesa-compor']) {
@@ -357,6 +361,11 @@ export function installMesaCompor(host) {
     showInspector(show){
       doc.body.toggleAttribute('data-mesa-properties-hidden',!show);
       host.dispatchEvent(new host.Event('resize'));
+      if (show) {
+        const active = [text,image,video,page].find(button=>button.getAttribute('aria-pressed')==='true');
+        const entry = backToComposition.getClientRects().length ? backToComposition : active;
+        entry?.focus({preventScroll:true});
+      }
     },
   };
 }

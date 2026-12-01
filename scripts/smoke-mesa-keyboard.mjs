@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
+import {setTimeout} from 'node:timers/promises';
 
 const preview='https://labmattar-mesa-previa.vitormoreiran.workers.dev';
 const button=(scope,name)=>scope.getByRole('button',{name,exact:true});
@@ -7,7 +8,17 @@ const frame=(page,title)=>page.frameLocator('iframe[title="'+title+'"]');
 
 async function assertFocus(locator){
   await locator.locator('xpath=self::*[not(@hidden)]').waitFor();
-  assert.ok(await locator.evaluate(el=>el.ownerDocument.activeElement===el),'O foco deve voltar ao controle de origem');
+  const limit=Date.now()+3000;
+  let actual;
+  do{
+    actual=await locator.evaluate(el=>{
+      const focused=el.ownerDocument.activeElement;
+      return focused===el?null:focused?.outerHTML.slice(0,180);
+    });
+    if(actual===null)return;
+    await setTimeout(50);
+  }while(Date.now()<limit);
+  assert.fail('Controle esperado: '+locator+'; foco encontrado: '+actual);
 }
 
 export async function testMesaKeyboard(browser,base=preview){
@@ -37,25 +48,31 @@ export async function testMesaKeyboard(browser,base=preview){
     const cards=section.locator('[data-page][data-sortable]');
     await cards.nth(1).waitFor();
     const initial=await cards.evaluateAll(nodes=>nodes.map(node=>node.dataset.page));
+    const backgrounds=ids=>editor.locator('body').evaluate((body,pageIds)=>{
+      const {pages}=body.ownerDocument.defaultView.LabPages.snapshot().document;
+      return pageIds.map(id=>pages.find(page=>page.id===id).composition.pages[0].media.photoKey);
+    },ids);
+    const original=await backgrounds(initial);
+    assert.notDeepEqual(original[0],original[1]);
     await cards.first().press('Alt+ArrowDown');
-    const moved=cards.locator('xpath=self::*[@data-page="'+initial[0]+'"]');
+    const moved=cards.nth(1);
     await assertFocus(moved);
-    assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(node=>node.dataset.page)),[initial[1],initial[0],...initial.slice(2)]);
+    assert.deepEqual(await backgrounds(initial),[original[1],original[0],...original.slice(2)]);
     await moved.press('Alt+ArrowUp');
-    await cards.first().locator('xpath=self::*[@data-page="'+initial[0]+'"]').waitFor();
-    assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(node=>node.dataset.page)),initial);
-    await moved.press('Escape');
+    await assertFocus(cards.first());
+    assert.deepEqual(await backgrounds(initial),original);
+    await cards.first().press('Escape');
     await outline.waitFor({state:'hidden'});
     await assertFocus(pages);
     assert.equal(await pages.getAttribute('aria-expanded'),'false');
 
     const file=lab.locator('.montar-files > summary');
     await file.press('Enter');
-    await button(lab,'Abrir projeto').waitFor();
+    await button(lab,'Abrir arquivo').waitFor();
     await page.keyboard.press('Tab');
-    await assertFocus(button(lab,'Abrir projeto'));
+    await assertFocus(button(lab,'Abrir arquivo'));
     await page.keyboard.press('Escape');
-    await button(lab,'Abrir projeto').waitFor({state:'hidden'});
+    await button(lab,'Abrir arquivo').waitFor({state:'hidden'});
     await assertFocus(file);
 
     const controls=editor.locator('.lm-composition-module-index');

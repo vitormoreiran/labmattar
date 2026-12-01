@@ -61,6 +61,12 @@ try{
     return cards.slice(0,2).map(card=>card.dataset.page);
   `);
   assert.ok(pair?.length===2,'Duas páginas reordenáveis da mesma seção são necessárias.');
+  const backgrounds=()=>js(`
+    const {pages}=document.getElementById('engine').contentWindow.LabPages.snapshot().document;
+    return Array.from(arguments,id=>pages.find(page=>page.id===id).composition.pages[0].media.photoKey);
+  `,pair);
+  const original=await backgrounds();
+  assert.notDeepEqual(original[0],original[1]);
   await js(`
     window.mesaTouchProof=[];
     for (const type of ['pointerdown','pointermove','pointerup','pointercancel']) {
@@ -90,10 +96,8 @@ try{
     {type:'pause',duration:80},{type:'pointerUp',button:0},
   ]}]});
   await intoDesk();
-  await until(()=>js(`
-    const cards=[...document.querySelectorAll('#gallery [data-page]')].map(card=>card.dataset.page);
-    return cards.indexOf(arguments[1])<cards.indexOf(arguments[0]);
-  `,pair),'O arraste por toque não inverteu a ordem das páginas.');
+  await until(async()=>JSON.stringify(await backgrounds())===JSON.stringify([original[1],original[0]]),
+    'O arraste por toque não inverteu a ordem das imagens.');
   const touches=await js('return window.mesaTouchProof');
   assert.ok(['pointerdown','pointermove','pointerup'].every(type=>touches.includes(type)),JSON.stringify(touches));
   assert.equal(touches.includes('pointercancel'),false);

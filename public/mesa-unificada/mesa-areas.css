@@ -1,0 +1,193 @@
+/* Shared library and editorial workspaces in the Mesa. */
+.mesa-area {
+  width:min(1200px,calc(100% - clamp(28px,8vw,112px)));
+  margin-inline:auto;
+  padding-bottom:clamp(24px,4vw,52px);
+}
+html body .mesa-area-heading {
+  display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:13px 24px;
+  padding-block:clamp(22px,4vw,52px) clamp(17px,2.6vw,31px);
+}
+html body .mesa-area-heading :is(#site-title,#portfolio-title,#acervo-title) {
+  margin:0; font:300 clamp(32px,4.2vw,54px)/1.06 var(--lm-type-univers,Univers,Arial,sans-serif);
+  letter-spacing:-.035em; text-transform:none;
+}
+html body .mesa-area-heading p {
+  margin:8px 0 0; color:var(--mesa-control-muted); font-size:15px; line-height:1.45;
+  letter-spacing:0; text-transform:none;
+}
+body[data-mesa-controls] .mesa-area .index-action,
+body[data-mesa-controls] .mesa-area button {
+  font-size:14px; border-radius:4px;
+}
+.mesa-area :is(.chapters-list,.portfolio-index) { border-top:1px solid var(--mesa-control-line); }
+.mesa-area :is(.chapters-list li,.portfolio-row) {
+  min-height:78px; padding:10px 8px; border-bottom:1px solid var(--mesa-control-line);
+}
+.mesa-area :is(.chapters-list li,.portfolio-row):focus-within {
+  background:var(--mesa-control-hover);
+}
+.mesa-area .chapters-list li {
+  grid-template-columns:42px minmax(0,1fr) auto;
+}
+.mesa-area .chapter-number {
+  color:var(--mesa-control-muted); font-size:14px; font-variant-numeric:tabular-nums;
+}
+html body .mesa-area :is(.chapters-list,.portfolio-row) strong {
+  font-size:clamp(17px,1.75vw,23px); line-height:1.18; text-transform:none;
+}
+html body .mesa-area :is(.chapters-list,.portfolio-row) small {
+  font-size:13px; line-height:1.35; color:var(--mesa-control-muted);
+}
+body[data-mesa-controls] .mesa-area :is(.chapters-list,.portfolio-row) .index-action {
+  --button-fill:transparent; --button-border:transparent;
+}
+
+.mesa-area .portfolio-tools {
+  align-items:flex-end; flex-wrap:wrap; margin:0; padding:12px 8px; gap:8px 16px;
+  border-top:1px solid var(--mesa-control-line);
+}
+.portfolio-filters { display:flex; flex-wrap:wrap; gap:10px; max-width:100%; }
+.portfolio-filter { display:grid; gap:4px; min-width:0; }
+html body .portfolio-filter label { font-size:13px; color:var(--mesa-control-muted); text-transform:none; letter-spacing:0; }
+html body .portfolio-filters :is(#mesa-project-search,#mesa-project-category) {
+  width:100%; min-width:0; min-height:42px; margin:0; padding:6px 10px;
+  background:#fff; color:var(--mesa-control-ink); border:1px solid var(--mesa-control-line);
+  border-radius:4px; font:inherit; font-size:14px; letter-spacing:0; text-transform:none;
+}
+.portfolio-filter:first-child { width:clamp(170px,23vw,290px); }
+.portfolio-filter:last-child { width:clamp(155px,20vw,250px); }
+.mesa-area #mesa-portfolio-status { margin:0; padding:4px 0; font-size:13px; }
+.mesa-area .portfolio-row { grid-template-columns:108px minmax(0,1fr) auto; gap:8px 15px; }
+.mesa-area .portfolio-cover { width:108px; height:65px; border-radius:3px; background:var(--mesa-work-stage); }
+html body .mesa-area .portfolio-row .index-state { color:#99281f; }
+
+/* Acervo */
+body.model-library[data-mesa-refined] main.mesa-area { max-width:none; padding:0 0 28px; }
+body.model-library[data-mesa-refined] .model-workspace {
+  border-color:var(--mesa-control-line); padding-top:16px;
+  grid-template-columns:clamp(205px,23vw,280px) minmax(0,1fr);
+  gap:clamp(14px,3vw,32px);
+}
+body.model-library[data-mesa-refined] #model-collection { gap:18px; }
+body[data-mesa-controls][data-mesa-refined] #model-collection h2 {
+  padding:0 0 7px; font-size:14px; letter-spacing:0; text-transform:none;
+}
+body[data-mesa-controls][data-mesa-refined] #model-collection .model-option {
+  display:grid; grid-template-columns:58px minmax(0,1fr); align-items:center; justify-content:start;
+  min-height:71px; height:auto; padding:7px; gap:9px; margin:0; border:0; border-radius:4px;
+  background:transparent; color:var(--mesa-control-text); font-size:14px; text-align:left;
+}
+body[data-mesa-refined] .model-option img {
+  display:block; width:58px; height:53px; border-radius:2px; object-fit:contain;
+  background:var(--mesa-work-stage);
+}
+body[data-mesa-controls][data-mesa-refined] #model-collection .model-option:hover { background:var(--mesa-control-hover); }
+body[data-mesa-controls][data-mesa-refined] #model-collection .model-option[aria-pressed="true"] {
+  background:var(--mesa-control-active); box-shadow:inset 2px 0 var(--mesa-control-accent);
+}
+body.model-library[data-mesa-refined] #model-name { font-size:clamp(19px,2vw,25px); }
+body.model-library[data-mesa-refined] :is(#model-meta,#model-purpose) { font-size:13px; line-height:1.35; }
+body.model-library[data-mesa-refined] #model-purpose { margin:5px 0 0; color:var(--mesa-control-muted); }
+body.model-library[data-mesa-refined] .model-stage {
+  border-color:var(--mesa-control-line); background:var(--mesa-work-stage);
+}
+body.model-library[data-mesa-refined] #model-image { box-shadow:none; }
+body.model-library[data-mesa-refined] :is(#model-prev,#model-next) { border-color:transparent; }
+
+/* Back navigation and review live with the editor title and its save actions. */
+.mesa-editor-path { display:flex; align-items:center; gap:9px; min-width:0; }
+.mesa-editor-path > :is(.brand,.editor-context) { min-width:0; }
+.mesa-editor-back {
+  display:inline-flex; flex:none; align-items:center; gap:5px; padding-inline:6px; min-height:40px;
+  border-radius:4px; color:var(--mesa-control-text); font-size:14px; text-decoration:none;
+}
+.mesa-editor-back:hover { background:var(--mesa-control-hover); }
+body[data-mesa-refined] #mesa-editor-review { --button-border:transparent; --button-fill:transparent; }
+body[data-mesa-refined] dialog { border-radius:4px; }
+
+/* Site. The preview retains the native chapter renderer. */
+body.chapter-editor[data-mesa-refined] {
+  --paper:var(--mesa-work-paper); --line:var(--mesa-control-line);
+  --wash:var(--mesa-control-hover); --muted:var(--mesa-control-muted);
+}
+body.chapter-editor[data-mesa-refined] .editor-bar { min-height:60px; }
+body.chapter-editor[data-mesa-refined] .editor-context p { display:none; }
+body.chapter-editor[data-mesa-refined] #chapter-name { font-size:clamp(17px,1.55vw,24px); }
+body.chapter-editor[data-mesa-refined] #chapter-name span { font-family:inherit; }
+body.chapter-editor[data-mesa-refined] .chapter-workspace { grid-template-rows:minmax(0,1fr) auto auto; }
+body.chapter-editor[data-mesa-refined] .chapter-toolbar {
+  border-top:1px solid var(--line); border-bottom:0; min-height:48px; background:var(--paper);
+}
+body.chapter-editor[data-mesa-refined] :is(.chapter-tools,.view-tools) .insert-options {
+  inset-block-start:auto; inset-block-end:calc(100% + 5px);
+}
+body.chapter-editor[data-mesa-refined] .view-tools .insert-options { inset-inline:auto 0; }
+body.chapter-editor[data-mesa-refined] #stage { background:var(--mesa-work-stage); }
+body.chapter-editor[data-mesa-refined] #editor { flex-basis:clamp(325px,27vw,450px); }
+body.chapter-editor[data-mesa-refined] #editor > fieldset { padding:16px 18px 24px; }
+body.chapter-editor[data-mesa-refined] #editor label { font-size:13px; }
+html body.chapter-editor[data-mesa-refined] #editor :is(input,textarea,select) { border-radius:4px; font-size:15px; }
+body.chapter-editor[data-mesa-refined] .viewport-switch {
+  gap:0; padding:0; background:transparent; border-radius:0;
+}
+body.chapter-editor[data-mesa-refined] .viewport-switch button {
+  border:0; border-bottom:2px solid transparent; border-radius:3px 3px 0 0; font-size:13px;
+}
+body.chapter-editor[data-mesa-refined] .viewport-switch button[aria-pressed="true"] {
+  border-bottom-color:var(--mesa-control-accent); background:transparent; box-shadow:none;
+}
+
+/* Portfólio. A ficha, a galeria e a prévia do site têm comandos próprios. */
+body[data-mesa-area="portfolio"] {
+  color-scheme:light; --tool-paper:var(--mesa-work-paper); --line:var(--mesa-control-line);
+  --panel:var(--mesa-work-paper); --muted:var(--mesa-control-muted);
+}
+body[data-mesa-area="portfolio"] > header {
+  min-height:60px; padding:7px clamp(12px,2vw,24px); gap:10px;
+}
+body[data-mesa-area="portfolio"] .brand { display:grid; gap:3px; }
+body[data-mesa-area="portfolio"] header #title {
+  margin:0; font:300 clamp(17px,1.55vw,24px)/1.1 Univers,Arial,sans-serif;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+body[data-mesa-area="portfolio"] header #category { margin:0; font-size:13px; letter-spacing:0; text-transform:none; }
+body[data-mesa-area="portfolio"] > main { padding:16px clamp(12px,2vw,23px) 26px; }
+body[data-mesa-area="portfolio"] .projectHeading { margin:0 0 8px; padding:0 0 9px; gap:0; }
+body[data-mesa-area="portfolio"] .projectHeading > div:first-child:empty { display:none; }
+body[data-mesa-area="portfolio"] .projectHeading .actions { width:100%; gap:4px; flex-wrap:wrap; justify-content:flex-start; }
+body[data-mesa-area="portfolio"] .projectHeading :is(button,summary) { font-size:13px; }
+body[data-mesa-area="portfolio"] .mesa-gallery-add { position:relative; margin-left:auto; }
+body[data-mesa-area="portfolio"] .mesa-gallery-add > summary { list-style:none; }
+body[data-mesa-area="portfolio"] .mesa-gallery-add > summary::-webkit-details-marker { display:none; }
+body[data-mesa-area="portfolio"] .mesa-gallery-add > summary { background:var(--mesa-control-ink); color:#fff; border-color:transparent; }
+body[data-mesa-area="portfolio"] .mesa-gallery-add .insert-options {
+  display:grid; position:absolute; z-index:5; top:calc(100% + 5px); right:0; min-width:max-content;
+}
+body[data-mesa-area="portfolio"] .mesa-gallery-add .insert-options button { justify-content:flex-start; }
+body[data-mesa-area="portfolio"] .toolbar { gap:8px; font-size:13px; }
+body[data-mesa-area="portfolio"] .toolbar #progress { margin:0; font-size:13px; }
+body[data-mesa-area="portfolio"] .toolbar .gallery-heading { margin:0; font-size:16px; font-weight:500; }
+body[data-mesa-area="portfolio"] .toolbar .gallery-sort-hint { display:none; }
+body[data-mesa-area="portfolio"] :is(#dropImages,.card,#selectedMedia) { border-radius:4px; }
+body[data-mesa-area="portfolio"] .card.selected { background:var(--mesa-control-active); box-shadow:inset 2px 0 var(--mesa-control-accent); }
+body[data-mesa-area="portfolio"] .project.active { border-radius:4px; box-shadow:inset 2px 0 var(--mesa-control-accent); }
+
+@media(max-width:710px) {
+  body.model-library[data-mesa-refined] .model-workspace { grid-template-columns:1fr; }
+  body.model-library[data-mesa-refined] #model-collection { gap:12px; }
+  body[data-mesa-controls][data-mesa-refined] #model-collection .model-option { grid-template-columns:38px minmax(0,1fr); gap:6px; min-height:55px; padding:5px; }
+  body[data-mesa-refined] .model-option img { width:38px; height:43px; }
+}
+@media(max-width:620px) {
+  .mesa-area .portfolio-filters { width:100%; flex-wrap:nowrap; }
+  .portfolio-filter:first-child, .portfolio-filter:last-child { flex:1; width:auto; }
+  .mesa-area .portfolio-row { grid-template-columns:64px minmax(0,1fr) auto; gap:7px; }
+  .mesa-area .portfolio-row .portfolio-cover { width:64px; height:46px; grid-row:auto; }
+  .mesa-area .portfolio-row .index-action { grid-row:auto; }
+  .mesa-area .chapters-list li { grid-template-columns:24px minmax(0,1fr) auto; gap:7px; }
+  body[data-mesa-controls] .mesa-area :is(.chapters-list,.portfolio-row) .index-action { padding-inline:4px; font-size:13px; }
+  .mesa-editor-back > span:not(.mesa-icon) { display:none; }
+  body[data-mesa-area="portfolio"] .mesa-gallery-add { margin-left:0; }
+  body[data-mesa-area="portfolio"] .mesa-gallery-add .insert-options { inset-inline:0 auto; }
+}

@@ -21,6 +21,8 @@ let compositionReady = false, portfolioReady = false;
 let pendingImage, pendingModel, pendingCreation, pendingDraft, pendingPortfolio, pendingWork;
 let portfolioProjects = [], catalogLoad;
 const projectSearch = get('mesa-project-search');
+const projectCategory = get('mesa-project-category');
+const chapterReviewTargets = {gastro:'gastro',capitulo:'chapter',convite:'invitation-copy',contato:'contact'};
 const draftForm = get('mesa-create-draft'), draftName = get('draft-name');
 const references = new Set(['aleteia','poiesis','cada-corpo-abre-um-mundo']);
 let starterKind;
@@ -52,13 +54,71 @@ function route() {
   }
 }
 
+function installEditorBar(doc,screen) {
+  const portfolio=screen==='obra';
+  const bar=doc.querySelector(portfolio?'body > header':'.editor-bar');
+  const context=bar.querySelector(portfolio?'.brand':'.editor-context');
+  const actions=bar.querySelector(portfolio?'.actions':'.save-actions');
+  const path=doc.createElement('div');
+  path.className='mesa-editor-path';
+  const back=doc.createElement('a');
+  back.className='mesa-editor-back';
+  back.href='/mesa-unificada#'+(portfolio?'portfolio':'site');
+  back.target='_top';
+  const label=portfolio?'Portfólio':'Site';
+  back.setAttribute('aria-label','Voltar ao '+label);
+  back.title='Voltar ao '+label;
+  const icon=doc.createElement('span');
+  icon.className='mesa-icon';
+  icon.dataset.icon='back';
+  icon.setAttribute('aria-hidden','true');
+  const text=doc.createElement('span');
+  text.textContent=label;
+  back.append(icon,text);
+  context.before(path);
+  path.append(back,context);
+
+  const review=doc.createElement('button');
+  review.id='mesa-editor-review';
+  review.type='button';
+  review.textContent='Revisão';
+  review.hidden=get('mesa-context-review').hidden;
+  review.onclick=()=>get('mesa-context-review').click();
+  actions.insertBefore(review,actions.lastElementChild);
+  if(portfolio){
+    context.replaceChildren(doc.getElementById('title'),doc.getElementById('category'));
+    doc.querySelector('.gallery-heading').after(doc.getElementById('progress'));
+    const commands=doc.querySelector('.projectHeading .actions');
+    const media=doc.createElement('details');
+    media.className='insertion mesa-gallery-add';
+    const summary=doc.createElement('summary');
+    summary.textContent='Adicionar mídia';
+    const options=doc.createElement('div');
+    options.className='insert-options';
+    for(const id of ['addImages','pickSharedMedia','addYoutube'])options.append(doc.getElementById(id));
+    media.append(summary,options);
+    commands.append(media);
+  }else{
+    const toolbar=doc.querySelector('.chapter-toolbar');
+    doc.querySelector('.chapter-area').after(toolbar);
+  }
+}
+
 function styleTool(frame,screen) {
   const tool = tools[screen];
   const doc = frame.contentDocument;
   if (!doc?.body || new URL(doc.URL).origin !== location.origin || doc.body.dataset.mesaControls!==undefined) return;
   if (tool.style) doc.body.dataset.mesaTool = tool.style;
   doc.body.dataset.mesaControls = '';
-  for (const name of tool.style ? ['mesa-tools','mesa-controls'] : ['mesa-controls']) {
+  const area=screen==='acervo'?'acervo':screen==='obra'?'portfolio':chapterReviewTargets[screen]?'site':null;
+  const styles=tool.style?['mesa-tools','mesa-controls']:['mesa-controls'];
+  if(area){
+    doc.body.dataset.mesaRefined='';
+    doc.body.dataset.mesaArea=area;
+    styles.push('mesa-areas');
+    if(area!=='acervo')installEditorBar(doc,screen);
+  }
+  for (const name of styles) {
     const sheet = doc.createElement('link');
     sheet.rel = 'stylesheet';
     sheet.href = '/mesa-unificada/'+name+'.css';
@@ -227,16 +287,27 @@ function portfolioRow(project) {
   }
   const details = node('div');
   details.append(node('strong',project.title),node('small',[project.category,project.year].filter(Boolean).join(' · ')));
-  const edit = node('a','Editar obra','index-action');
+  const edit = node('a','Editar ficha','index-action');
+  const arrow=node('span','','mesa-icon');
+  arrow.dataset.icon='next';
+  arrow.setAttribute('aria-hidden','true');
+  edit.append(arrow);
   edit.href = '#portfolio/'+project.id;
   edit.setAttribute('aria-label','Editar '+project.title);
-  row.append(preview,details,node('span',project.active===false?'Oculta na prévia':'Visível na prévia','index-state'),edit);
+  row.append(preview,details,edit);
+  if(project.active===false)details.append(node('small','Oculta na prévia','index-state'));
   return row;
 }
 
+function searchText(value) {
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
+}
+
 function drawCatalog() {
-  const term = projectSearch.value.trim().toLocaleLowerCase('pt-BR');
-  const list = portfolioProjects.filter(project => [project.title,project.category].some(value=>value.toLocaleLowerCase('pt-BR').includes(term)));
+  const term=searchText(projectSearch.value.trim());
+  const category=projectCategory.value;
+  const list = portfolioProjects.filter(project => (!category||project.category===category) &&
+    [project.title,project.category].some(value=>searchText(value).includes(term)));
   get('mesa-projects').replaceChildren(...list.map(portfolioRow));
   get('mesa-portfolio-status').textContent = list.length ? list.length+(list.length===1?' obra':' obras') : 'Nenhuma obra encontrada.';
 }
@@ -246,12 +317,18 @@ function loadCatalog() {
   get('mesa-portfolio-status').textContent = 'Abrindo obras…';
   catalogLoad = fetch('/mesa-api/portfolio/state').then(async response=>{
     if (!response.ok) throw Error();
-    portfolioProjects = (await response.json()).state.projects;
+    const {state}=await response.json();
+    portfolioProjects=state.projects;
+    const category=projectCategory.value;
+    const available=[...new Set(portfolioProjects.map(project=>project.category))];
+    projectCategory.replaceChildren(new Option('Todas as categorias',''),...available.map(name=>new Option(name,name)));
+    if(available.includes(category))projectCategory.value=category;
     drawCatalog();
   }).catch(()=>{ get('mesa-portfolio-status').textContent = 'Não foi possível abrir as obras. Recarregue a página.'; })
     .finally(()=>{ catalogLoad = undefined; });
 }
 projectSearch.addEventListener('input',drawCatalog);
+projectCategory.addEventListener('change',drawCatalog);
 
 function post(screen,data) {
   frames.get(screen)?.contentWindow.postMessage(data,location.origin);
@@ -325,20 +402,17 @@ draftForm.addEventListener('submit',event=>{
 function setContext(screen,action) {
   const back = get('mesa-back'), label = get('mesa-back-label'), detail = get('mesa-detailbar');
   const review=get('mesa-context-review');
-  const target=screen==='obra'&&action?.id?'work:'+action.id:({gastro:'gastro',capitulo:'chapter',convite:'invitation-copy',contato:'contact'})[screen];
+  const target=screen==='obra'&&action?.id?'work:'+action.id:chapterReviewTargets[screen];
   review.hidden=!target;
   review.dataset.mesaApprovals=screen==='obra'?'portfolio':'site';
   review.dataset.reviewTarget=target||'';
-  detail.hidden = !['obra','capitulo','contato','gastro','convite','nova'].includes(screen);
-  if (detail.hidden) return;
+  const editorReview=frames.get(screen)?.contentDocument?.getElementById('mesa-editor-review');
+  if(editorReview)editorReview.hidden=!target;
+  detail.hidden=screen!=='nova';
   if (screen==='nova') {
     back.href='#montar';label.textContent='Criações';get('mesa-destination').textContent='Nova criação';
     return;
   }
-  const portfolio = screen==='obra';
-  back.href = portfolio?'#portfolio':'#site';
-  label.textContent = portfolio?'Obras do Portfólio':'Capítulos do site';
-  get('mesa-destination').textContent = portfolio?'Ficha e galeria':({gastro:'Capítulo 01',capitulo:'Capítulo 03',convite:'Capítulo 04',contato:'Capítulo 05'})[screen]||'';
 }
 
 function render(event) {

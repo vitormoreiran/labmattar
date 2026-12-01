@@ -71,6 +71,7 @@ on:
       - 'scripts/mesa-capitulo-4-previa.html'
       - 'scripts/smoke-mesa-video.mjs'
       - 'scripts/smoke-mesa-workbench.mjs'
+      - 'scripts/smoke-mesa-areas.mjs'
       - 'site-oficial/**'
       - 'presentations/**'
       - 'scripts/*official*'
@@ -265,6 +266,8 @@ jobs:
           for asset in mesa-unificada/team.mjs mesa-unificada/team.css lab-project-library.mjs mesa-editor/site-version.mjs; do
             matches_preview "$asset" "public/$asset"
           done
+          matches_preview mesa-unificada/mesa-areas.css public/mesa-unificada/mesa-areas.css
+          matches_preview mesa-editor/acervo.html public/mesa-editor/acervo.html
           curl --fail --silent --show-error --max-time 20 "$base/mesa-api/account?commit=$GITHUB_SHA" |
             node -e 'let body="";process.stdin.on("data",s=>body+=s).on("end",()=>{if(JSON.parse(body).account!==null)process.exit(1)})'
           for private_path in drafts 'drafts?status=archived' account/team approval-items; do
@@ -354,6 +357,10 @@ jobs:
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         timeout-minutes: 6
         run: node scripts/smoke-mesa-workbench.mjs
+      - name: Validar Acervo, Site e Portfólio no desktop e celular
+        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        timeout-minutes: 6
+        run: node scripts/smoke-mesa-areas.mjs
       - name: Conferir Cada Corpo Abre um Mundo no capítulo do Portfólio
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         shell: bash

@@ -10,9 +10,9 @@
   <script type="module" src="/mesa-editor/modelos.mjs"></script>
 </head>
 <body class="model-library">
-  <main>
-    <header class="model-intro">
-      <h1 id="acervo-title">Acervo de <span>modelos</span></h1>
+  <main class="mesa-area">
+    <header class="mesa-area-heading">
+      <div><h1 id="acervo-title">Acervo</h1><p>Escolha um modelo de página ou documento e abra uma cópia editável em Montar.</p></div>
     </header>
     <div class="model-workspace">
       <nav id="model-collection" aria-label="Modelos disponíveis"></nav>
@@ -21,6 +21,7 @@
           <div>
             <h2 id="model-name"></h2>
             <p id="model-meta"></p>
+            <p id="model-purpose"></p>
           </div>
           <button class="model-primary" id="use-model" type="button">Criar em Montar</button>
         </div>

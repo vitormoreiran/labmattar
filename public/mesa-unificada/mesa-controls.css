@@ -12,7 +12,7 @@
   --mesa-control-ease: 140ms ease;
   --mesa-popover-shadow: 0 4px 12px #29201510, 0 18px 40px #29201516;
 }
-body:is([data-mesa-tool="apresentacao"],[data-mesa-compor]) {
+:is(body[data-mesa-tool="apresentacao"],body[data-mesa-compor],[data-mesa-refined]) {
   --mesa-work-paper:#f7f6f2;
   --mesa-work-stage:#e9e8e4;
   --mesa-control-text:#181818;

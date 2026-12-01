@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/manual-headings.css">
   <link rel="stylesheet" href="/mesa-unificada/mesa.css">
   <link rel="stylesheet" href="/mesa-unificada/mesa-controls.css">
+  <link rel="stylesheet" href="/mesa-unificada/mesa-areas.css">
   <link rel="stylesheet" href="/mesa-unificada/team.css">
   <script type="module" src="/mesa-unificada/mesa.mjs"></script>
 </head>
@@ -119,25 +120,30 @@
       </div>
     </section>
 
-    <section id="mesa-site" class="mesa-screen mesa-index-screen" aria-labelledby="site-title" hidden>
-      <header class="screen-heading"><h1 id="site-title" class="screen-title">Capítulos do <span>site</span></h1><button type="button" class="index-action" data-mesa-approvals="site">Aprovações</button></header>
+    <section id="mesa-site" class="mesa-screen mesa-area" data-mesa-refined aria-labelledby="site-title" hidden>
+      <header class="mesa-area-heading">
+        <div><h1 id="site-title">Site</h1><p>Edite os capítulos e confira as mudanças na composição do site.</p></div>
+        <button type="button" class="index-action" data-mesa-approvals="site">Aprovações</button>
+      </header>
       <ol class="chapters-list">
-        <li><span class="chapter-number" aria-hidden="true">01</span><div><strong>Gastroperformance</strong><small>Manifesto, conceito e biografia</small></div><a class="index-action primary" href="#site/gastroperformance">Editar capítulo</a></li>
+        <li><span class="chapter-number" aria-hidden="true">01</span><div><strong>Gastroperformance</strong><small>Manifesto, conceito e biografia</small></div><a class="index-action" aria-label="Editar capítulo Gastroperformance" href="#site/gastroperformance">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
         <li><span class="chapter-number" aria-hidden="true">02</span><div><strong>Portfólio</strong><small>Obras, capas e galerias</small></div><a class="index-action" href="#portfolio">Abrir Portfólio<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
-        <li><span class="chapter-number" aria-hidden="true">03</span><div><strong>Como trabalhamos</strong><small>Abertura, obras comissionadas e processo criativo</small></div><a class="index-action primary" href="#site/como-trabalhamos">Editar capítulo</a></li>
-        <li><span class="chapter-number" aria-hidden="true">04</span><div><strong>Apresentação por convite</strong><small>Texto de entrada e códigos da prévia</small></div><a class="index-action primary" href="#site/apresentacao-por-convite">Editar capítulo</a></li>
-        <li><span class="chapter-number" aria-hidden="true">05</span><div><strong>Contato</strong><small>Texto, canais e assinatura</small></div><a class="index-action primary" href="#site/contato">Editar capítulo</a></li>
+        <li><span class="chapter-number" aria-hidden="true">03</span><div><strong>Como trabalhamos</strong><small>Abertura, obras comissionadas e processo criativo</small></div><a class="index-action" aria-label="Editar capítulo Como trabalhamos" href="#site/como-trabalhamos">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
+        <li><span class="chapter-number" aria-hidden="true">04</span><div><strong>Apresentação por convite</strong><small>Texto de entrada e códigos da prévia</small></div><a class="index-action" aria-label="Editar capítulo Apresentação por convite" href="#site/apresentacao-por-convite">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
+        <li><span class="chapter-number" aria-hidden="true">05</span><div><strong>Contato</strong><small>Texto, canais e assinatura</small></div><a class="index-action" aria-label="Editar capítulo Contato" href="#site/contato">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
       </ol>
     </section>
 
-    <section id="mesa-portfolio" class="mesa-screen mesa-index-screen" aria-labelledby="portfolio-title" hidden>
-      <header class="screen-heading">
-        <h1 id="portfolio-title" class="screen-title">Obras do <span>Portfólio</span></h1>
+    <section id="mesa-portfolio" class="mesa-screen mesa-area" data-mesa-refined aria-labelledby="portfolio-title" hidden>
+      <header class="mesa-area-heading">
+        <div><h1 id="portfolio-title">Portfólio</h1><p>Edite as fichas, capas e galerias das obras que aparecem no site.</p></div>
         <div class="mesa-index-actions"><button type="button" class="index-action" data-mesa-approvals="portfolio">Aprovações</button><a class="index-action primary" href="#portfolio/nova"><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>Nova obra</a></div>
       </header>
       <div class="portfolio-tools">
-        <label class="visually-hidden" for="mesa-project-search">Buscar obra ou categoria</label>
-        <input id="mesa-project-search" type="search" placeholder="Buscar obra ou categoria">
+        <div class="portfolio-filters" role="group" aria-label="Filtrar obras">
+          <div class="portfolio-filter"><label for="mesa-project-search">Buscar obra</label><input id="mesa-project-search" type="search" placeholder="Nome da obra"></div>
+          <div class="portfolio-filter"><label for="mesa-project-category">Categoria</label><select id="mesa-project-category"><option value="">Todas as categorias</option></select></div>
+        </div>
         <p id="mesa-portfolio-status" role="status"></p>
       </div>
       <div id="mesa-projects" class="portfolio-index" aria-label="Obras na prévia"></div>

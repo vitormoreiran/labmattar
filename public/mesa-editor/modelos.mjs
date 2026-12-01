@@ -43,6 +43,7 @@ function select(model) {
   get('model-name').textContent = model.name;
   const length = model.pages.length;
   get('model-meta').textContent = model.formatLabel+' · '+(length === 1 ? '1 página' : length+' páginas');
+  get('model-purpose').textContent = model.purpose;
   get('model-pager').hidden = length === 1;
   get('model-study').hidden = model.id !== 'proposta';
   showPage(0);
@@ -70,9 +71,14 @@ if (window.top === window) {
     section.setAttribute('aria-labelledby',id);
     section.append(heading);
     for (const model of models.filter(model => model.group === group)) {
-      const button = element('button',model.name);
+      const button = element('button','','model-option');
       button.type = 'button';
       button.setAttribute('aria-controls','model-detail');
+      const image=element('img');
+      image.src='/mesa-editor/modelos/'+model.id+'-1.webp?format='+model.format;
+      image.alt='';
+      const name=element('span',model.name);
+      button.append(image,name);
       button.onclick = () => { if (selected !== model) select(model); };
       options.set(model.id,button);
       section.append(button);

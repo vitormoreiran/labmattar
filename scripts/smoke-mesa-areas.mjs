@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+
+export async function testMesaAreas(browser,base,{checkChapter=true}={}){
+  const go=(page,area)=>page.goto(base+'/mesa-unificada#'+area,{waitUntil:'domcontentloaded'});
+  const frame=(page,title)=>page.frameLocator('iframe[title="'+title+'"]');
+  const button=(scope,name)=>scope.getByRole('button',{name,exact:true});
+  const link=(scope,name)=>scope.getByRole('link',{name,exact:true});
+  const heading=(scope,name)=>scope.getByRole('heading',{name,exact:true});
+  const desktop=await browser.newContext({viewport:{width:1440,height:920},locale:'pt-BR',reducedMotion:'reduce'});
+  try {
+    const page=await desktop.newPage();
+    page.setDefaultTimeout(35000);
+    await go(page,'acervo');
+    const acervo=frame(page,'Acervo de modelos');
+    await heading(acervo,'Acervo').waitFor();
+    await acervo.getByText('Escolha um modelo de página ou documento e abra uma cópia editável em Montar.',{exact:true}).waitFor();
+    await button(acervo,'Proposta').click();
+    assert.equal(await button(acervo,'Proposta').getAttribute('aria-pressed'),'true');
+    await acervo.locator('#model-meta').getByText(/A4 vertical.*3 páginas/).waitFor();
+    await button(acervo,'Próxima página').click();
+    await acervo.locator('#model-page-count').getByText('2 / 3',{exact:true}).waitFor();
+    await button(acervo,'Ampliar a página do modelo').click();
+    const expanded=acervo.getByRole('dialog',{name:'Condições comerciais'});
+    await expanded.locator('img').evaluate(image=>image.decode());
+    await button(expanded,'Fechar').click();
+    await button(acervo,'Criar em Montar').click();
+    await acervo.getByLabel('Nome do novo projeto').fill('Proposta de validação');
+    await button(acervo,'Criar rascunho').click();
+    const montar=frame(page,'Laboratório de Composição');
+    await heading(montar,'Proposta de validação').waitFor({timeout:65000});
+    await montar.getByText('Página 01 / 03',{exact:true}).waitFor();
+    console.log('Acervo: modelo A4, ampliação, paginação e criação em Montar.');
+
+    await link(page,'Site').click();
+    await heading(page,'Site').waitFor();
+    await page.getByText('Edite os capítulos e confira as mudanças na composição do site.',{exact:true}).waitFor();
+    await link(page,'Editar capítulo Como trabalhamos').click();
+    const site=frame(page,'Editor de Como trabalhamos');
+    await heading(site,'Como trabalhamos').waitFor();
+    await link(site,'Voltar ao Site').waitFor();
+    assert.equal(await page.locator('#mesa-detailbar').isVisible(),false);
+    const stage=await site.locator('.chapter-area').boundingBox();
+    const toolbar=await site.locator('.chapter-toolbar').boundingBox();
+    assert.ok(toolbar.y>=stage.y+stage.height-2);
+    if(checkChapter){
+      await site.locator('#frame-status').waitFor({state:'hidden'});
+      await button(site,'Celular').click();
+      assert.equal(await site.locator('#stage').getAttribute('data-size'),'narrow');
+      await button(site,'Editar seção').click();
+      await site.getByLabel('Título',{exact:true}).waitFor();
+      await site.getByLabel('Título',{exact:true}).fill('Como trabalhamos em revisão');
+      const chapter=site.frameLocator('#chapter-frame');
+      await chapter.getByText('Como trabalhamos em revisão',{exact:false}).first().waitFor({state:'attached'});
+      await button(site,'Fechar edição').click();
+    }
+    await button(site,'Revisão').click();
+    await page.getByText('Entre na sua conta para enviar ou decidir uma aprovação.',{exact:true}).waitFor();
+    await page.keyboard.press('Escape');
+    await link(site,'Voltar ao Site').click();
+    await link(page,'Abrir Portfólio').click();
+    await heading(page,'Portfólio').waitFor();
+    console.log('Site: capítulos, prévia contextual, retorno e acesso à revisão.');
+
+    await page.getByText('Edite as fichas, capas e galerias das obras que aparecem no site.',{exact:true}).waitFor();
+    const categories=page.getByLabel('Categoria',{exact:true});
+    await categories.selectOption({label:'JANTARES IMERSIVOS'});
+    await page.getByRole('searchbox',{name:'Buscar obra'}).fill('cada corpo');
+    await page.locator('#mesa-portfolio-status').getByText('1 obra',{exact:true}).waitFor();
+    const edit=link(page,'Editar CADA CORPO ABRE UM MUNDO');
+    assert.match(await edit.getAttribute('href'),/#portfolio\/cada-corpo-abre-um-mundo-7fd88076$/);
+    await edit.click();
+    const portfolio=frame(page,'Editor do Portfólio');
+    await heading(portfolio,'CADA CORPO ABRE UM MUNDO').waitFor();
+    await heading(portfolio,'Galeria').waitFor();
+    assert.equal(await page.locator('#mesa-detailbar').isVisible(),false);
+    const addMedia=portfolio.getByText('Adicionar mídia',{exact:true});
+    await addMedia.click();
+    await button(portfolio,'Adicionar imagens').waitFor();
+    await button(portfolio,'Selecionar imagem').waitFor();
+    await page.keyboard.press('Escape');
+    await button(portfolio,'Informações e capa').click();
+    await portfolio.getByLabel('Nome',{exact:true}).waitFor();
+    await button(portfolio,'Cancelar').click();
+    await link(portfolio,'Voltar ao Portfólio').click();
+    await heading(page,'Portfólio').waitFor();
+    assert.equal(await page.getByRole('searchbox',{name:'Buscar obra'}).inputValue(),'cada corpo');
+    console.log('Portfólio: busca, categoria, ficha, galeria, mídia e retorno com filtro aplicado.');
+  } finally {
+    await desktop.close();
+  }
+
+  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'pt-BR'});
+  try {
+    const page=await mobile.newPage();
+    for(const [area,title] of [['acervo','Acervo'],['site','Site'],['portfolio','Portfólio']]){
+      await go(page,area);
+      const view=area==='acervo'?frame(page,'Acervo de modelos'):page;
+      await heading(view,title).waitFor();
+      const target=area==='acervo'?view.locator('body'):view.locator('#mesa-'+area);
+      assert.ok(await target.evaluate(el=>el.scrollWidth<=innerWidth+1));
+    }
+    await page.getByRole('searchbox',{name:'Buscar obra'}).fill('Aleteia');
+    await link(page,'Editar ALETEIA').click();
+    const editor=frame(page,'Editor do Portfólio');
+    await heading(editor,'ALETEIA').waitFor();
+    assert.ok(await editor.locator('body').evaluate(body=>body.scrollWidth<=innerWidth+1));
+    console.log('Acervo, Site e Portfólio conferidos em tela de celular emulada.');
+  } finally {
+    await mobile.close();
+  }
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const {chromium}=await import('playwright');
+  const browser=await chromium.launch();
+  try { await testMesaAreas(browser,'https://labmattar-mesa-previa.vitormoreiran.workers.dev'); }
+  finally { await browser.close(); }
+}

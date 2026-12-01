@@ -272,7 +272,7 @@ jobs:
           for attempt in {1..8}; do
             if curl --fail --silent --show-error --max-time 20 \
               "$base/mesa-api/portfolio/state?commit=$GITHUB_SHA&attempt=$attempt" -o /tmp/mesa-preview-catalog.json &&
-              node -e 'const {state}=require("/tmp/mesa-preview-catalog.json"); const p=state?.projects??[]; console.log(p.length+" obras na prévia. Aleteia: "+p.some(x=>x.id==="aleteia")+". Catálogo: "+state?.catalog); if(p.length<19||!p.some(x=>x.id==="aleteia")||state?.catalog!==2)process.exitCode=1'; then
+              node -e 'const {state}=require("/tmp/mesa-preview-catalog.json"); const p=state?.projects??[]; const recovered=p.filter(x=>x.id==="cada-corpo-abre-um-mundo-7fd88076"); console.log(p.length+" obras na prévia; "+recovered.length+" ficha de Cada Corpo Abre um Mundo."); if(p.length<20||!p.some(x=>x.id==="aleteia")||recovered.length!==1||state?.catalog!==2)process.exitCode=1'; then
               catalog_ready=true
               break
             fi
@@ -288,6 +288,15 @@ jobs:
             grep -qi '^content-type: image/' /tmp/mesa-preview-media-headers
             test "$(wc -c < /tmp/mesa-preview-image)" -gt 32
           done < /tmp/mesa-preview-aleteia
+          node -e 'const p=require("/tmp/mesa-preview-catalog.json").state.projects.find(p=>p.id==="cada-corpo-abre-um-mundo-7fd88076"); const images=p.slides.filter(s=>(s.included||s.file===p.cover)&&s.type==="image"&&s.file.startsWith("site/")); if(!p.summary||!p.body.length||!images.length||!p.cover)process.exit(1); for(const s of images)console.log("/mesa-media/"+p.folder+"/"+s.file)' > /tmp/mesa-preview-cada-corpo
+          while IFS= read -r asset; do
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
+              --dump-header /tmp/mesa-preview-media-headers "$base$asset" -o /tmp/mesa-preview-image
+            grep -qi '^content-type: image/' /tmp/mesa-preview-media-headers
+            test "$(wc -c < /tmp/mesa-preview-image)" -gt 32
+          done < /tmp/mesa-preview-cada-corpo
+          echo "Cada Corpo Abre um Mundo: $(wc -l < /tmp/mesa-preview-cada-corpo) fotos da obra verificadas."
+          matches_preview apresentacoes/cada-corpo-abre-um-mundo/ public/apresentacoes/cada-corpo-abre-um-mundo/index.html
           video=$(node -e 'const p=require("/tmp/mesa-preview-catalog.json").state.projects.find(p=>p.id==="aleteia");const s=p.slides.find(s=>s.type==="video"&&s.included);if(!s)process.exit(1);console.log("/mesa-video/"+p.folder+"/"+s.file)')
           status=$(curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
             --header 'Range: bytes=0-31' --dump-header /tmp/mesa-preview-video-headers \
@@ -321,6 +330,27 @@ jobs:
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         timeout-minutes: 8
         run: node scripts/smoke-mesa-video.mjs
+      - name: Conferir Cada Corpo Abre um Mundo no capítulo do Portfólio
+        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage();
+            const id = 'cada-corpo-abre-um-mundo-7fd88076';
+            await page.goto('https://labmattar-mesa-previa.vitormoreiran.workers.dev/capitulo-2#'+id, {waitUntil:'domcontentloaded'});
+            const project = page.locator('#'+id);
+            await project.getByRole('heading', {name:/^cada corpo abre um mundo$/i}).waitFor({state:'attached',timeout:30000});
+            const gallery = project.locator('.chapter2-gallery-count');
+            await gallery.waitFor({state:'attached'});
+            if (!(await gallery.isEnabled())) throw Error('Galeria da obra indisponível no capítulo.');
+            console.log('Cada Corpo Abre um Mundo renderizado no Portfólio, com galeria disponível.');
+          } finally {
+            await browser.close();
+          }
+          JS
       - name: Servir pacote compilado para as verificações
         shell: bash
         run: |

@@ -120,7 +120,15 @@ function seed(scope) {
 }
 
 function expandPortfolio(state) {
-  if(state.catalog===2) return {...state,site_categories:native.categories};
+  if(state.catalog===2) {
+    const current={...state,site_categories:native.categories};
+    const restored=native.projects.find(project=>project.id==='cada-corpo-abre-um-mundo-7fd88076');
+    if(!restored||state.projects.some(project=>project.id===restored.id))return current;
+    const projects=[...state.projects];
+    const anchor=projects.findIndex(project=>project.id==='poiesis');
+    projects.splice(anchor<0?projects.length:anchor+1,0,structuredClone(restored));
+    return {...current,projects,project_categories:[...new Set([...(state.project_categories||[]),restored.category])]};
+  }
   const base=seed('portfolio');
   const projects=[...state.projects];
   for(const project of base.projects) {

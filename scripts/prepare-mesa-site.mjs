@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, extname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { createHash } from 'node:crypto';
@@ -12,6 +12,7 @@ const scenes = ['abertura','gastroperformance','simone-mattar','assinatura'];
 const inviteInitial = {kicker:'APRESENTAÇÕES · LAB MATTAR',title:'BEM-VINDO',subtitle:'À SUA APRESENTAÇÃO',intro:'Insira o código enviado junto ao seu convite para acessar o material preparado para você.',label:'CÓDIGO DE ACESSO',placeholder:'Digite seu código',button:'ACESSAR',feedback:'O código identifica a apresentação destinada ao seu acesso.'};
 const assetPattern = /^\/(?:assets\/(?:projects-v2|chapter2)\/|media\/)[\w./-]+\.(?:jpe?g|webp|avif|png|mp4|webm)$/i;
 const youtubePattern = /^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\//;
+const cadaCorpoId = 'cada-corpo-abre-um-mundo-7fd88076';
 
 function switchCode(code,from,to) {
   if (code.split(from).length !== 2) throw Error('A interface original mudou no trecho: '+from.slice(0,85));
@@ -93,12 +94,28 @@ function canonicalAsset(value) {
   return url.pathname;
 }
 
-function composeCatalog(preview,defaults,published) {
+async function recoverCadaCorpo(dictionary) {
+  const title='CADA CORPO ABRE UM MUNDO';
+  const copy=Object.keys(dictionary);
+  const summary=copy.find(text=>text.startsWith('Gastroperformance em cinco atos que reúne gastronomia'));
+  const body=copy.find(text=>text.startsWith('Cada Corpo Abre um Mundo foi uma gastroperformance'));
+  const directory='/media/novo-'+cadaCorpoId+'/adicionadas';
+  const files=(await readdir(source+directory)).filter(file=>/^[\w-]+\.webp$/i.test(file)).sort();
+  if(!summary||!body||!files.length)throw Error('O material arquivado de '+title+' está incompleto.');
+  return {title,category:'JANTARES IMERSIVOS',summary,body:[body],gallery:files.map(file=>({url:directory+'/'+file,alt:title}))};
+}
+
+function composeCatalog(preview,defaults,published,recovered) {
   const assets = new Map();
   const references = new Set();
   const slugs = Array.isArray(published?.previewProjects) ? published.previewProjects : preview.projects;
   const bySlug = new Map(slugs.map(entry=>[entry.slug,entry]));
   for (const entry of preview.projects) if (!bySlug.has(entry.slug)) bySlug.set(entry.slug,entry);
+  const entries=[...bySlug];
+  if(!bySlug.has(cadaCorpoId)){
+    const anchor=entries.findIndex(([slug])=>slug==='poiesis');
+    entries.splice(anchor<0?entries.length:anchor+1,0,[cadaCorpoId,recovered]);
+  }
   function slideOf(asset,id){
     const url = asset.url||'', yt = youtubePattern.exec(url);
     const caption = String(asset.caption??'').slice(0,20_000), alt=String(asset.alt??'').slice(0,300);
@@ -110,14 +127,16 @@ function composeCatalog(preview,defaults,published) {
     return {id:id+'/'+file,file,type:/\.(mp4|webm)$/i.test(src)?'video':'image',caption_official:caption,alt,included:true,caption_initialized:true};
   }
   const projects = [];
-  for (const [slug,native] of bySlug) {
+  for (const [slug,native] of entries) {
     if (!/^[a-z0-9][a-z0-9-]{0,110}$/.test(slug||'')) continue;
     const related = published?.projects?.[slug];
-    const copy = {...defaults.projects[slug],...related};
+    const fallback=slug===cadaCorpoId?recovered:undefined;
+    const copy = {...fallback,...defaults.projects[slug],...related};
     const category=native.category||copy.category||preview.projects.find(project=>project.slug===slug)?.category;
     if (!(copy.title||native.title) || !category) continue;
     copy.title||=native.title;
-    const gallery = Array.isArray(copy.gallery)&&copy.gallery.length ? copy.gallery : (native.images||[]).map(url=>({url}));
+    const savedGallery=related?.gallery??defaults.projects[slug]?.gallery;
+    const gallery = [savedGallery,native.images?.map(url=>({url})),fallback?.gallery].find(items=>Array.isArray(items)&&items.length)||[];
     const list = [...gallery];
     if(slug==='aleteia'&&!liveGallery(related)&&!list.some(item=>/\.(mp4|webm)$/i.test(item.url||''))) {
       list.unshift({url:'/media/01-aleteia/video-abertura.mp4',alt:'Vídeo de abertura da Aleteia',caption:'Vídeo de abertura da Aleteia'});
@@ -173,9 +192,10 @@ export async function prepareMesaSite(directory,dataRoot,{published=true}={}) {
       if (response.ok) live=(await response.json()).content;
     }catch{}
   }
-  const catalog=composeCatalog(preview,content,live);
-  if(catalog.projects.length<preview.projects.length)throw Error('O catálogo completo do Portfólio não pôde ser compilado.');
   const dictionaries=Object.fromEntries(await Promise.all(languages.map(async lang=>[lang,JSON.parse(await readFile(directory+dataRoot+'/i18n/'+lang+'.json','utf8'))])));
+  const recovered=await recoverCadaCorpo(dictionaries.pt);
+  const catalog=composeCatalog(preview,content,live,recovered);
+  if(catalog.projects.length<preview.projects.length)throw Error('O catálogo completo do Portfólio não pôde ser compilado.');
   const translate=(value,lang)=>dictionaries[lang][value]||value;
   const gastro=Object.fromEntries(languages.map(lang=>[lang,Object.fromEntries(scenes.map(id=>{
     const page={...initial['cap1-'+id],...live?.pages?.['cap1-'+id]}, copy=id==='assinatura'?{ctaLabel:page.ctaLabel}:{title:page.title,summary:page.summary,...(id!=='abertura'?{body:page.body||[]}:{})};

@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: mesa-input-preview-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   firefox:
@@ -61,24 +61,34 @@ jobs:
         with:
           node-version: '22'
       - name: Iniciar o Safari no simulador de iPhone
+        timeout-minutes: 5
         run: |
+          xcodebuild -version
+          echo "Buscando o runtime e o simulador."
           xcrun simctl list devices available -j > "$RUNNER_TEMP/mesa-ios-devices.json"
           udid=$(node -e '
             const {devices}=require(process.argv[1]);
             const releases=Object.keys(devices).filter(key=>key.includes(".iOS-")).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
             const candidates=[...releases.filter(key=>key.includes(".iOS-18-")), ...releases];
             const device=candidates.flatMap(key=>devices[key]).find(item=>item.isAvailable&&item.name.startsWith("iPhone 16"));
-            if(!device)process.exit(1);
+            if(!device)throw Error("Simulador iPhone 16 indisponível: "+releases.join(", "));
             process.stdout.write(device.udid);
           ' "$RUNNER_TEMP/mesa-ios-devices.json")
+          echo "Iniciando o simulador $udid."
           xcrun simctl bootstatus "$udid" -b
+          echo "MESA_IOS_UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl spawn "$udid" defaults write com.apple.mobilesafari AllowRemoteAutomation -bool true
           xcrun simctl launch "$udid" com.apple.mobilesafari
-          sudo safaridriver --enable
+      - name: Conferir toque e foco no Safari do iOS
+        timeout-minutes: 3
+        run: |
+          echo "Habilitando o SafariDriver."
+          sudo -n safaridriver --enable
           safaridriver -p 4444 > "$RUNNER_TEMP/mesa-safaridriver.log" 2>&1 &
+          echo "Aguardando o servidor do SafariDriver."
           for attempt in $(seq 1 30); do
-            if curl --fail --silent 'http://127.0.0.1:4444/status' >/dev/null; then break; fi
+            if curl --silent --max-time 2 'http://127.0.0.1:4444/status' >/dev/null; then break; fi
             if [ "$attempt" = 30 ]; then cat "$RUNNER_TEMP/mesa-safaridriver.log"; exit 1; fi
             sleep 1
           done
-          MESA_IOS_UDID="$udid" node scripts/smoke-mesa-ios-safari.mjs
+          node scripts/smoke-mesa-ios-safari.mjs

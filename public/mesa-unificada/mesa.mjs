@@ -117,7 +117,9 @@ function styleTool(frame,screen) {
     doc.body.dataset.mesaRefined='';
     doc.body.dataset.mesaArea=area;
     styles.push('mesa-areas');
+    const focused=doc.activeElement;
     installEditorBar(doc,screen);
+    if(focused?.isConnected&&doc.activeElement!==focused)focused.focus({preventScroll:true});
   }
   for (const name of styles) {
     const sheet = doc.createElement('link');

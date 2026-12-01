@@ -11,7 +11,16 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
   try {
     const page=await desktop.newPage();
     page.setDefaultTimeout(35000);
-    await go(page,'acervo');
+    await go(page,'inicio');
+    await heading(page,'Em andamento').waitFor();
+    await heading(page,'Aleteia').waitFor();
+    await page.getByText('Os rascunhos salvos em Montar aparecem aqui.',{exact:true}).waitFor();
+    assert.equal(await link(page,'Abrir apresentação').getAttribute('href'),'#montar/referencia/aleteia');
+    assert.equal(await link(page,'Editar Como trabalhamos').getAttribute('href'),'#site/como-trabalhamos');
+    await page.getByRole('link',{name:/^Nova apresentação/}).click();
+    await heading(page,'Nova apresentação').waitFor();
+    await link(page,'Início').click();
+    await page.getByRole('link',{name:/^Modelos do Acervo/}).click();
     const acervo=frame(page,'Acervo de modelos');
     await heading(acervo,'Acervo').waitFor();
     await acervo.getByText('Escolha um modelo de página ou documento e abra uma cópia editável em Montar.',{exact:true}).waitFor();
@@ -30,6 +39,13 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     const montar=frame(page,'Laboratório de Composição');
     await heading(montar,'Proposta de validação').waitFor({timeout:65000});
     await montar.getByText('Página 01 / 03',{exact:true}).waitFor();
+    await page.waitForURL(/#montar\/rascunho\/project-/);
+    const draftHash=new URL(page.url()).hash;
+    await link(page,'Início').click();
+    const recent=page.locator('#home-drafts').getByRole('link',{name:/^Proposta de validação/});
+    await recent.waitFor();
+    assert.equal(await recent.getAttribute('href'),draftHash);
+    console.log('Início: atalhos diretos, referência da Aleteia e rascunho recente da Proposta.');
     console.log('Acervo: modelo A4, ampliação, paginação e criação em Montar.');
 
     await link(page,'Site').click();
@@ -109,6 +125,12 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
   const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'pt-BR'});
   try {
     const page=await mobile.newPage();
+    await go(page,'inicio');
+    await heading(page,'Aleteia').waitFor();
+    const home=page.locator('#mesa-inicio');
+    assert.equal(await home.evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.documentElement.clientWidth+1),true);
+    await link(page,'Editar ficha da Aleteia').click();
+    await heading(frame(page,'Editor do Portfólio'),'ALETEIA').waitFor();
     for(const [area,title] of [['acervo','Acervo'],['site','Site'],['portfolio','Portfólio']]){
       await go(page,area);
       const view=area==='acervo'?frame(page,'Acervo de modelos'):page;
@@ -122,7 +144,7 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     const editor=frame(page,'Editor do Portfólio');
     await heading(editor,'ALETEIA').waitFor();
     assert.ok(await editor.locator('body').evaluate(body=>body.scrollWidth<=innerWidth+1));
-    console.log('Acervo, Site e Portfólio conferidos em tela de celular emulada.');
+    console.log('Início, Acervo, Site e Portfólio conferidos em tela de celular emulada.');
   } finally {
     await mobile.close();
   }

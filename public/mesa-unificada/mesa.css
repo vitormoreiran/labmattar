@@ -62,26 +62,14 @@ html body :is(#mesa-title,#site-title,#portfolio-title,#montar-title,#creation-t
 }
 .screen-title span { font-family:var(--lm-type-perpetua,Georgia,serif); }
 
-.mesa-overview { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:clamp(24px,5.2vw,72px); }
-.mesa-resume, .mesa-start { border-top:1px solid var(--ink); min-width:0; }
-html body :is(#resume-title,#start-title,#drafts-title,#references-title,#starter-title) {
+html body :is(#drafts-title,#references-title,#starter-title) {
   margin:0; padding:12px 0; font-size:1rem; line-height:1.2; letter-spacing:.04em;
 }
-.resume-row {
-  min-height:84px; display:grid; align-items:center; grid-template-columns:96px minmax(0,1fr) 18px;
-  gap:15px; padding:10px 0; border-top:1px solid var(--rule); text-decoration:none;
-}
-.resume-row:last-child { border-bottom:1px solid var(--rule); }
-.resume-row:hover, .portfolio-row:hover { background:var(--wash); }
-.resume-row > img, .resume-mark { display:block; width:96px; height:59px; object-fit:cover; }
-.resume-row > img, .resume-mark, .creation-row img, .portfolio-cover { border-radius:5px; }
-.resume-mark {
-  display:grid; place-items:center; background:var(--wash); color:var(--ink); font-size:1.9rem;
-  font-family:var(--lm-type-perpetua,Georgia,serif);
-}
-.resume-row strong, .start-action strong, .chapters-list strong, .portfolio-row strong { display:block; font-weight:300; line-height:1.18; }
-.resume-row strong, .start-action strong { font-size:1.23rem; }
-html body :is(.resume-row,.start-action,.chapters-list,.portfolio-row) small {
+.portfolio-row:hover { background:var(--wash); }
+.creation-row img, .portfolio-cover { border-radius:5px; }
+.start-action strong, .chapters-list strong, .portfolio-row strong { display:block; font-weight:300; line-height:1.18; }
+.start-action strong { font-size:1.23rem; }
+html body :is(.start-action,.chapters-list,.portfolio-row) small {
   display:block; color:var(--muted); text-transform:none; letter-spacing:0; margin-top:4px; line-height:1.25;
 }
 .start-action {
@@ -91,9 +79,6 @@ html body :is(.resume-row,.start-action,.chapters-list,.portfolio-row) small {
 }
 .start-action + .start-action { margin-top:8px; }
 .start-action:hover { background:var(--wash); }
-.start-primary { background:var(--mesa-control-ink); border-color:transparent; color:white; }
-html body .start-primary small { color:#e7e2d8; }
-.start-primary:hover { background:#37352f; }
 
 .chapters-list, .portfolio-index { margin:0; padding:0; border-top:1px solid var(--ink); }
 .chapters-list { list-style:none; }
@@ -167,18 +152,14 @@ html body .creation-row small { color:var(--muted); font-size:.8rem; text-transf
   .create-alternatives .start-action strong { font-size:.98rem; }
 }
 @media(max-width:450px) { .creation-library { grid-template-columns:1fr; } }
-@media(max-width:730px) {
-  .mesa-overview { grid-template-columns:1fr; gap:23px; }
-  .mesa-start { grid-row:1; }
-}
-@media(max-width:590px) {
+@media(max-width:720px) {
   .mesa-toolbar { grid-template-columns:1fr auto; gap:8px; padding-block:8px; }
   .mesa-nav { order:3; grid-column:1/-1; }
   .mesa-brand img { width:95px; }
   html body .mesa-nav a { min-height:42px; padding-inline:0; font-size:clamp(.74rem,3.7vw,.87rem); }
+}
+@media(max-width:590px) {
   .mesa-detailbar { min-height:40px; }
-  .resume-row { grid-template-columns:78px minmax(0,1fr) 14px; gap:9px; }
-  .resume-row > img, .resume-mark { width:78px; }
   .chapters-list li { grid-template-columns:28px minmax(0,1fr) auto; gap:8px; }
   .chapters-list strong, .portfolio-row strong { font-size:1.08rem; }
   .chapters-list small, .portfolio-row small { font-size:.74rem; }

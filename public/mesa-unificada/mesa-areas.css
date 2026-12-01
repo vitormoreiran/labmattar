@@ -62,6 +62,61 @@ html body .portfolio-filters :is(#mesa-project-search,#mesa-project-category) {
 .mesa-area .portfolio-cover { width:108px; height:65px; border-radius:3px; background:var(--mesa-work-stage); }
 html body .mesa-area .portfolio-row .index-state { color:#99281f; }
 
+/* Início */
+html body #mesa-inicio #mesa-title {
+  font-size:clamp(32px,4.65vw,60px); letter-spacing:-.035em; text-transform:none;
+}
+.home-layout {
+  display:grid; grid-template-columns:minmax(0,1.86fr) minmax(0,1fr); gap:clamp(25px,4vw,54px);
+  align-items:start;
+}
+.home-rail { display:grid; gap:26px; min-width:0; }
+.home-section { min-width:0; }
+.home-section-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-height:49px; border-top:1px solid var(--mesa-control-line);
+}
+html body #mesa-inicio .home-section-heading h2 {
+  margin:0; font:500 16px/1.25 var(--lm-type-univers,Univers,Arial,sans-serif);
+  letter-spacing:0; text-transform:none;
+}
+.home-feature {
+  display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  border:1px solid var(--mesa-control-line); border-radius:4px; overflow:hidden;
+}
+.home-feature-image { position:relative; min-width:0; background:var(--mesa-work-stage); }
+.home-feature-image img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
+.home-feature-copy {
+  display:flex; flex-direction:column; justify-content:space-between; gap:22px;
+  min-width:0; min-height:264px; padding:clamp(17px,2.25vw,32px);
+}
+.home-category,.home-meta,.home-row small {
+  color:var(--mesa-control-muted); font-size:13px; line-height:1.35; text-transform:none; letter-spacing:0;
+}
+.home-category { margin:0 0 7px; }
+html body #home-aleteia-title {
+  margin:0 0 12px; font:400 clamp(36px,4vw,54px)/1 var(--lm-type-perpetua,Georgia,serif);
+  letter-spacing:-.025em; text-transform:none;
+}
+#home-aleteia-draft { margin-bottom:4px; font-size:15px; line-height:1.3; overflow-wrap:anywhere; }
+.home-feature-actions { display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; }
+body[data-mesa-controls] #mesa-inicio .home-quiet { --button-fill:transparent; --button-border:transparent; }
+.home-row {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  min-height:57px; padding:9px 8px; border-bottom:1px solid var(--mesa-control-line);
+  text-decoration:none; transition:background var(--mesa-control-ease);
+}
+.home-row > span:first-child { min-width:0; }
+.home-row:hover,.home-row:focus-visible { background:var(--mesa-control-hover); }
+.home-chapter { margin-top:13px; border-top:1px solid var(--mesa-control-line); }
+.home-row strong,.home-row small { display:block; overflow-wrap:anywhere; }
+.home-row strong { font-size:16px; font-weight:500; line-height:1.22; }
+html body #mesa-inicio .home-row small { margin-top:3px; font-size:13px; text-transform:none; letter-spacing:0; }
+.home-row-action { display:inline-flex; align-items:center; flex:none; gap:6px; font-size:13px; }
+.home-draft-status { padding:11px 8px; }
+.home-drafts { list-style:none; margin:0; padding:0; }
+html body #mesa-inicio #mesa-approval-queue { border:0; padding:0; margin-top:30px; }
+
 /* Acervo */
 body.model-library[data-mesa-refined] main.mesa-area { max-width:none; padding:0 0 28px; }
 body.model-library[data-mesa-refined] .model-workspace {
@@ -178,6 +233,15 @@ body[data-mesa-area="portfolio"] .project.active { border-radius:4px; box-shadow
   body.model-library[data-mesa-refined] #model-collection { gap:12px; }
   body[data-mesa-controls][data-mesa-refined] #model-collection .model-option { grid-template-columns:38px minmax(0,1fr); gap:6px; min-height:55px; padding:5px; }
   body[data-mesa-refined] .model-option img { width:38px; height:43px; }
+}
+@media(max-width:820px) {
+  .home-layout { grid-template-columns:1fr; }
+  .home-rail { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:540px) {
+  .home-rail,.home-feature { grid-template-columns:1fr; }
+  .home-feature-image { aspect-ratio:16/9; }
+  .home-feature-copy { min-height:0; gap:17px; }
 }
 @media(max-width:620px) {
   .mesa-area .portfolio-filters { width:100%; flex-wrap:nowrap; }

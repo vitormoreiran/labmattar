@@ -20,6 +20,7 @@ const frames = new Map();
 let compositionReady = false, portfolioReady = false;
 let pendingImage, pendingModel, pendingCreation, pendingDraft, pendingPortfolio, pendingWork;
 let portfolioProjects = [], catalogLoad;
+let homeDraftRequest = 0;
 const projectSearch = get('mesa-project-search');
 const projectCategory = get('mesa-project-category');
 const chapterReviewTargets = {gastro:'gastro',capitulo:'chapter',convite:'invitation-copy',contato:'contact'};
@@ -159,11 +160,12 @@ function frameFor(screen) {
 }
 
 async function showDrafts(screen) {
+  const homeRequest=screen==='inicio'?++homeDraftRequest:null;
   try {
     const records = await libraryList();
-    const account=await libraryAccount();
-    const drafts = records.filter(record => /^project-[a-z0-9-]+$/i.test(record.id)).sort((a,b) => b.updatedAt-a.updatedAt);
+    const drafts = records.filter(record => !record.archivedAt && /^project-[a-z0-9-]+$/i.test(record.id)).sort((a,b) => b.updatedAt-a.updatedAt);
     if(screen==='montar-inicio'){
+      const account=await libraryAccount();
       get('drafts-title').textContent=account?'Rascunhos do espaço':'Rascunhos';
       fillDraftRows('montar-drafts',drafts,account?'Nenhum rascunho no espaço.':'Nenhum rascunho neste navegador.');
       get('montar-draft-tools').hidden=!account;
@@ -176,12 +178,10 @@ async function showDrafts(screen) {
       }
       return;
     }
-    const latest = drafts[0];
-    get('resume-project-name').textContent = latest?.name||'Apresentações de referência';
-    get('resume-project-meta').textContent = latest?(latest.shared?'Montar · Rascunho compartilhado':'Montar · Rascunho neste navegador'):'Montar · Laboratório de Composição';
-    get('resume-montar').href = latest?'#montar/rascunho/'+latest.id:'#montar';
+    if(homeRequest===homeDraftRequest)showHomeDrafts(drafts);
   } catch(error) {
     if(screen==='montar-inicio')get('montar-drafts').replaceChildren(node('p',error.message,'creation-empty'));
+    else if(homeRequest===homeDraftRequest)showHomeDrafts([],'Não foi possível carregar os rascunhos.');
   }
 }
 
@@ -201,6 +201,32 @@ function actionButton(label,handler){
 function draftCaption(draft){
   const length=draft.count??draft.document.pages.length;
   return length+(length===1?' página':' páginas')+(draft.updatedBy?' · '+draft.updatedBy:'');
+}
+
+function showHomeDrafts(drafts,error) {
+  const featured=drafts.find(draft=>draft.source?.projectId==='aleteia');
+  const name=get('home-aleteia-draft'), status=get('home-draft-status'), list=get('home-drafts');
+  name.textContent=featured?.name||'';
+  name.hidden=!featured||/^aleteia$/i.test(featured.name.trim());
+  get('home-aleteia-resume').href=featured?'#montar/rascunho/'+featured.id:'#montar/referencia/aleteia';
+  get('home-aleteia-action').textContent=featured?'Retomar apresentação':'Abrir apresentação';
+  get('home-aleteia-meta').textContent=featured?
+    (featured.shared?'Rascunho compartilhado':'Rascunho neste navegador'):'Apresentação de referência';
+  const recent=drafts.filter(draft=>draft!==featured).slice(0,3);
+  list.replaceChildren(...recent.map(draft=>{
+    const row=node('li'), link=node('a','','home-row'), title=node('span');
+    link.href='#montar/rascunho/'+draft.id;
+    title.append(node('strong',draft.name),node('small',draftCaption(draft)));
+    const icon=node('span','','mesa-icon');
+    icon.dataset.icon='next';
+    icon.setAttribute('aria-hidden','true');
+    link.append(title,icon);
+    row.append(link);
+    return row;
+  }));
+  list.hidden=!recent.length;
+  status.hidden=Boolean(recent.length);
+  status.textContent=recent.length?'':error||(featured?'Nenhum outro rascunho.':'Os rascunhos salvos em Montar aparecem aqui.');
 }
 
 function fillDraftRows(id,records,empty,local=false){

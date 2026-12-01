@@ -34,41 +34,57 @@
     </div>
   </header>
   <main>
-    <section id="mesa-inicio" class="mesa-screen" aria-labelledby="mesa-title">
-      <header class="screen-heading">
+    <section id="mesa-inicio" class="mesa-screen mesa-area" data-mesa-refined aria-labelledby="mesa-title">
+      <header class="mesa-area-heading">
         <h1 id="mesa-title" class="screen-title">Mesa <span>Unificada</span></h1>
       </header>
-      <div class="mesa-overview">
-        <section class="mesa-resume" aria-labelledby="resume-title">
-          <h2 class="screen-section-title" id="resume-title">Retomar trabalho</h2>
-          <a class="resume-row" href="#portfolio/aleteia">
-            <img src="/presentation-models/covers/aleteia.webp" alt="" width="120" height="70">
-            <div><strong>Aleteia</strong><small>Portfólio · Ficha e galeria da obra</small></div>
-            <span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
-          </a>
-          <a class="resume-row" href="#site/como-trabalhamos">
-            <img src="/assets/casa-das-palmeiras.jpg" alt="" width="120" height="70">
-            <div><strong>Como trabalhamos</strong><small>Site · Capítulo 03</small></div>
-            <span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
-          </a>
-          <a class="resume-row" id="resume-montar" href="#montar">
-            <span class="resume-mark" aria-hidden="true">M</span>
-            <div><strong id="resume-project-name">Apresentações de referência</strong><small id="resume-project-meta">Montar · Laboratório de Composição</small></div>
-            <span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
-          </a>
-        </section>
-        <section class="mesa-start" aria-labelledby="start-title">
-          <h2 class="screen-section-title" id="start-title">Começar uma criação</h2>
-          <a class="start-action start-primary" href="#montar">
-            <div><strong>Nova criação</strong><small>Página ou apresentação</small></div><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>
-          </a>
-          <a class="start-action" href="#acervo">
-            <div><strong>Explorar modelos</strong><small>Páginas e documentos prontos para editar</small></div><span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
+      <div class="home-layout">
+        <section class="home-section" aria-labelledby="resume-title">
+          <header class="home-section-heading"><h2 id="resume-title">Em andamento</h2></header>
+          <article class="home-feature" aria-labelledby="home-aleteia-title">
+            <div class="home-feature-image"><img src="/presentation-models/covers/aleteia.webp" alt="" width="1200" height="800"></div>
+            <div class="home-feature-copy">
+              <div>
+                <p class="home-category">Jantares imersivos</p>
+                <h3 id="home-aleteia-title">Aleteia</h3>
+                <p id="home-aleteia-draft" hidden></p>
+                <p class="home-meta" id="home-aleteia-meta">Apresentação de referência</p>
+              </div>
+              <div class="home-feature-actions">
+                <a class="index-action primary" id="home-aleteia-resume" href="#montar/referencia/aleteia"><span id="home-aleteia-action">Abrir apresentação</span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+                <a class="index-action home-quiet" href="#portfolio/aleteia" aria-label="Editar ficha da Aleteia">Editar ficha</a>
+              </div>
+            </div>
+          </article>
+          <a class="home-row home-chapter" href="#site/como-trabalhamos" aria-label="Editar Como trabalhamos">
+            <span><strong>Como trabalhamos</strong><small>Site · Capítulo 03</small></span>
+            <span class="home-row-action">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></span>
           </a>
         </section>
+        <div class="home-rail">
+          <section class="home-section" aria-labelledby="home-drafts-title">
+            <header class="home-section-heading">
+              <h2 id="home-drafts-title">Rascunhos recentes</h2>
+              <a class="index-action home-quiet" href="#montar" id="home-drafts-all" aria-label="Ver todos os rascunhos">Ver todos</a>
+            </header>
+            <p class="home-meta home-draft-status" id="home-draft-status" role="status">Carregando rascunhos…</p>
+            <ul class="home-drafts" id="home-drafts" hidden></ul>
+          </section>
+          <section class="home-section" aria-labelledby="start-title">
+            <header class="home-section-heading"><h2 id="start-title">Criar</h2></header>
+            <a class="home-row" href="#montar/nova/apresentacao">
+              <span><strong>Nova apresentação</strong><small>Começar com capa e introdução</small></span>
+              <span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>
+            </a>
+            <a class="home-row" href="#acervo">
+              <span><strong>Modelos do Acervo</strong><small>Páginas e documentos editáveis</small></span>
+              <span class="mesa-icon" data-icon="next" aria-hidden="true"></span>
+            </a>
+          </section>
+        </div>
       </div>
-      <section id="mesa-approval-queue" aria-labelledby="mesa-queue-title" hidden>
-        <h2 class="screen-section-title" id="mesa-queue-title">Em revisão</h2>
+      <section class="home-section" id="mesa-approval-queue" aria-labelledby="mesa-queue-title" hidden>
+        <header class="home-section-heading"><h2 id="mesa-queue-title">Em revisão</h2></header>
         <div id="mesa-pending-reviews"></div>
       </section>
     </section>

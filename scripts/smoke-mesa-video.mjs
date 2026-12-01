@@ -12,7 +12,8 @@ export async function testMesaVideo(browser,base){
   page.setDefaultTimeout(45000);
   let token,invite;
   try{
-    await page.goto(base+'/mesa-unificada#portfolio/aleteia',{waitUntil:'domcontentloaded'});
+    await page.goto(base+'/mesa-unificada#inicio',{waitUntil:'domcontentloaded'});
+    await page.getByRole('link',{name:'Editar ficha da Aleteia',exact:true}).click();
     const portfolio=page.frameLocator('iframe[title="Editor do Portfólio"]');
     await portfolio.getByRole('heading',{name:'ALETEIA',exact:true}).waitFor();
     const use=button(portfolio,'Usar vídeo no Montar');
@@ -28,6 +29,18 @@ export async function testMesaVideo(browser,base){
     const lab=page.frameLocator('iframe[title="Laboratório de Composição"]');
     await lab.getByRole('heading',{name:title,exact:true}).waitFor();
     await status(lab,'Página 01 / 06').waitFor();
+    await page.waitForURL(/#montar\/rascunho\/project-/);
+    const draftHash=new URL(page.url()).hash;
+    await page.getByRole('link',{name:'Início',exact:true}).click();
+    await page.waitForURL(/#inicio$/);
+    await page.reload({waitUntil:'domcontentloaded'});
+    const resume=page.getByRole('link',{name:'Retomar apresentação',exact:true});
+    await resume.waitFor();
+    assert.equal(await resume.getAttribute('href'),draftHash);
+    await resume.click();
+    await lab.getByRole('heading',{name:title,exact:true}).waitFor();
+    await status(lab,'Página 01 / 06').waitFor();
+    console.log('Aleteia: o mesmo rascunho foi retomado pelo Início após recarregar a Mesa.');
     for(let n=0;n<5;n++)await button(lab,'Próxima página').click();
     await status(lab,'Página 06 / 06').waitFor();
     const editor=lab.frameLocator('#engine');

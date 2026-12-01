@@ -109,6 +109,7 @@ export async function testMesaKeyboard(browser,base=preview){
     await page.getByRole('link',{name:'Editar capítulo Como trabalhamos',exact:true}).press('Enter');
     const chapter=frame(page,'Editor de Como trabalhamos');
     await chapter.locator('#frame-status').waitFor({state:'hidden'});
+    await chapter.locator('#toggle-editor:not(:disabled)').waitFor();
     const editSection=button(chapter,'Editar seção');
     await editSection.press('Enter');
     const title=chapter.locator('#title');

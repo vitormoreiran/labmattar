@@ -1,5 +1,6 @@
 const prefix = '/mesa-media/';
 const safeKey = /^(?:[\w.-]+\/)+[\w.-]+\.(?:jpe?g|png|webp|avif|mp4|webm)$/i;
+const portfolioVideo = /^[a-z0-9][a-z0-9-]{0,110}\/site\/[a-f0-9]{24}\.mp4$/;
 
 function validKey(key) {
   return typeof key === 'string' && key.length <= 256 && safeKey.test(key) && !key.includes('..') && !key.split('/').includes('.');
@@ -8,6 +9,10 @@ function validKey(key) {
 export function assetURL(key) {
   if (!validKey(key)) throw Error('Referência inválida no acervo da Mesa.');
   return prefix+key;
+}
+
+export function portfolioVideoURL(key) {
+  return typeof key==='string'&&portfolioVideo.test(key)?'/mesa-video/'+key:null;
 }
 
 export function mesaPhotoKey(uri) {

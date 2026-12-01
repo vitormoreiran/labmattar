@@ -17,6 +17,14 @@ const headers = {
   'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
 };
 
+function readerHeaders(request) {
+  const value=request.headers.get('x-mesa-media-origin');
+  if(!value)return headers;
+  const origin=URL.parse(value);
+  if(!origin||origin.origin!==value||!['http:','https:'].includes(origin.protocol))return headers;
+  return {...headers,'Content-Security-Policy':policy.replace('media-src data: blob:','media-src data: blob: '+origin.origin+'/mesa-video/')};
+}
+
 export function reviewMissing(method) {
   const page = '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Revisão indisponível · LABMATTAR</title><style>body{margin:12vh auto;padding:0 24px;max-width:32rem;background:#f7f6f2;color:#24211d;font:16px system-ui}h1{font:2.2rem Georgia,serif}</style><h1>Revisão indisponível</h1><p>Peça um novo link a quem criou esta revisão.</p></html>';
   return new Response(method === 'HEAD' ? null : page,{status:404,headers});
@@ -91,7 +99,8 @@ export class MesaReview extends DurableObject {
     }
     const entry = this.sql.exec('SELECT expires,bytes FROM manifest').toArray()[0];
     if (!entry || entry.expires <= Date.now()) return reviewMissing(request.method);
-    if (request.method === 'HEAD') return new Response(null,{headers});
+    const responseHeaders=readerHeaders(request);
+    if (request.method === 'HEAD') return new Response(null,{headers:responseHeaders});
     const list = this.sql;
     let index = 0;
     const stream = new ReadableStream({pull(controller) {
@@ -104,6 +113,6 @@ export class MesaReview extends DurableObject {
     return new HTMLRewriter()
       .on('style[data-mesa-guest-reader]',{element(){readerIncluded=true;}})
       .on('head',{element(head){head.onEndTag(end=>{if(!readerIncluded)end.before(guestReaderHead,{html:true});});}})
-      .transform(new Response(stream,{headers}));
+      .transform(new Response(stream,{headers:responseHeaders}));
   }
 }

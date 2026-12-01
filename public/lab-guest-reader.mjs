@@ -79,6 +79,7 @@ function mountGuestReader() {
   index.append(header,list);document.body.append(index);
   open.onclick=()=>index.showModal();close.onclick=()=>index.close();
   function update(position){
+    if(position!==current)for(const video of pages[current].querySelectorAll('video[controls]'))video.pause();
     current=position;
     const text=(position+1)+' / '+pages.length;
     if(counter.textContent!==text)counter.textContent=text;
@@ -100,7 +101,7 @@ function mountGuestReader() {
   previous.onclick=()=>show(current-1);next.onclick=()=>show(current+1);
   window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});
   document.addEventListener('keydown',event=>{
-    if(index.open||event.altKey||event.ctrlKey||event.metaKey||event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+    if(index.open||event.altKey||event.ctrlKey||event.metaKey||event.target.closest?.('input,textarea,select,video,[contenteditable]'))return;
     const delta=({ArrowRight:1,ArrowDown:1,PageDown:1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1})[event.key];
     if(!delta)return;
     event.preventDefault();event.stopImmediatePropagation();show(current+delta);

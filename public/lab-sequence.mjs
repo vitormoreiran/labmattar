@@ -1,7 +1,7 @@
 import {createProductionDocument,verifyRoundTrip,signatureOf} from './composicao-document.mjs';
 import {normalizeImageAssets,normalizeGallery} from './lab-gallery-model.mjs';
 import {normalizeStory} from './lab-story-model.mjs';
-import {mesaPhotoKey} from './mesa-editor/acervo-reference.mjs';
+import {mesaPhotoKey,portfolioVideoURL} from './mesa-editor/acervo-reference.mjs';
 export const SEQUENCE_KIND='labmattar.presentation';
 export const SEQUENCE_VERSION=1;
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -69,18 +69,18 @@ export function motionBox(motion,asset,width,height){
   const h=w*asset.height/asset.width;
   return {x:Math.min(width*motion.x/100,width-w),y:Math.min(height*motion.y/100,height-h),w,h};
 }
-// Private clips remain references to the same-origin authenticated media proxy.
- // They never contain bearer tokens, Google share URLs or arbitrary remote hosts.
+// Clips retain typed references to the library or to MP4s from the published portfolio.
 export function normalizeClip(value){
   check(value&&identifier(value.id),'identificador do vídeo');
-  check(['google','dropbox','public','local'].includes(value.provider),'provedor do vídeo');
+  check(['google','dropbox','public','local','mesa'].includes(value.provider),'provedor do vídeo');
   check(typeof value.fileId==='string'&&(
+    value.provider==='mesa'?Boolean(portfolioVideoURL(value.fileId)):
     value.provider==='local'?/^local-[a-f0-9-]{36}$/.test(value.fileId):
     value.provider==='dropbox'?/^id:[A-Za-z0-9_=-]{5,200}$/.test(value.fileId):
       /^[A-Za-z0-9_-]{5,200}$/.test(value.fileId)),'identificador privado do vídeo');
   if(value.provider==='public')
     check(/^[A-Za-z0-9_-]{5,200}$/.test(value.projectId||''),'projeto do vídeo');
-  check(['video/mp4','video/webm','video/quicktime'].includes(value.mimeType),'formato do vídeo');
+  check(value.provider==='mesa'?value.mimeType==='video/mp4':['video/mp4','video/webm','video/quicktime'].includes(value.mimeType),'formato do vídeo');
   const normalized={id:value.id,provider:value.provider,fileId:value.fileId,
     ...(value.provider==='public'?{projectId:value.projectId}:{}),
     name:title(value.name),mimeType:value.mimeType,
@@ -136,7 +136,7 @@ export function clipBox(clip,width,height){
 }
 export function privateClipUrl(clip){
   const safe=normalizeClip(clip);
-  return safe.provider==='public'?
+  return safe.provider==='mesa'?portfolioVideoURL(safe.fileId):safe.provider==='public'?
     '/api/acervo/public-media?project='+encodeURIComponent(safe.projectId)+'&id='+encodeURIComponent(safe.fileId):
     safe.provider==='local'?'/api/acervo/local-placeholder?id='+encodeURIComponent(safe.fileId):
     '/api/acervo/media?provider='+safe.provider+'&id='+encodeURIComponent(safe.fileId);

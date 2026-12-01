@@ -1,5 +1,5 @@
 import { portfolioSources } from './portfolio-creation.mjs';
-import { assetURL } from './acervo-reference.mjs';
+import { assetURL, portfolioVideoURL } from './acervo-reference.mjs';
 import { libraryList } from '/lab-project-library.mjs';
 
 export function createWorkActions({getProject}) {
@@ -24,7 +24,7 @@ export function createWorkActions({getProject}) {
     check.value=String(index);
     check.checked=selected;
     const text = document.createElement('span');
-    text.textContent=(entry.cover?'Capa · ':'')+(entry.label||'Vídeo '+(index+1));
+    text.textContent=(kind==='video'?(entry.key?'Vídeo MP4 · ':'YouTube · '):entry.cover?'Capa · ':'')+(entry.label||'Vídeo '+(index+1));
     label.append(check,text);
     return label;
   }
@@ -45,7 +45,8 @@ export function createWorkActions({getProject}) {
       String(selection.find(index=>sources.photos[index].cover)??selection[0]??'none');
     get('work-cover-field').hidden=formats.value==='editorial'||!sources.photos.length;
     renderCover();
-    get('work-materials-label').textContent='Mídias selecionadas · '+scope.querySelectorAll('input:checked').length;
+    const mp4=sources.videos.filter(video=>video.key).length;
+    get('work-materials-label').textContent='Mídias selecionadas · '+scope.querySelectorAll('input:checked').length+(mp4?' · MP4 disponível':'');
   }
   cover.addEventListener('change',renderCover);
   coverPreview.addEventListener('error',()=>{coverPreview.hidden=true;});
@@ -75,7 +76,7 @@ export function createWorkActions({getProject}) {
     }));
     get('work-drafts-group').hidden=!drafts.length;
   }
-  pageAction.onclick = ()=>{
+  function open(preselectedVideo){
     const selected = getProject();
     if (!selected || pending || dialog.open) return;
     snapshot=structuredClone(selected);
@@ -86,13 +87,18 @@ export function createWorkActions({getProject}) {
     const order=Array.from(sources.photos.keys()).sort((a,b)=>(b===chief)-(a===chief));
     const defaultPhotos=new Set(order.slice(0,4));
     scope.replaceChildren(...[
+      ...sources.videos.map((entry,index)=>row(entry,'video',index,entry.id===preselectedVideo)),
       ...sources.photos.map((entry,index)=>row(entry,'photo',index,defaultPhotos.has(index))),
-      ...sources.videos.map((entry,index)=>row(entry,'video',index)),
     ]);
     get('work-materials-group').hidden=!sources.photos.length&&!sources.videos.length;
-    get('work-materials-group').open=false;
+    get('work-materials-group').open=Boolean(preselectedVideo);
     updateMaterials(false);
-    get('work-video-note').hidden=!sources.videos.length;
+    const note=get('work-video-note');
+    note.hidden=!sources.videos.length;
+    note.textContent=[
+      sources.videos.some(video=>video.key)&&'O MP4 ganha uma página com controles de reprodução.',
+      sources.videos.some(video=>video.url)&&'O YouTube entra como referência com o endereço do vídeo.',
+    ].filter(Boolean).join(' ');
     get('work-drafts-group').hidden=true;
     get('work-drafts-group').open=false;
     copyMode.value='summary';
@@ -101,7 +107,8 @@ export function createWorkActions({getProject}) {
     dialog.showModal();
     name.focus();
     libraryList().then(records=>fillDrafts(records,selected.id)).catch(()=>{});
-  };
+  }
+  pageAction.onclick=()=>open();
   formats.onchange = ()=>{
     if(name.value===autoName)name.value=title();
     autoName=title();
@@ -123,10 +130,14 @@ export function createWorkActions({getProject}) {
     pending=crypto.randomUUID();
     form.querySelector('fieldset').disabled=true;
     submit.disabled=true;
-    feedback.textContent='Conferindo as imagens…';
+    feedback.textContent='Conferindo as mídias…';
     try{
       if(photos.length+videos.length>99)throw Error('Escolha até 99 mídias para a apresentação.');
-      await checkPhotos(photos);
+      await Promise.all([checkPhotos(photos),...videos.filter(video=>video.key).map(async video=>{
+        const response=await fetch(portfolioVideoURL(video.key),{method:'HEAD'});
+        if(!response.ok||!response.headers.get('content-type')?.startsWith('video/mp4'))
+          throw Error('O MP4 da ficha está indisponível na prévia.');
+      })]);
       feedback.textContent='Montando o rascunho…';
       window.parent.postMessage({type:'mesa:create-from-work',request:pending,payload},location.origin);
     }catch(error){
@@ -145,4 +156,5 @@ export function createWorkActions({getProject}) {
     feedback.textContent=event.data.error||'';
     if (!event.data.error) dialog.close();
   });
+  return open;
 }

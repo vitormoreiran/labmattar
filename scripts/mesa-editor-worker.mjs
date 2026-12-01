@@ -65,6 +65,52 @@ function byteRange(range,size) {
   return start <= end ? {start,end} : null;
 }
 
+async function rangeVideo(response,request) {
+  if(!response.ok||response.status===206)return response;
+  const headers=new Headers(response.headers);
+  headers.set('Accept-Ranges','bytes');
+  const range=request.method==='GET'?request.headers.get('Range'):null;
+  if(!range)return new Response(response.body,{status:response.status,headers});
+  let size=Number(headers.get('Content-Length')),bytes;
+  if(!Number.isSafeInteger(size)||size<1){
+    bytes=new Uint8Array(await response.arrayBuffer());
+    size=bytes.length;
+  }
+  const position=size?byteRange(range,size):null;
+  if(!position){
+    if(!bytes)await response.body?.cancel();
+    headers.set('Content-Range','bytes */'+size);
+    headers.set('Content-Length','0');
+    return new Response(null,{status:416,headers});
+  }
+  const {start,end}=position;
+  headers.set('Content-Range','bytes '+start+'-'+end+'/'+size);
+  headers.set('Content-Length',String(end-start+1));
+  headers.delete('Content-Encoding');
+  if(bytes)return new Response(bytes.subarray(start,end+1),{status:206,headers});
+  const reader=response.body.getReader();
+  let offset=0;
+  const body=new ReadableStream({
+    async pull(controller){
+      for(;;){
+        const {value,done}=await reader.read();
+        if(done){controller.close();return;}
+        const first=Math.max(0,start-offset),last=Math.min(value.length,end-offset+1);
+        offset+=value.length;
+        if(last<=first)continue;
+        controller.enqueue(value.subarray(first,last));
+        if(offset>end){
+          controller.close();
+          await reader.cancel().catch(()=>{});
+        }
+        return;
+      }
+    },
+    cancel(reason){return reader.cancel(reason);},
+  });
+  return new Response(body,{status:206,headers});
+}
+
 function seed(scope) {
   if (scope === 'chapter') return structuredClone(examples.chapter);
   if (scope === 'contact') return structuredClone(examples.contact);
@@ -135,6 +181,9 @@ export async function routeMesa(request, env) {
   const url = new URL(request.url);
   const accountResponse=await routeMesaAccount(request,env);
   if(accountResponse)return accountResponse;
+  const reviewRequest=()=>new Request('https://review.invalid/content',{
+    method:request.method,headers:{'x-mesa-media-origin':url.origin},
+  });
   if(url.pathname.startsWith('/convite/')){
     if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const grant=request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-invite=([0-9a-f-]{36})(?:;|$)/)?.[1];
@@ -142,7 +191,7 @@ export async function routeMesa(request, env) {
     const invite=await inviteDetails(env,url.pathname.slice('/convite/'.length));
     if(!invite||invite.grant!==grant)return reviewMissing(request.method);
     const content=env.MESA_REVIEW.get(env.MESA_REVIEW.idFromName(invite.review));
-    return content.fetch(new Request('https://review.invalid/content',{method:request.method}));
+    return content.fetch(reviewRequest());
   }
   if(url.pathname==='/mesa-api/invitations/open'){
     if(request.method!=='POST'||request.headers.get('origin')!==url.origin)return json({error:'Origem inválida.'},403);
@@ -164,19 +213,25 @@ export async function routeMesa(request, env) {
     const token = url.pathname.slice('/mesa-review/'.length);
     if (!reviewToken.test(token) || !env.MESA_REVIEW) return reviewMissing(request.method);
     const store = env.MESA_REVIEW.get(env.MESA_REVIEW.idFromName(token));
-    return store.fetch(new Request('https://review.invalid/content',{method:request.method}));
+    return store.fetch(reviewRequest());
   }
-  if (!url.pathname.startsWith('/mesa-api/') && !url.pathname.startsWith('/mesa-media/')) return null;
   const readOnly = ['GET', 'HEAD'].includes(request.method);
-  if (readOnly && url.pathname.startsWith('/mesa-media/')) {
+  const portfolioVideo=url.pathname.startsWith('/mesa-video/');
+  const mediaRoute=url.pathname.startsWith('/mesa-media/');
+  if (!url.pathname.startsWith('/mesa-api/') && !mediaRoute&&!portfolioVideo) return null;
+  if(portfolioVideo&&!readOnly)return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+  if (readOnly && (mediaRoute||portfolioVideo)) {
     // These exact keys refer to public assets in the compiled site catalog.
-    const source = siteMedia.get(url.pathname.slice('/mesa-media/'.length));
-    if (source) {
+    const source = siteMedia.get(url.pathname.slice((portfolioVideo?'/mesa-video/':'/mesa-media/').length));
+    if (source&&(!portfolioVideo||source.endsWith('.mp4'))) {
       const headers = new Headers();
       const range = request.headers.get('Range');
       if (range) headers.set('Range', range);
-      return env.ASSETS.fetch(new Request(new URL(chapterAssetPath(source),url), {method:request.method,headers}));
+      if(portfolioVideo)headers.set('Accept-Encoding','identity');
+      const asset=await env.ASSETS.fetch(new Request(new URL(chapterAssetPath(source),url), {method:request.method,headers}));
+      return portfolioVideo?rangeVideo(asset,request):asset;
     }
+    if(portfolioVideo)return new Response(null,{status:404});
   }
   if (!env.MESA_EDITOR) return json({ error: 'Editor de prévia indisponível.' }, 503);
   if (!readOnly && request.headers.get('origin') !== url.origin) return json({ error: 'Origem inválida.' }, 403);

@@ -16,7 +16,7 @@ for (const name of ['mesa-preview-entry.mjs','mesa-editor-worker.mjs','mesa-edit
 await copyFile('public/lab-guest-reader.mjs','dist/server/lab-guest-reader.mjs');
 config.name = 'labmattar-mesa-previa';
 config.main = 'dist/server/mesa-preview-entry.mjs';
-config.assets.run_worker_first = ['/', '/mesa-api/*', '/mesa-media/*', '/mesa-review/*', '/convite/*', ...sitePages.flatMap(path=>[path,path+'/']), ...chapterPreviewAliases, ...chapterAssets, ...siteAssets, ...siteMediaPaths.map(path=>path+'*')];
+config.assets.run_worker_first = ['/', '/mesa-api/*', '/mesa-media/*', '/mesa-video/*', '/mesa-review/*', '/convite/*', ...sitePages.flatMap(path=>[path,path+'/']), ...chapterPreviewAliases, ...chapterAssets, ...siteAssets, ...siteMediaPaths.map(path=>path+'*')];
 config.vars.LM_ACERVO_ORIGIN = 'https://labmattar-mesa-previa.vitormoreiran.workers.dev';
 config.durable_objects = { bindings: [{ name: 'MESA_EDITOR', class_name: 'MesaEditorSession' },{ name:'MESA_REVIEW',class_name:'MesaReview' },{name:'MESA_ACCOUNTS',class_name:'MesaAccounts'}] };
 config.migrations = [{ tag: 'mesa-v1', new_sqlite_classes: ['MesaEditorSession'] },{tag:'mesa-v2',new_sqlite_classes:['MesaReview']},{tag:'mesa-v3',new_sqlite_classes:['MesaAccounts']}];

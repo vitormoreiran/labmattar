@@ -3,6 +3,7 @@ import {sectionWebDocument} from './lab-section-web.mjs';
 import {storyWebDocument} from './lab-story-web.mjs';
 import {sceneSvg,escapeMarkup as esc} from './lab-scene.mjs';
 import {paperSizePoints,vectorTransform} from './lab-geometry.mjs';
+import {portfolioVideoURL} from './mesa-editor/acervo-reference.mjs';
 const bytesCache=new Map(),frameCache=new Map();
 export async function resource(path){
   if(!bytesCache.has(path))bytesCache.set(path,(async()=>{
@@ -68,7 +69,7 @@ async function privateVideoBytes(clip){
       throw Error('O vídeo '+clip.name+' é maior que 32 MB. Exporte uma versão otimizada para HTML offline.');
     return new Uint8Array(await blob.arrayBuffer());
   }
-  const path=clip.provider==='public'?
+  const path=clip.provider==='mesa'?portfolioVideoURL(clip.fileId):clip.provider==='public'?
     '/api/acervo/public-media?project='+encodeURIComponent(clip.projectId)+'&id='+encodeURIComponent(clip.fileId):
     '/api/acervo/media?provider='+clip.provider+'&id='+encodeURIComponent(clip.fileId);
   const response=await fetch(path,{credentials:'same-origin',cache:'no-store'});
@@ -141,9 +142,49 @@ function animatedBackground(scene,video){
 }
 
 export const animatedBackgroundCSS=".bg-photo-glass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(255,255,255,.36),rgba(255,255,255,.05) 45%,rgba(255,255,255,0) 75%,rgba(255,255,255,.16))}\n:is(.page-art,.story-art) .animated-background{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}\n:is(.page-art,.story-art) .animated-background video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;max-width:none}\n:is(.page-art,.story-art) .animated-background .is-blurred{inset:-7%;width:114%;height:114%;filter:blur(clamp(18px,4.8cqw,42px)) brightness(.72) saturate(.86);transform:scale(1.045)}\n:is(.page-art,.story-art) .bg-video-contrast,:is(.page-art,.story-art) .bg-video-m-contrast{position:absolute;inset:0;background:rgba(0,0,0,var(--photo-contrast,.2));pointer-events:none}\n:is(.page-art,.story-art) .bg-video-contrast{z-index:1}\n:is(.page-art,.story-art) .bg-video-m{position:absolute;z-index:2;overflow:hidden;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;filter:drop-shadow(0 2px 10px rgba(0,0,0,.08))}\n:is(.page-art,.story-art) .bg-video-m-contrast{z-index:1}\n:is(.page-art,.story-art) .bg-video-markers{position:absolute;inset:0;z-index:3;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}";
+
+const portfolioVideoCSS=`.portfolio-video{position:absolute;z-index:2;pointer-events:auto;overflow:hidden}
+.page-art[data-video-background]>.portfolio-video{z-index:4}
+.portfolio-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:auto}
+.portfolio-video-play,.portfolio-video-error{position:absolute;left:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:22px;background:#171714e8;color:#fff;font:inherit;font-size:14px;text-align:center}
+.portfolio-video-play{top:50%;min-height:44px;border:1px solid #fff6;cursor:pointer;white-space:nowrap}
+.portfolio-video-error{top:74%;width:max-content;max-width:90%}
+.portfolio-video [hidden]{display:none}@media print{.portfolio-video{display:none}}`;
+
+function bindPortfolioVideos(){
+  for(const wrapper of document.querySelectorAll('.portfolio-video')){
+    const video=wrapper.querySelector('video'),play=wrapper.querySelector('button'),feedback=wrapper.querySelector('[role=status]');
+    play.hidden=!video.paused;
+    play.onclick=async()=>{
+      feedback.hidden=true;
+      try{await video.play();}catch{feedback.hidden=false;}
+    };
+    video.addEventListener('play',()=>{
+      if(document.activeElement===play)video.focus();
+      play.hidden=true;
+    });
+    video.addEventListener('pause',()=>{play.hidden=false;});
+    video.addEventListener('ended',()=>{play.hidden=false;});
+    video.addEventListener('error',()=>{feedback.hidden=false;});
+  }
+}
+
+function webClip(scene,clip,review){
+  const frame=scene.items.find(item=>item.privateClipId===clip.id);
+  if(!frame)throw Error('Quadro de vídeo não encontrado: '+clip.name);
+  const position=`left:${frame.x/scene.width*100}%;top:${frame.y/scene.height*100}%;width:${frame.w/scene.width*100}%;height:${frame.h/scene.height*100}%`;
+  if(clip.provider!=='mesa')return `<video autoplay muted loop playsinline data-asset="private:${esc(clip.id)}" style="${position}" aria-hidden="true"></video>`;
+  const source=review?`src="${esc(portfolioVideoURL(clip.fileId))}"`:`data-asset="private:${esc(clip.id)}"`;
+  return `<div class="portfolio-video" style="${position}"><video controls playsinline preload="metadata" tabindex="0" aria-label="${esc(clip.name)}" ${source} poster="${esc(frame.source)}"></video><button type="button" class="portfolio-video-play" hidden>Reproduzir vídeo</button><span class="portfolio-video-error" role="status" hidden>Não foi possível reproduzir o vídeo da ficha.</span></div>`;
+}
+
 export async function webDocument(scenes,project,catalog,fonts,{review=false}={}){
-  if(project.story)return storyWebDocument(scenes,project,catalog,fonts,{resource,base64,motionBytes,privateVideoBytes,animatedBackground,animatedBackgroundCSS,motionInkPixels,installMotionInk,review});
-  if(project.schemaVersion===2)return sectionWebDocument(scenes,project,catalog,fonts,{resource,base64,motionBytes,privateVideoBytes,animatedBackground,animatedBackgroundCSS,motionInkPixels,installMotionInk,review});
+  const videoRuntime='('+bindPortfolioVideos.toString()+')();';
+  const helpers={resource,base64,motionBytes,privateVideoBytes,animatedBackground,
+    animatedBackgroundCSS:animatedBackgroundCSS+portfolioVideoCSS,
+    motionInkPixels,installMotionInk,webClip,videoRuntime,review};
+  if(project.story)return storyWebDocument(scenes,project,catalog,fonts,helpers);
+  if(project.schemaVersion===2)return sectionWebDocument(scenes,project,catalog,fonts,helpers);
   const used=new Set(scenes.flatMap(scene=>scene.motions.map(motion=>motion.assetId))),videos={},videoTypes={};
   for(const id of used){const asset=catalog.find(asset=>asset.id===id);videos[id]=base64(await motionBytes(asset));}
   const privateClips=new Map(scenes.flatMap(scene=>[...(scene.clips||[]),
@@ -151,6 +192,7 @@ export async function webDocument(scenes,project,catalog,fonts,{review=false}={}
   if(privateClips.size>0){
     let count=0;
     for(const clip of privateClips.values()){
+      if(review&&clip.provider==='mesa')continue;
       const bytes=await privateVideoBytes(clip);
       count+=bytes.byteLength;
       if(count>64*1024*1024)throw Error('Os vídeos privados ultrapassam 64 MB no total. Reduza os arquivos para exportar HTML offline.');
@@ -169,11 +211,7 @@ export async function webDocument(scenes,project,catalog,fonts,{review=false}={}
     const live=[...scene.motions.map(motion=>{
       const op=scene.items.find(op=>op.motionId===motion.id);
       return `<video data-motion-ink muted loop playsinline aria-label="${esc(catalog.find(a=>a.id===motion.assetId)?.title||'Motion')}" data-asset="${esc(motion.assetId)}" style="left:${op.x/scene.width*100}%;top:${op.y/scene.height*100}%;width:${op.w/scene.width*100}%;height:${op.h/scene.height*100}%" aria-hidden="true"></video>`;
-    }),...(scene.clips||[]).map(clip=>{
-      const op=scene.items.find(op=>op.privateClipId===clip.id);
-      if(!op)throw Error('Quadro de vídeo não encontrado: '+clip.name);
-      return `<video autoplay muted loop playsinline data-asset="private:${esc(clip.id)}" style="left:${op.x/scene.width*100}%;top:${op.y/scene.height*100}%;width:${op.w/scene.width*100}%;height:${op.h/scene.height*100}%" aria-hidden="true"></video>`;
-    })].join('');
+    }),...(scene.clips||[]).map(clip=>webClip(scene,clip,review))].join('');
     const hasBackgroundVideo=Boolean(scene.backgroundVideo);
     const screenBase={...base,items:base.items.filter(op=>!op.motionId&&(!hasBackgroundVideo||!op.layer?.startsWith('video-bg-')))};
     const view=hasBackgroundVideo?
@@ -193,9 +231,10 @@ export async function webDocument(scenes,project,catalog,fonts,{review=false}={}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-snap-type:y proximity}body{margin:0;background:#e6e3dc;color:#181818;font-family:UniversMattar,Arial,sans-serif;font-weight:300}.presentation-nav{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 20px;background:#f7f6f2;border-bottom:1px solid #c9c8c2;font-size:13px;line-height:1.35;letter-spacing:.04em}.presentation-nav button{font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid;padding:4px;cursor:pointer}.presentation-nav strong{font-weight:300;margin-right:auto}.export-page{scroll-snap-align:start;scroll-margin-top:62px;min-height:calc(100svh - 62px);display:grid;place-items:center;padding:30px 20px}.page-art{width:min(100%,1440px);position:relative;box-shadow:0 12px 40px #0002}.page-art svg{display:block;width:100%;height:auto;overflow:hidden}.page-art video{position:absolute;display:block;object-fit:contain;pointer-events:none}.foreground{position:absolute;inset:0;pointer-events:none}.foreground text{pointer-events:auto;user-select:text}.semantic{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}button:focus-visible{outline:2px solid;outline-offset:4px}@media(max-width:760px){.presentation-nav{font-size:12px}.export-page{padding:20px 10px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}${print}@media print{.presentation-nav{display:none}.export-page{display:block;width:var(--page-width);height:var(--page-height);min-height:0;padding:0;break-after:page}.export-page:last-child{break-after:auto}.page-art{width:100%;height:100%;max-width:none!important;box-shadow:none}.page-art video{display:none}body{background:none}.semantic{display:none}}
 .page-art[data-video-background]{isolation:isolate;overflow:hidden;container-type:inline-size}
 ${animatedBackgroundCSS}
+${portfolioVideoCSS}
 .page-art .screen-scene{position:relative;z-index:1;pointer-events:none}
 .page-art .screen-scene svg{width:100%;height:auto}
-.page-art>video{z-index:1}.page-art>.foreground{z-index:2}
+.page-art>video{z-index:1}.page-art>video[controls]{pointer-events:auto}.page-art>.foreground{z-index:2}
 .page-art[data-video-background]>video{z-index:4}
 .page-art[data-video-background]>.foreground{z-index:5}
 .page-art .print-scene{display:none}@media print{.page-art .screen-scene,.page-art>.foreground,.page-art .motion-ink-canvas{display:none}.page-art .print-scene{display:block}}
@@ -203,8 +242,8 @@ ${animatedBackgroundCSS}
 .page-art[data-video-background] .print-scene{display:block;position:absolute;inset:0;width:100%;height:100%}
 .page-art[data-video-background] .print-scene svg{width:100%;height:100%}}
 </style></head><body><nav class="presentation-nav" aria-label="Apresentação"><strong>${esc(project.name)}</strong><button id="previous">ANTERIOR</button><span id="page-count">1 / ${scenes.length}</span><button id="next">PRÓXIMA</button>${review?'':'<button id="save-project">PROJETO JSON</button><button id="print">IMPRIMIR</button>'}</nav><main>${pages}</main>${review?'':`<script type="application/json" id="project">${json(project)}</script>`}<script type="application/json" id="clips">${json(videos)}</script><script type="application/json" id="clip-mimes">${json(videoTypes)}</script><script>
-(()=>{'use strict';const pages=[...document.querySelectorAll('.export-page')];let current=0;const show=index=>{current=Math.max(0,Math.min(index,pages.length-1));pages[current].scrollIntoView({block:'start'});document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;};document.getElementById('next').onclick=()=>show(current+1);document.getElementById('previous').onclick=()=>show(current-1);document.addEventListener('keydown',event=>{if(['ArrowRight','PageDown'].includes(event.key)){event.preventDefault();show(current+1);}if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();show(current-1);}});const printButton=document.getElementById('print'),saveButton=document.getElementById('save-project');if(printButton)printButton.onclick=()=>print();if(saveButton)saveButton.onclick=()=>{const blob=new Blob([document.getElementById('project').textContent],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='labmattar-projeto.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);};const clips=JSON.parse(document.getElementById('clips').textContent);const urls={};for(const[id,value]of Object.entries(clips)){const data=Uint8Array.from(atob(value),char=>char.charCodeAt(0));urls[id]=URL.createObjectURL(new Blob([data],{type:(JSON.parse(document.getElementById('clip-mimes').textContent)[id]||'video/mp4')}));}document.querySelectorAll('video[data-asset]').forEach(video=>{video.muted=true;video.src=urls[video.dataset.asset];if(!video.hasAttribute('data-motion-ink'))video.play().catch(()=>{});});if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){current=pages.indexOf(entry.target);document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;}},{threshold:.5});pages.forEach(page=>observer.observe(page));}})();
-(${installMotionInk.toString()})(document,${motionInkPixels.toString()});</script></body></html>`;
+(()=>{'use strict';const pages=[...document.querySelectorAll('.export-page')];let current=0;const show=index=>{current=Math.max(0,Math.min(index,pages.length-1));pages[current].scrollIntoView({block:'start'});document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;};document.getElementById('next').onclick=()=>show(current+1);document.getElementById('previous').onclick=()=>show(current-1);document.addEventListener('keydown',event=>{if(event.target.closest?.('video'))return;if(['ArrowRight','PageDown'].includes(event.key)){event.preventDefault();show(current+1);}if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();show(current-1);}});const printButton=document.getElementById('print'),saveButton=document.getElementById('save-project');if(printButton)printButton.onclick=()=>print();if(saveButton)saveButton.onclick=()=>{const blob=new Blob([document.getElementById('project').textContent],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='labmattar-projeto.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);};const clips=JSON.parse(document.getElementById('clips').textContent);const urls={};for(const[id,value]of Object.entries(clips)){const data=Uint8Array.from(atob(value),char=>char.charCodeAt(0));urls[id]=URL.createObjectURL(new Blob([data],{type:(JSON.parse(document.getElementById('clip-mimes').textContent)[id]||'video/mp4')}));}document.querySelectorAll('video[data-asset]').forEach(video=>{video.src=urls[video.dataset.asset];if(!video.controls){video.muted=true;if(!video.hasAttribute('data-motion-ink'))video.play().catch(()=>{});}});if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){current=pages.indexOf(entry.target);document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;}},{threshold:.5});pages.forEach(page=>observer.observe(page));}})();
+(${installMotionInk.toString()})(document,${motionInkPixels.toString()});${videoRuntime}</script></body></html>`;
   if(!review)return html;
   const {guestReaderHead}=await import('./lab-guest-reader.mjs');
   return html.replace('</head>',()=>guestReaderHead+'</head>');

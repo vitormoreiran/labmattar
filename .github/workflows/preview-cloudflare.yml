@@ -285,6 +285,14 @@ jobs:
             grep -qi '^content-type: image/' /tmp/mesa-preview-media-headers
             test "$(wc -c < /tmp/mesa-preview-image)" -gt 32
           done < /tmp/mesa-preview-aleteia
+          video=$(node -e 'const p=require("/tmp/mesa-preview-catalog.json").state.projects.find(p=>p.id==="aleteia");const s=p.slides.find(s=>s.type==="video"&&s.included);if(!s)process.exit(1);console.log("/mesa-video/"+p.folder+"/"+s.file)')
+          status=$(curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
+            --header 'Range: bytes=0-31' --dump-header /tmp/mesa-preview-video-headers \
+            --output /tmp/mesa-preview-video -w '%{http_code}' "$base$video")
+          test "$status" = 206
+          grep -qi '^content-type: video/mp4' /tmp/mesa-preview-video-headers
+          grep -qi '^content-range: bytes 0-31/' /tmp/mesa-preview-video-headers
+          test "$(wc -c < /tmp/mesa-preview-video)" -eq 32
           echo "$(wc -l < /tmp/mesa-preview-aleteia) imagens da Aleteia servidas no Worker de prévia."
           for chapter in 1 2 4 5; do
             matches_preview "capitulo-$chapter" "scripts/mesa-capitulo-$chapter-previa.html"
@@ -306,6 +314,10 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install chromium
+      - name: Reproduzir o MP4 da Aleteia pelo convite no desktop e celular
+        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        timeout-minutes: 8
+        run: node scripts/smoke-mesa-video.mjs
       - name: Servir pacote compilado para as verificações
         shell: bash
         run: |

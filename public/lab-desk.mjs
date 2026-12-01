@@ -315,7 +315,14 @@ $('sectionFilter').onchange=e=>{filter=e.target.value;renderGallery();};if(!inMe
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{view=b.dataset.view;for(const x of document.querySelectorAll('[data-view]'))x.setAttribute('aria-pressed',String(x===b));renderGallery();};
 for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>run(async()=>{await flushText();panel=b.dataset.panel;fieldKey='';for(const x of document.querySelectorAll('[data-panel]'))x.setAttribute('aria-pressed',String(x===b));renderInspector();});
 $('inspectorFields').oninput=e=>{if(!e.target.matches('textarea'))return;pendingText=true;$('saveState').textContent='Salvando conteúdo…';clearTimeout(inputTimer);inputTimer=setTimeout(()=>run(flushText),450);};$('inspectorFields').onclick=e=>{const b=e.target.closest('[data-config]');if(b)run(()=>configure(b.dataset.config));};
-$('configure').onclick=$('largePreview').onclick=$('enlarge').onclick=()=>run(()=>configure());$('returnToPages').onclick=()=>run(backToPages);$('save').onclick=()=>run(exportProject);$('export').onclick=()=>run(async()=>{await flushText();await native(async()=>{await api.selectPage(selectedId);setMode('export');});host.document.getElementById('labOpenDelivery').click();});
+$('configure').onclick=$('largePreview').onclick=$('enlarge').onclick=()=>run(()=>configure());$('returnToPages').onclick=()=>run(backToPages);$('save').onclick=()=>run(exportProject);$('export').onclick=()=>run(async()=>{
+  await flushText();
+  await native(async()=>{
+    if(api.snapshot().currentPageId!==selectedId)await api.selectPage(selectedId);
+    setMode('export');
+    api.openDelivery();
+  });
+});
 $('present').onclick=()=>run(present);$('closePresentation').onclick=()=>$('presentationPreview').close();$('presentationPreview').addEventListener('close',closePresentation);
 for(const [id,delta]of [['back',-1],['forward',1]])$(id).onclick=()=>run(async()=>{await flushText();await native(async()=>{const moved=moveSelected(api.snapshot().document,selectedId,delta,context().photoCatalog);await apply(moved.document,moved.id);});});
 $('duplicate').onclick=()=>run(async()=>{await flushText();await native(async()=>{const result=duplicatePage(api.snapshot().document,selectedId,context().photoCatalog);await apply(result.document,result.id);});});
@@ -391,7 +398,6 @@ if(requested&&STORY_PRESETS.some(p=>p.id===requested)){const url=new URL(locatio
 function connectMesaLibrary(){
   $('import').textContent='Abrir arquivo';
   $('save').textContent='Baixar projeto';
-  $('export').hidden=true;
   const source=document.createElement('a');
   source.id='montar-source';
   source.target='_top';
@@ -423,7 +429,7 @@ function connectMesaLibrary(){
   $('gallery').setAttribute('aria-label','Selecionar página');
   const files=document.createElement('details'), filesLabel=document.createElement('summary'), filesMenu=document.createElement('div');
   files.className='montar-files';filesLabel.append('Arquivo',makeIcon('down'));
-  filesMenu.append($('import'),$('save'),$('presentationSettings'));
+  filesMenu.append($('import'),$('save'),$('export'),$('presentationSettings'));
   if(teamAccount){
     const refresh=document.createElement('button');
     refresh.type='button';refresh.textContent='Reabrir versão do espaço';

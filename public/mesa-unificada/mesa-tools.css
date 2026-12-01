@@ -138,7 +138,8 @@ body[data-mesa-tool="apresentacao"] :is(.montar-files,.montar-more) { position:r
   min-width:178px; max-width:calc(100vw - 22px); max-height:calc(100dvh - 120px); overflow-y:auto;
 }
 body[data-mesa-tool="apresentacao"] .montar-files #import,
-body[data-mesa-tool="apresentacao"] .montar-files #save { display:flex; }
+body[data-mesa-tool="apresentacao"] .montar-files #save,
+body[data-mesa-tool="apresentacao"] .montar-files #export { display:flex; }
 body[data-mesa-tool="apresentacao"] .montar-files #presentationSettings {
   display:grid; gap:5px; margin:5px 0 0; padding:8px 9px; border-top:1px solid var(--line); border-bottom:0;
 }

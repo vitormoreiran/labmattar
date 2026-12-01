@@ -337,16 +337,28 @@ jobs:
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           const browser = await chromium.launch();
+          const base = 'https://labmattar-mesa-previa.vitormoreiran.workers.dev';
+          const id = 'cada-corpo-abre-um-mundo-7fd88076';
+          const page = await browser.newPage({locale:'pt-BR',reducedMotion:'reduce'});
+          await page.addInitScript(()=>sessionStorage.setItem('mattar-navigation-guide-seen','1'));
+          page.on('pageerror',error=>console.error('Erro no capítulo: '+error.message));
+          page.on('response',response=>{
+            if(response.status()>=400 && response.request().resourceType()==='script')console.error(response.status()+' '+new URL(response.url()).pathname);
+          });
           try {
-            const page = await browser.newPage();
-            const id = 'cada-corpo-abre-um-mundo-7fd88076';
-            await page.goto('https://labmattar-mesa-previa.vitormoreiran.workers.dev/capitulo-2#'+id, {waitUntil:'domcontentloaded'});
+            const response = await page.request.get(base+'/mesa-api/portfolio/state');
+            const {state} = await response.json();
+            if(!state?.projects.some(project=>project.id===id&&project.active!==false))throw Error('A ficha está ausente das obras ativas na prévia.');
+            await page.goto(base+'/capitulo-2#'+id, {waitUntil:'domcontentloaded'});
             const project = page.locator('#'+id);
             await project.getByRole('heading', {name:/^cada corpo abre um mundo$/i}).waitFor({state:'attached',timeout:30000});
             const gallery = project.locator('.chapter2-gallery-count');
-            await gallery.waitFor({state:'attached'});
-            if (!(await gallery.isEnabled())) throw Error('Galeria da obra indisponível no capítulo.');
+            await gallery.click({force:true,timeout:10000});
+            await page.locator('.chapter2-lightbox[role="dialog"]').waitFor({timeout:10000});
             console.log('Cada Corpo Abre um Mundo renderizado no Portfólio, com galeria disponível.');
+          } catch(error) {
+            console.error('Cenas do capítulo:', await page.locator('.chapter2-project').evaluateAll(nodes=>nodes.map(node=>node.id)));
+            throw error;
           } finally {
             await browser.close();
           }

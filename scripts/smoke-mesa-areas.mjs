@@ -135,6 +135,13 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
       await go(page,area);
       const view=area==='acervo'?frame(page,'Acervo de modelos'):page;
       await heading(view,title).waitFor();
+      if(area==='acervo'){
+        await page.waitForFunction(()=>{
+          const library=document.querySelector('iframe[title="Acervo de modelos"]')?.contentDocument;
+          return ['modelos','mesa-controls','mesa-areas'].every(name=>library?.querySelector(`link[href$="/${name}.css"]`)?.sheet);
+        });
+        await view.locator('#model-image').evaluate(image=>image.decode());
+      }
       const target=area==='acervo'?view.locator('body'):view.locator('#mesa-'+area);
       const {content,viewport}=await target.evaluate(el=>({content:el.scrollWidth,viewport:el.ownerDocument.documentElement.clientWidth}));
       assert.ok(content<=viewport+1,`${title}: ${content}px de conteúdo em ${viewport}px de largura`);

@@ -67,6 +67,7 @@ on:
     paths:
       - '.github/workflows/preview-cloudflare.yml'
       - 'scripts/prepare-mesa-site.mjs'
+      - 'scripts/mesa-capitulo-4-previa.html'
       - 'scripts/smoke-mesa-video.mjs'
       - 'site-oficial/**'
       - 'presentations/**'

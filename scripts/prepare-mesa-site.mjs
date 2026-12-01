@@ -189,12 +189,7 @@ export async function prepareMesaSite(directory,dataRoot,{published=true}={}) {
     writeFile(outputAssets+'page-kPe09_cL.js',prepareGastroRenderer(sources[0],initial)),
     writeFile(outputAssets+'page-oorIu5QC.js',preparePortfolioRenderer(sources[1])),
     writeFile(outputAssets+'page-DSt4rUw4.js',prepareInvitationRenderer(sources[2])),
-    ...nativePaths.map(async path=>{
-      const source='scripts/mesa-'+path.slice(1)+'-previa.html',target=directory+dataRoot+path+'.txt';
-      if(path!=='/capitulo-4')return copyFile(source,target);
-      const markup=await readFile(source,'utf8');
-      await writeFile(target,switchCode(markup,'<button type="submit">ACESSAR</button>','<button type="submit" disabled="">ACESSAR</button>'));
-    }),
+    ...nativePaths.map(path=>copyFile('scripts/mesa-'+path.slice(1)+'-previa.html',directory+dataRoot+path+'.txt')),
   ]);
   const fixed=['signature-handoff.js','chapter1-autoplay.js','chapter1-opening-first-frame-20261022.jpg','chapter1-opening-startup-loop.mp4','chapter1-opening-sequence-20261022-1080.mp4','chapter1-opening-sequence-20261022-1440.mp4','mattar-assinatura.mp4','chapter2-opening-signature.mp4','chapter2-project-motion.mp4','chapter2-section-motion.mp4'];
   const paths=[...new Set([...fixed.map(name=>'/assets/'+name),'/media/01-aleteia/video-abertura.mp4',...catalog.assets.values(),...catalog.references])];

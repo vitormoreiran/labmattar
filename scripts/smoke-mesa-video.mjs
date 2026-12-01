@@ -62,12 +62,19 @@ export async function testMesaVideo(browser,base){
       try{
         const guest=await context.newPage();
         guest.setDefaultTimeout(35000);
-        await guest.addInitScript(()=>sessionStorage.setItem('mattar-navigation-guide-seen','1'));
-        await guest.goto(base+'/capitulo-4');
-        const code=guest.locator('#presentation-code'),enter=guest.locator('.client-access-form button');
+        await guest.addInitScript(()=>{try{sessionStorage.setItem('mattar-navigation-guide-seen','1');}catch{}});
+        await guest.goto(base+'/capitulo-4',{waitUntil:'domcontentloaded'});
+        const form=guest.locator('.client-access-form[data-mesa-invite-ready="true"]');
+        const code=form.locator('#presentation-code'),enter=form.locator('button[type=submit]');
+        await form.waitFor();
+        const guide=button(guest,/ENTENDI/);
+        if(await guide.isVisible())await guide.click();
         await code.fill('CODIGO-INVALIDO');
+        const rejected=guest.waitForResponse(response=>new URL(response.url()).pathname==='/mesa-api/invitations/open');
         await enter.click();
-        await status(guest,'Confira o código do convite.').waitFor();
+        const failure=await rejected;
+        assert.equal(failure.status(),404);
+        await form.locator('#presentation-access-feedback.is-error').waitFor();
         await code.fill(invite);
         const payload=guest.waitForResponse(response=>new URL(response.url()).pathname.startsWith('/convite/')&&response.status()===200);
         await enter.click();

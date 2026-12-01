@@ -37,16 +37,18 @@ export function prepareInvitationRenderer(code) {
   const start=code.indexOf(',s={SESC:'), end=code.indexOf('function l(){',start);
   if (start<0||end<0) throw Error('Estrutura do acesso por convite mudou.');
   code = 'import {useInvitation,redeemInvitation} from "/mesa-editor/site-native.mjs";\n'+code.slice(0,start)+';'+code.slice(end);
-  code=switchCode(code,'[n,l]=(0,i.useState)(``);','[n,l]=(0,i.useState)(``),copy=useInvitation();');
+  code=switchCode(code,'[n,l]=(0,i.useState)(``);','[n,l]=(0,i.useState)(``),[ready,setReady]=(0,i.useState)(false),[busy,setBusy]=(0,i.useState)(false),copy=useInvitation();(0,i.useEffect)(()=>{setReady(true)},[]);');
   for (const [field,value] of Object.entries(inviteInitial)) {
     if (field==='placeholder'||field==='feedback') continue;
     code=switchCode(code,'children:`'+value+'`','children:copy.'+field);
   }
   code=switchCode(code,'placeholder:`Digite seu código`','placeholder:copy.placeholder');
   code=switchCode(code,'children:n||`'+inviteInitial.feedback+'`','children:n||copy.feedback');
+  code=switchCode(code,'className:`client-access-form`,','className:`client-access-form`,"data-mesa-invite-ready":ready?"true":undefined,"aria-busy":busy,');
+  code=switchCode(code,'type:`submit`,children:copy.button','type:`submit`,disabled:!ready||busy,children:copy.button');
   const submit=code.indexOf('onSubmit:t=>'), stop=code.indexOf(',noValidate:',submit);
   if(submit<0||stop<0)throw Error('Formulário do convite mudou.');
-  return code.slice(0,submit)+'onSubmit:async t=>{t.preventDefault();try{await redeemInvitation(e)}catch(error){l(error.message)}}'+code.slice(stop);
+  return code.slice(0,submit)+'onSubmit:async event=>{event.preventDefault();if(!ready||busy)return;const value=new FormData(event.currentTarget).get("presentation-code");setBusy(true);l("");try{await redeemInvitation(String(value??""))}catch(error){l(error.message);setBusy(false)}}'+code.slice(stop);
 }
 
 export function preparePortfolioRenderer(code) {
@@ -187,7 +189,12 @@ export async function prepareMesaSite(directory,dataRoot,{published=true}={}) {
     writeFile(outputAssets+'page-kPe09_cL.js',prepareGastroRenderer(sources[0],initial)),
     writeFile(outputAssets+'page-oorIu5QC.js',preparePortfolioRenderer(sources[1])),
     writeFile(outputAssets+'page-DSt4rUw4.js',prepareInvitationRenderer(sources[2])),
-    ...nativePaths.map(path=>copyFile('scripts/mesa-'+path.slice(1)+'-previa.html',directory+dataRoot+path+'.txt')),
+    ...nativePaths.map(async path=>{
+      const source='scripts/mesa-'+path.slice(1)+'-previa.html',target=directory+dataRoot+path+'.txt';
+      if(path!=='/capitulo-4')return copyFile(source,target);
+      const markup=await readFile(source,'utf8');
+      await writeFile(target,switchCode(markup,'<button type="submit">ACESSAR</button>','<button type="submit" disabled="">ACESSAR</button>'));
+    }),
   ]);
   const fixed=['signature-handoff.js','chapter1-autoplay.js','chapter1-opening-first-frame-20261022.jpg','chapter1-opening-startup-loop.mp4','chapter1-opening-sequence-20261022-1080.mp4','chapter1-opening-sequence-20261022-1440.mp4','mattar-assinatura.mp4','chapter2-opening-signature.mp4','chapter2-project-motion.mp4','chapter2-section-motion.mp4'];
   const paths=[...new Set([...fixed.map(name=>'/assets/'+name),'/media/01-aleteia/video-abertura.mp4',...catalog.assets.values(),...catalog.references])];

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { createHash } from 'node:crypto';
@@ -94,17 +94,6 @@ function canonicalAsset(value) {
   return url.pathname;
 }
 
-async function recoverCadaCorpo(dictionary) {
-  const title='CADA CORPO ABRE UM MUNDO';
-  const copy=Object.keys(dictionary);
-  const summary=copy.find(text=>text.startsWith('Gastroperformance em cinco atos que reúne gastronomia'));
-  const body=copy.find(text=>text.startsWith('Cada Corpo Abre um Mundo foi uma gastroperformance'));
-  const directory='/media/novo-'+cadaCorpoId+'/adicionadas';
-  const files=(await readdir(source+directory)).filter(file=>/^[\w-]+\.webp$/i.test(file)).sort();
-  if(!summary||!body||!files.length)throw Error('O material arquivado de '+title+' está incompleto.');
-  return {title,category:'JANTARES IMERSIVOS',summary,body:[body],gallery:files.map(file=>({url:directory+'/'+file,alt:title}))};
-}
-
 function composeCatalog(preview,defaults,published,recovered) {
   const assets = new Map();
   const references = new Set();
@@ -136,7 +125,7 @@ function composeCatalog(preview,defaults,published,recovered) {
     if (!(copy.title||native.title) || !category) continue;
     copy.title||=native.title;
     const savedGallery=related?.gallery??defaults.projects[slug]?.gallery;
-    const gallery = [savedGallery,native.images?.map(url=>({url})),fallback?.gallery].find(items=>Array.isArray(items)&&items.length)||[];
+    const gallery = [savedGallery,fallback?.gallery,native.images?.map(url=>({url}))].find(items=>Array.isArray(items)&&items.length)||[];
     const list = [...gallery];
     if(slug==='aleteia'&&!liveGallery(related)&&!list.some(item=>/\.(mp4|webm)$/i.test(item.url||''))) {
       list.unshift({url:'/media/01-aleteia/video-abertura.mp4',alt:'Vídeo de abertura da Aleteia',caption:'Vídeo de abertura da Aleteia'});
@@ -155,7 +144,8 @@ function composeCatalog(preview,defaults,published,recovered) {
     const cover = slides.find(slide=>coverVideo?slide.youtube_id===coverVideo:assets.get(slug+'/'+slide.file)===canonicalAsset(coverUrl))?.file || slides[0]?.file || '';
     const coverSequence=coverUrls.map(src=>slides.find(slide=>slide.type==='image'&&assets.get(slug+'/'+slide.file)===canonicalAsset(src))?.file).filter(Boolean);
     projects.push({id:slug,folder:slug,title:copy.title,category,year:String(copy.year??''),summary:copy.summary||native.description||'',body:Array.isArray(copy.body)?copy.body:[],cover,slides,active:related?.active!==false&&!related?.hidden,
-      cover_mode:coverSequence.length>1?'sequence':'single',...(coverSequence.length>1?{cover_sequence:coverSequence,cover_interval:Math.max(2,Math.min(30,Number(native.coverInterval)||5))}:{})});
+      cover_mode:coverSequence.length>1?'sequence':'single',...(coverSequence.length>1?{cover_sequence:coverSequence,cover_interval:Math.max(2,Math.min(30,Number(native.coverInterval)||5))}:{}),
+      ...(fallback?{site_kicker:native.siteKicker??native.category??fallback.siteKicker}:{})});
   }
   const categories = (published?.previewCategories||preview.categories).map(category=>{
     const copy={...category,...published?.sections?.[category.id]};
@@ -193,7 +183,7 @@ export async function prepareMesaSite(directory,dataRoot,{published=true}={}) {
     }catch{}
   }
   const dictionaries=Object.fromEntries(await Promise.all(languages.map(async lang=>[lang,JSON.parse(await readFile(directory+dataRoot+'/i18n/'+lang+'.json','utf8'))])));
-  const recovered=await recoverCadaCorpo(dictionaries.pt);
+  const recovered=JSON.parse(await readFile(new URL('./mesa-cada-corpo-publicado.json',import.meta.url),'utf8'));
   const catalog=composeCatalog(preview,content,live,recovered);
   if(catalog.projects.length<preview.projects.length)throw Error('O catálogo completo do Portfólio não pôde ser compilado.');
   const translate=(value,lang)=>dictionaries[lang][value]||value;

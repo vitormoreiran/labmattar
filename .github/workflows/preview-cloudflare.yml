@@ -67,6 +67,7 @@ on:
     paths:
       - '.github/workflows/preview-cloudflare.yml'
       - 'scripts/prepare-mesa-site.mjs'
+      - 'scripts/mesa-cada-corpo-publicado.json'
       - 'scripts/mesa-capitulo-4-previa.html'
       - 'scripts/smoke-mesa-video.mjs'
       - 'site-oficial/**'
@@ -279,6 +280,24 @@ jobs:
             sleep 4
           done
           test "$catalog_ready" = true
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          import {readFile} from 'node:fs/promises';
+          import {extname} from 'node:path';
+          const json=async path=>JSON.parse(await readFile(path,'utf8'));
+          const original=await json('scripts/mesa-cada-corpo-publicado.json');
+          const {state}=await json('/tmp/mesa-preview-catalog.json');
+          const project=state.projects.find(item=>item.id==='cada-corpo-abre-um-mundo-7fd88076');
+          const file=url=>url.startsWith('https://i.ytimg.com/vi/')?'youtube/'+url.split('/')[4]:'site/'+createHash('sha256').update(url).digest('hex').slice(0,24)+extname(url);
+          assert.equal(project.cover,file(original.cover));
+          assert.equal(project.site_kicker,original.siteKicker);
+          assert.equal(project.summary,original.summary);
+          assert.deepEqual(project.body,original.body);
+          assert.deepEqual(project.slides.filter(slide=>slide.included).map(slide=>[slide.file,slide.type,slide.caption_official,slide.alt]),
+            original.gallery.map(slide=>[file(slide.url),slide.type,slide.caption,slide.alt]));
+          console.log('Capa, composição editorial e '+original.gallery.length+' itens na ordem publicada.');
+          JS
           node -e 'const p=require("/tmp/mesa-preview-catalog.json").state.projects.find(p=>p.id==="aleteia"); const images=p.slides.filter(s=>(s.included||s.file===p.cover)&&s.type==="image"&&s.file.startsWith("site/")); if(!images.length)process.exit(1); for(const s of images)console.log("/mesa-media/"+p.folder+"/"+s.file)' > /tmp/mesa-preview-aleteia
           while IFS= read -r asset; do
             curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
@@ -352,10 +371,13 @@ jobs:
             await page.goto(base+'/capitulo-2#'+id, {waitUntil:'domcontentloaded'});
             const project = page.locator('#'+id);
             await project.getByRole('heading', {name:/^cada corpo abre um mundo$/i}).waitFor({state:'attached',timeout:30000});
+            const kicker = await project.locator('.chapter2-kicker').textContent();
+            if(kicker.trim())throw Error('A composição original não exibe uma categoria acima do título da obra.');
             const gallery = project.locator('.chapter2-gallery-count');
             await gallery.click({force:true,timeout:10000});
-            await page.locator('.chapter2-lightbox[role="dialog"]').waitFor({timeout:10000});
-            console.log('Cada Corpo Abre um Mundo renderizado no Portfólio, com galeria disponível.');
+            const lightbox=page.locator('.chapter2-lightbox[role="dialog"]');
+            await lightbox.locator('iframe[src$="/embed/0l4PyO6ii3s"]').waitFor({state:'attached',timeout:10000});
+            console.log('Cada Corpo Abre um Mundo renderizado na composição original, com o vídeo no início da galeria.');
           } catch(error) {
             console.error('Cenas do capítulo:', await page.locator('.chapter2-project').evaluateAll(nodes=>nodes.map(node=>node.id)));
             throw error;

@@ -123,7 +123,15 @@ function expandPortfolio(state) {
   if(state.catalog===2) {
     const current={...state,site_categories:native.categories};
     const restored=native.projects.find(project=>project.id==='cada-corpo-abre-um-mundo-7fd88076');
-    if(!restored||state.projects.some(project=>project.id===restored.id))return current;
+    if(!restored)return current;
+    const position=state.projects.findIndex(project=>project.id===restored.id);
+    if(position>=0){
+      const project=state.projects[position];
+      if(project.site_kicker!==undefined)return current;
+      const projects=[...state.projects];
+      projects[position]=restoreCadaCorpoComposition(project,restored);
+      return {...current,projects};
+    }
     const projects=[...state.projects];
     const anchor=projects.findIndex(project=>project.id==='poiesis');
     projects.splice(anchor<0?projects.length:anchor+1,0,structuredClone(restored));
@@ -142,6 +150,22 @@ function expandPortfolio(state) {
     }
   }
   return {...state,catalog:2,projects,site_categories:base.site_categories,project_categories:[...new Set([...(state.project_categories||[]),...base.project_categories])]};
+}
+
+function restoreCadaCorpoComposition(project,restored) {
+  const updated={...project,site_kicker:restored.site_kicker};
+  // Older offline builds offered the preserved photos in filename order.
+  const photos=restored.slides.filter(slide=>slide.type==='image'&&slide.included)
+    .map(slide=>[slide.file,siteMedia.get(restored.folder+'/'+slide.file)])
+    .sort((a,b)=>a[1].localeCompare(b[1]));
+  const hasFallbackOrder=photos.length>0&&project.slides.length===photos.length
+    &&project.slides.every((slide,index)=>slide.file===photos[index][0]);
+  if(!hasFallbackOrder)return updated;
+  const previous=new Map(project.slides.map(slide=>[slide.file,slide]));
+  updated.slides=restored.slides.map(slide=>previous.get(slide.file)||structuredClone(slide));
+  if(project.cover===photos[0][0]&&project.cover_mode!=='sequence')updated.cover=restored.cover;
+  if(!project.year)updated.year=restored.year;
+  return updated;
 }
 
 function validateNativeCopy(state,scope) {

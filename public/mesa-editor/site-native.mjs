@@ -96,7 +96,7 @@ function contentOf(state) {
       const cover=media(project,project.slides.find(slide=>slide.file===project.cover))||gallery[0]?.url||'/assets/casa-das-palmeiras.jpg';
       const coverSequence=project.cover_mode==='sequence'?(project.cover_sequence||[]).map(file=>media(project,project.slides.find(slide=>slide.file===file))).filter(Boolean):[];
       projects[project.id]={title:project.title,year:project.year,summary:project.summary,body:project.body,cover,coverSequence,coverInterval:project.cover_interval,gallery};
-      previewProjects.push({slug:project.id,category,title:project.title,description:project.summary,cover,images:gallery.map(slide=>slide.url)});
+      previewProjects.push({slug:project.id,category:project.site_kicker??category,title:project.title,description:project.summary,cover,images:gallery.map(slide=>slide.url)});
     }
     const original=definitions.get(category);
     const id=original?.id||category.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'categoria-'+start;

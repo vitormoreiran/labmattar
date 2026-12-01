@@ -70,6 +70,7 @@ on:
       - 'scripts/mesa-cada-corpo-publicado.json'
       - 'scripts/mesa-capitulo-4-previa.html'
       - 'scripts/smoke-mesa-video.mjs'
+      - 'scripts/smoke-mesa-workbench.mjs'
       - 'site-oficial/**'
       - 'presentations/**'
       - 'scripts/*official*'
@@ -349,6 +350,10 @@ jobs:
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         timeout-minutes: 8
         run: node scripts/smoke-mesa-video.mjs
+      - name: Validar a interface de Montar e Compor
+        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        timeout-minutes: 6
+        run: node scripts/smoke-mesa-workbench.mjs
       - name: Conferir Cada Corpo Abre um Mundo no capítulo do Portfólio
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         shell: bash

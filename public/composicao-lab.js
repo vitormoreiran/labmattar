@@ -5,6 +5,7 @@
   const board=by("labArtboard");
   if(!board)return;
   const storageKey="labmattar-composicao-lab-v1";
+  const thumbnailMode=new URLSearchParams(location.search).get("thumbnail")==="1";
   const signatureSymbols=new Set(["M.svg",...Array.from({length:9},(_,i)=>"vaso_"+String(i+1).padStart(2,"0")+".svg")]);
   const signatureCorners=["tl","tr","bl","br"];
   const signatureKinds=new Set(["none","brand","symbol","symbol-label","text"]);
@@ -211,7 +212,7 @@
     return result;
   }
   let state=copy(presets[defaultPreset]);
-  try{const saved=JSON.parse(localStorage.getItem(storageKey));if(saved)state=sanitize(saved)}catch{}
+  try{const saved=thumbnailMode?null:JSON.parse(localStorage.getItem(storageKey));if(saved)state=sanitize(saved)}catch{}
   // M's material survives a temporary "Sem M"; the visible application
   // controls do not create another data model or change the document schema.
   let lastMContent=state.mContent==="off"?(state.background==="photo"?"photo":"solid"):state.mContent;
@@ -372,6 +373,7 @@
   function save(){
     window.dispatchEvent(new CustomEvent("labmattar:composition-change",{detail:{persist:false}}));
     if(window.LabPages?.persist)return window.LabPages.persist();
+    if(thumbnailMode)return;
     try{
       localStorage.setItem(storageKey,JSON.stringify(state));
       by("labSaveState").textContent="Configuração salva neste navegador / não publicada.";
@@ -1629,4 +1631,3 @@
   window.addEventListener("resize",requestMeasurement,{passive:true});
   render();
 })();
-

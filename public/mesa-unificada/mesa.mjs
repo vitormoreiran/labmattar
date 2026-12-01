@@ -329,10 +329,10 @@ function setContext(screen,action) {
   review.hidden=!target;
   review.dataset.mesaApprovals=screen==='obra'?'portfolio':'site';
   review.dataset.reviewTarget=target||'';
-  detail.hidden = !['obra','capitulo','contato','gastro','convite','montar','nova'].includes(screen);
+  detail.hidden = !['obra','capitulo','contato','gastro','convite','nova'].includes(screen);
   if (detail.hidden) return;
-  if (screen==='montar'||screen==='nova') {
-    back.href='#montar';label.textContent='Criações';get('mesa-destination').textContent=screen==='montar'?'Edição':'Nova criação';
+  if (screen==='nova') {
+    back.href='#montar';label.textContent='Criações';get('mesa-destination').textContent='Nova criação';
     return;
   }
   const portfolio = screen==='obra';

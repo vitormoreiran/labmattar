@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+
+async function downloadFrom(page,editor,id,extension){
+  const [download]=await Promise.all([
+    page.waitForEvent('download',{timeout:90000}),
+    editor.locator('#'+id).click(),
+  ]);
+  assert.equal(await download.failure(),null);
+  assert.ok(download.suggestedFilename().endsWith('.'+extension));
+  const bytes=await readFile(await download.path());
+  assert.ok(bytes.length>900);
+  await editor.locator('#labDeliveryDialog[aria-busy="false"]').waitFor();
+  return bytes;
+}
+
+export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
+  const button=(scope,name)=>scope.getByRole('button',{name,exact:true});
+  async function start(viewport) {
+    const context=await browser.newContext({viewport,locale:'pt-BR',reducedMotion:'reduce',acceptDownloads:true,isMobile:viewport.width<=450,hasTouch:viewport.width<=450});
+    const page=await context.newPage();
+    page.setDefaultTimeout(25000);
+    page.on('dialog',dialog=>dialog.accept());
+    await page.goto(base+'/mesa-unificada#montar/nova/apresentacao',{waitUntil:'domcontentloaded'});
+    await page.getByLabel('Nome do projeto').fill('Validação da mesa');
+    await button(page,'Criar rascunho').click();
+    const lab=page.frameLocator('iframe[title="Laboratório de Composição"]');
+    await lab.getByRole('heading',{name:'Validação da mesa',exact:true}).waitFor();
+    const editor=lab.frameLocator('#engine');
+    const board=editor.locator('#labArtboard');
+    await board.waitFor();
+    return {context,page,lab,editor,board};
+  }
+  const desktop=await start({width:1440,height:920});
+  try {
+    const {page,lab,editor,board}=desktop;
+    const outline=lab.getByRole('complementary',{name:'Páginas da criação'});
+    const stage=editor.locator('.lm-lab-stage');
+    const inspector=editor.locator('.lm-lab-inspector');
+    const footer=lab.locator('#montar-page-tools');
+    assert.equal(await page.locator('#mesa-detailbar').isVisible(),false);
+    assert.equal(await editor.locator('.lm-lab-prep').isVisible(),false);
+    assert.equal(await stage.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(233, 232, 228)');
+    assert.ok((await stage.boundingBox()).width>600);
+    assert.ok((await footer.boundingBox()).y>(await lab.locator('#engine').boundingBox()).y);
+    await outline.locator('.montar-page-image img[src^="data:image/webp"]').first().waitFor({timeout:35000});
+    await button(outline,'Lista').click();
+    assert.equal(await outline.locator('.montar-page-image').first().isVisible(),false);
+    await button(outline,'Miniaturas').click();
+    assert.equal(await outline.locator('.montar-page-image').first().isVisible(),true);
+    const left=outline.getByRole('separator');
+    const leftBefore=(await outline.boundingBox()).width;
+    await left.press('ArrowRight');
+    assert.ok((await outline.boundingBox()).width>leftBefore);
+    const rightWidth=(await inspector.boundingBox()).width;
+    await inspector.getByRole('separator').press('ArrowLeft');
+    assert.ok((await inspector.boundingBox()).width>rightWidth);
+    await button(lab,'Páginas').click();
+    assert.equal(await outline.isVisible(),false);
+    await button(lab,'Páginas').click();
+    assert.equal(await outline.isVisible(),true);
+    await button(lab,'Inspetor').click();
+    assert.equal(await inspector.isVisible(),false);
+    await button(lab,'Inspetor').click();
+    assert.equal(await inspector.isVisible(),true);
+    const zoom=()=>board.getAttribute('data-preview-zoom').then(Number);
+    const fit=await zoom();
+    await button(lab,'Aumentar zoom').click();
+    assert.ok(await zoom()>fit);
+    await button(lab,'Ajustar à área').click();
+    assert.ok(Math.abs(await zoom()-fit)<.02);
+    assert.equal(await button(editor,'Animar texto').isVisible(),true);
+    await button(editor,'Imagem').click();
+    assert.equal(await button(editor,'Animar texto').isVisible(),false);
+    assert.equal(await button(editor,'Escolher imagem').isVisible(),true);
+    await button(editor,'Vídeo').click();
+    assert.equal(await button(editor,'Escolher vídeo').isVisible(),true);
+    await button(editor,'Página').click();
+    await editor.getByText('Proporção da página',{exact:true}).waitFor();
+    await button(editor,'Texto').click();
+    await editor.locator('#labTitleInput').fill('Capa preservada');
+    await button(lab,'Próxima página').click();
+    await lab.getByText('Página 02 / 02',{exact:true}).waitFor();
+    await button(lab,'Página anterior').click();
+    await lab.getByText('Página 01 / 02',{exact:true}).waitFor();
+    assert.equal(await editor.locator('#labTitleInput').inputValue(),'Capa preservada');
+    await button(lab,'Próxima página').click();
+    await button(outline,'Adicionar página').click();
+    await lab.getByText('Página 03 / 03',{exact:true}).waitFor();
+    const cards=outline.locator('button[data-page]');
+    const from=await cards.last().locator('.mesa-sort-grip').boundingBox();
+    const to=await cards.nth(1).boundingBox();
+    await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+    await page.mouse.down();
+    await page.mouse.move(to.x+38,to.y+to.height*.18,{steps:14});
+    await outline.locator('[data-sort-drop]').waitFor();
+    await page.mouse.up();
+    await lab.getByText('Página 02 / 03',{exact:true}).waitFor();
+    const names=()=>lab.locator('body').evaluate(()=>window.LabDesk.snapshot().document.pages.map(item=>item.name));
+    const order=await names();
+    assert.equal(order[1],'Nova página');
+    await lab.getByText('Arquivo',{exact:true}).click();
+    await button(lab,'Exportar').click();
+    const delivery=editor.locator('#labDeliveryDialog');
+    await delivery.waitFor();
+    const report=()=>delivery.evaluate(()=>window.LabPages.lastExport);
+    const pdf=await downloadFrom(page,editor,'labExportPdf','pdf');
+    assert.equal(pdf.toString('ascii',0,5),'%PDF-');
+    assert.equal([...pdf.toString('latin1').matchAll(/\/Type\s*\/Page\b/g)].length,3);
+    assert.deepEqual((await report()).pages.map(item=>item.name),order);
+    await editor.locator('[data-delivery-format="html"]').click();
+    const html=(await downloadFrom(page,editor,'labExportHtml','html')).toString('utf8');
+    assert.match(html,/<!doctype html>/i);
+    const saved=html.match(/<script type="application\/json" id="project">([\s\S]*?)<\/script>/);
+    assert.ok(saved);
+    const exported=JSON.parse(saved[1]);
+    assert.deepEqual(exported.pages.map(item=>item.name),order);
+    assert.equal(exported.pages[0].composition.pages[0].text.title.value,'Capa preservada');
+    await editor.locator('[data-delivery-format="png"]').click();
+    const png=await downloadFrom(page,editor,'labExportPng','png');
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1920,1080]);
+    if(checkVideo){
+      await editor.locator('[data-delivery-format="mp4"]').click();
+      await editor.locator('#labVideoScope').selectOption('current');
+      await editor.locator('#labVideoQuality').selectOption('hd');
+      await editor.locator('#labVideoSeconds').fill('2');
+      const mp4=await downloadFrom(page,editor,'labExportMp4','mp4');
+      assert.equal(mp4.toString('ascii',4,8),'ftyp');
+      const video=await report();
+      assert.deepEqual([video.width,video.height,video.seconds,video.pages.length],[1280,720,2,1]);
+    }
+    await editor.locator('#labDeliveryBack').click();
+    await lab.getByText('Página 02 / 03',{exact:true}).waitFor();
+    assert.deepEqual(await names(),order);
+    console.log('Exportação real: PDF de 3 páginas, site HTML em ordem, PNG 1920 × 1080'+(checkVideo?' e MP4 de 2 segundos.':'.'));
+    console.log('Montar desktop: barra única, miniaturas reais, reordenação, painéis, zoom e edição preservada.');
+  } finally {
+    await desktop.context.close();
+  }
+  const mobile=await start({width:390,height:844});
+  try {
+    const {page,lab,editor}=mobile;
+    const outline=lab.getByRole('complementary',{name:'Páginas da criação'});
+    assert.equal(await outline.isVisible(),false);
+    await button(lab,'Páginas').click();
+    assert.equal(await outline.isVisible(),true);
+    await outline.locator('button[data-page]').last().click();
+    await lab.getByText('Página 02 / 02',{exact:true}).waitFor();
+    assert.equal(await outline.isVisible(),false);
+    await button(lab,'Inspetor').click();
+    assert.equal(await editor.locator('.lm-lab-inspector').isVisible(),false);
+    await button(lab,'Aumentar zoom').click();
+    await button(lab,'Ajustar à área').click();
+    await button(lab,'Inspetor').click();
+    await editor.locator('#labTitleInput').waitFor();
+    assert.equal(await lab.locator('body').evaluate(body=>body.scrollWidth<=innerWidth),true);
+    await lab.getByText('Arquivo',{exact:true}).click();
+    await button(lab,'Exportar').click();
+    await editor.locator('[data-delivery-format="png"]').click();
+    const png=await downloadFrom(page,editor,'labExportPng','png');
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    console.log('Montar celular: páginas recolhíveis, zoom, inspetor e download de PNG.');
+  } finally {
+    await mobile.context.close();
+  }
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const {chromium}=await import('playwright');
+  const browser=await chromium.launch();
+  try { await testMesaWorkbench(browser,'https://labmattar-mesa-previa.vitormoreiran.workers.dev'); }
+  finally { await browser.close(); }
+}

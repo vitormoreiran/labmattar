@@ -1,15 +1,10 @@
 /* The workbench inside Montar. The Laboratory's standalone controls use their own styles. */
-body[data-mesa-compor] #laboratorio {
-  --mesa-compor-paper: #f7f6f2;
-  --mesa-compor-stage: #ebe8df;
-}
-
 html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.lm-lab-prep,.lm-lab-workspace .lm-lab-inspector,.lm-lab-preview-head) {
-  background: var(--mesa-compor-paper) !important;
+  background: var(--mesa-work-paper) !important;
   border-color: var(--mesa-control-line) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-stage {
-  background: var(--mesa-compor-stage) !important;
+  background: var(--mesa-work-stage) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.lab-tool-navigation,#labStudioQuickReset,#labStudioToggle) {
   display: none !important;
@@ -27,7 +22,7 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-studio-launch {
   gap: 7px !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lab-workflow-switch {
-  background: var(--mesa-compor-paper) !important;
+  background: var(--mesa-work-paper) !important;
   border-color: var(--mesa-control-line) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lab-workflow-switch button {
@@ -52,14 +47,15 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[d
   grid-row:3 !important;
   grid-auto-rows: 44px !important;
   gap: 3px !important;
-  padding: 4px !important;
-  margin: 5px 8px 3px !important;
-  width: calc(100% - 16px) !important;
-  min-height: 54px !important;
-  height: 54px !important;
-  border: 1px solid var(--mesa-control-line) !important;
-  border-radius: 12px !important;
-  background: var(--mesa-control-hover) !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--mesa-control-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-composition-module-index > button {
   position: relative !important;
@@ -69,11 +65,11 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .
   min-height: 44px !important;
   height: 44px !important;
   padding: 0 4px !important;
-  border: 1px solid transparent !important;
-  border-radius: 8px !important;
+  border: 0 !important;
+  border-radius: 4px 4px 0 0 !important;
   background: transparent !important;
   color: var(--mesa-control-muted) !important;
-  font-size: .88rem !important;
+  font-size: 14px !important;
   font-weight: 500 !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
@@ -84,15 +80,14 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .
   display: none !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-composition-module-index > button[aria-pressed="true"] {
-  background: var(--mesa-control-fill) !important;
-  border-color: var(--mesa-control-line) !important;
+  background: transparent !important;
   color: var(--mesa-control-text) !important;
-  box-shadow: 0 1px 3px #29201516 !important;
+  box-shadow: none !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-composition-module-index > button[aria-pressed="true"]::after {
   content:"";
   position:absolute;
-  inset:auto calc(50% - 6px) 5px;
+  inset:auto 8px 0;
   height:2px;
   border-radius:2px;
   background:var(--mesa-control-accent);
@@ -127,7 +122,7 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[d
   overscroll-behavior:contain;
   scroll-padding:14px;
   scrollbar-width:thin;
-  padding:12px 14px 22px;
+  padding:16px 18px 26px;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content > .lm-composition-module[data-mesa-active] {
   display:block !important;
@@ -355,4 +350,98 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(button,summary,
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-mesa-compor] #laboratorio :is(button,summary) { transition: none !important; }
+}
+
+html body.lm-studio-open[data-mesa-compor] main #laboratorio.lm-lab {
+  grid-template-rows:minmax(0,1fr) !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.lm-lab-prep,.lm-lab-preview-head) {
+  display:none !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-workspace {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) var(--mesa-inspector-width,342px) !important;
+  grid-template-rows:minmax(0,1fr) !important;
+  grid-template-areas:"preview controls" !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-preview {
+  grid-area:preview !important;
+  grid-template-rows:minmax(0,1fr) auto !important;
+  background:var(--mesa-work-stage) !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-stage {
+  display:grid !important;
+  place-items:safe center !important;
+  padding:clamp(10px,2vw,30px) !important;
+  overflow:auto !important;
+  overscroll-behavior:contain;
+  touch-action:pan-x pan-y;
+  border:0 !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.lm-lab-artboard-frame,.lm-lab-board) { box-shadow:none !important; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-artboard-frame {
+  max-width:none !important; max-height:none !important;
+  outline:1px solid #18181836;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-workspace .lm-lab-inspector {
+  position:relative !important;
+  grid-area:controls !important;
+  width:100% !important; min-width:0 !important; max-width:none !important;
+  border:0 !important;
+  border-left:1px solid var(--mesa-control-line) !important;
+}
+html body.lm-studio-open[data-mesa-compor][data-mesa-properties-hidden] main #laboratorio .lm-lab-workspace {
+  grid-template-columns:minmax(0,1fr) !important;
+  grid-template-areas:"preview" !important;
+}
+html body.lm-studio-open[data-mesa-compor][data-mesa-properties-hidden] main #laboratorio .lm-lab-workspace .lm-lab-inspector {
+  display:none !important;
+}
+body[data-mesa-compor] #laboratorio .mesa-pane-resize { inset:0 auto 0 0; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #labWorkflowContext {
+  min-height:40px !important;
+  padding:11px 18px !important;
+  font-size:14px !important;
+  color:var(--mesa-control-text);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content :is(label,summary,button,.lm-lab-field-title,legend) {
+  font-size:13px !important;
+  letter-spacing:0 !important;
+  text-transform:none !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content :is(input[type="text"],input[type="number"],select,textarea) {
+  border-radius:4px !important;
+  font-size:15px !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust {
+  margin-block:12px !important;
+  border:0 !important;
+  border-top:1px solid var(--mesa-control-line) !important;
+  border-radius:0 !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust > summary {
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  padding-inline:0 !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust > summary:hover { background:var(--mesa-control-hover) !important; }
+body[data-mesa-compor] .mesa-text-motion {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  border-top:1px solid var(--mesa-control-line); padding-top:10px;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-motion #labMotionPlay {
+  display:inline-flex !important; align-items:center !important; gap:7px;
+  min-height:40px !important; border:0 !important; padding:0 9px !important;
+  background:var(--mesa-control-hover) !important; border-radius:4px !important;
+}
+body[data-mesa-compor] .mesa-text-motion #labMotionPlayText { display:inline !important; text-transform:none !important; }
+@media (max-width:700px) {
+  body[data-mesa-compor] .mesa-pane-resize { display:none; }
+  html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-workspace .lm-lab-inspector {
+    border-left:0 !important; border-top:1px solid var(--mesa-control-line) !important;
+  }
 }

@@ -12,6 +12,30 @@
   --mesa-control-ease: 140ms ease;
   --mesa-popover-shadow: 0 4px 12px #29201510, 0 18px 40px #29201516;
 }
+body:is([data-mesa-tool="apresentacao"],[data-mesa-compor]) {
+  --mesa-work-paper:#f7f6f2;
+  --mesa-work-stage:#e9e8e4;
+  --mesa-control-text:#181818;
+  --mesa-control-ink:#181818;
+  --mesa-control-muted:#514f4a;
+  --mesa-control-line:#d4d2cb;
+  --mesa-control-fill:#f7f6f2;
+  --mesa-control-hover:#edebe7;
+  --mesa-control-active:#e9e8e4;
+  --mesa-control-accent:#e22e24;
+  --mesa-control-radius:4px;
+}
+.mesa-pane-resize {
+  position:absolute;
+  inset:0 0 0 auto;
+  z-index:4;
+  width:9px;
+  cursor:col-resize;
+  touch-action:none;
+}
+.mesa-pane-resize:is(:hover,:focus-visible,:active) {
+  background:linear-gradient(90deg,transparent 45%,var(--mesa-control-accent) 45% 60%,transparent 60%);
+}
 
 body[data-mesa-controls] :is(
   button:not(.page-card, .card, .project, .coverChoice, #inspectorBackdrop, .montar-backdrop),
@@ -212,6 +236,12 @@ body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #
   border: 1.35px solid currentColor;
   border-radius: 2.5px;
   background: linear-gradient(currentColor,currentColor) 3px center / 1px 100% no-repeat;
+}
+.mesa-icon[data-icon="properties"]::before {
+  inset:2px 0;
+  border:1.3px solid currentColor;
+  border-radius:2px;
+  background:linear-gradient(currentColor,currentColor) right 4px center / 1px 100% no-repeat;
 }
 .mesa-icon[data-icon="close"]::before {
   inset: 2px;

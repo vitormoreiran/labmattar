@@ -1,3 +1,5 @@
+import {resizePane} from './mesa-pane-resize.mjs';
+
 export function installMesaCompor(host) {
   const doc = host.document;
   const get = id => doc.getElementById(id);
@@ -234,12 +236,17 @@ export function installMesaCompor(host) {
   get('labOpenDelivery').replaceChildren('Exportar');
   get('labMotionPlayText').textContent = 'Animar texto';
   lab.querySelector('.lm-studio-help-label').textContent = 'Ajuda';
+  const animate = get('labMotionPlay');
+  animate.setAttribute('aria-label','Animar texto');
+  const motionActions = make('div','','mesa-text-motion');
+  motionActions.append(animate,get('labMotionStatus'));
+  textPanel.append(motionActions);
 
   const scroll = make('div','','mesa-compor-scroll');
   scroll.id = 'mesa-compor-content';
   scroll.dataset.mesaInspectorScroll = '';
   const studyActions = make('div','','mesa-compor-study-actions');
-  studyActions.append(get('labReset'),get('labUndoReset'));
+  studyActions.append(get('labTourStudioHelp'),get('labReset'),get('labUndoReset'));
   const study = disclosure('Ações do estudo',studyActions);
   surfacePanel.before(scroll);
   scroll.append(pageTools,textPanel,mediaPanel,surfacePanel,signaturePanel,study);
@@ -308,7 +315,7 @@ export function installMesaCompor(host) {
     const current = choices.indexOf(event.target);
     if (current < 0 || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 :
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length-1 :
       (current + (event.key === 'ArrowLeft' ? choices.length-1 : 1)) % choices.length;
     choices[next].focus();
     choices[next].click();
@@ -327,10 +334,29 @@ export function installMesaCompor(host) {
   for (const name of ['mesa-controls','mesa-compor']) {
     const sheet = make('link');
     sheet.rel = 'stylesheet';
-    sheet.href = '/mesa-unificada/'+name+'.css'+(name==='mesa-compor'?'?v=20261128-areas':'');
+    sheet.href = '/mesa-unificada/'+name+'.css?v=workbench';
     doc.head.append(sheet);
   }
   library.classList.add('mesa-compor-media-settings');
   doc.body.dataset.mesaCompor = '';
+  const splitter=make('div','','mesa-pane-resize');
+  splitter.tabIndex=0;
+  splitter.setAttribute('role','separator');
+  splitter.setAttribute('aria-label','Largura do inspetor');
+  splitter.setAttribute('aria-orientation','vertical');
+  inspector.id ||= 'mesa-properties';
+  splitter.setAttribute('aria-controls',inspector.id);
+  inspector.prepend(splitter);
+  resizePane(splitter,{
+    key:'labmattar-inspector-width',initial:342,min:290,max:()=>Math.max(290,Math.min(470,host.innerWidth-360)),direction:-1,
+    apply:width=>lab.style.setProperty('--mesa-inspector-width',width+'px'),
+  });
+  host.dispatchEvent(new host.Event('resize'));
   text.click();
+  return {
+    showInspector(show){
+      doc.body.toggleAttribute('data-mesa-properties-hidden',!show);
+      host.dispatchEvent(new host.Event('resize'));
+    },
+  };
 }

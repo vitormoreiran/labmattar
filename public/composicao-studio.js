@@ -69,7 +69,7 @@
     const typing=document.activeElement?.matches('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file])');
     lab.dataset.keyboard=String(Boolean(active&&innerWidth<=1180&&typing&&height<largestViewportHeight*.75));
     document.documentElement.style.setProperty("--lm-app-h",height+"px");
-    if(innerWidth>1180){previewExpanded=false;previewZoom=1;lab.dataset.previewExpanded="false";}
+    if(innerWidth>1180&&!document.body.hasAttribute("data-mesa-compor")){previewExpanded=false;previewZoom=1;lab.dataset.previewExpanded="false";}
     document.body.classList.toggle("lm-phone-layout",window.innerWidth<=700);
     document.body.classList.toggle("lm-tablet-layout",window.innerWidth>700&&window.innerWidth<=1180);
   }
@@ -138,16 +138,19 @@
     const format=artboard.dataset.format||"horizontal";
     const [logicalW,logicalH]=logicalSizes[format]||logicalSizes.horizontal;
     const compact=active&&innerWidth<=1180;
+    const mesa=document.body.hasAttribute("data-mesa-compor");
+    const stageOnly=previewExpanded||(mesa&&document.body.hasAttribute("data-mesa-properties-hidden"));
     refreshPreviewControls();
     const workspace=lab.querySelector(".lm-lab-workspace");
     if(workspace){
       if(compact){
         const split=innerWidth>700||(innerWidth>=560&&innerWidth>innerHeight);
         workspace.style.setProperty("display","grid","important");
-        workspace.style.setProperty("grid-template-columns",split&&!previewExpanded?'minmax(0,1fr) minmax(280px,42%)':'minmax(0,1fr)',"important");
-        workspace.style.setProperty("grid-template-areas",previewExpanded?'"preview"':split?'"preview controls"':'"preview" "controls"',"important");
+        const side=mesa?'minmax(0,min(var(--mesa-inspector-width,342px),46%))':'minmax(280px,42%)';
+        workspace.style.setProperty("grid-template-columns",split&&!stageOnly?'minmax(0,1fr) '+side:'minmax(0,1fr)',"important");
+        workspace.style.setProperty("grid-template-areas",stageOnly?'"preview"':split?'"preview controls"':'"preview" "controls"',"important");
         let rows="minmax(0,1fr)";
-        if(!split&&!previewExpanded){
+        if(!split&&!stageOnly){
           const total=workspace.clientHeight,reserved=Math.min(350,Math.max(240,total*.6));
           const page=(workspace.clientWidth-16)*logicalH/logicalW+60;
           const height=lab.dataset.keyboard==='true'?44:Math.max(140,Math.min(page,total-reserved));
@@ -177,11 +180,11 @@
     // In the full editor, use the available workspace even above 100% zoom.
     // Reserve 5% on each side on desktop; smaller screens keep their full
     // usable preview. A single scale preserves every element's proportions.
-    const occupancy=active&&window.innerWidth>1180?.9:1;
+    const occupancy=active&&window.innerWidth>1180&&!mesa ? .9 : 1;
     const fitW=Math.min(maxW,stage.clientWidth*occupancy);
     const fitH=Math.min(maxH,stage.clientHeight*occupancy);
     const fit=Math.min(fitW/logicalW,fitH/logicalH);
-    const scale=(active?fit:Math.min(fit,1))*(compact&&previewExpanded?previewZoom:1);
+    const scale=(active?fit:Math.min(fit,1))*(mesa||compact&&previewExpanded?previewZoom:1);
 
     // Only Title has its existing format/scale control. Corpo and Detalhe
     // come exclusively from manual-headings.css, at logical export-page size.

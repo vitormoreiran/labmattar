@@ -16,6 +16,7 @@ import {moveSectionTo} from './lab-desk-model.mjs';
 const by=id=>document.getElementById(id),copy=value=>JSON.parse(JSON.stringify(value));
 const board=by('labArtboard'),bridge=()=>window.LabProductionBridge;
 const key='labmattar-pages-v1';
+const thumbnailMode=new URLSearchParams(location.search).get('thumbnail')==='1';
 const uid=prefix=>prefix+'-'+crypto.randomUUID();
 const notify=(message,error=false)=>{by('labPagesStatus').textContent=message;by('labPagesStatus').dataset.state=error?'error':'idle';by('labExportStatus').textContent=message;by('labExportStatus').dataset.state=error?'error':busy?'busy':'idle';};
 let imageAssets=[],galleryEditor=null,story=null,storyEditor=null;
@@ -34,7 +35,7 @@ function commit(){
   clearTimeout(timer);if(sections)syncSectionBackground();const old=pages[current];pages[current]=nativePage(old.id,old.name,old.motions,old.clips||[],old.backgroundVideo||null,old.gallery||null);
   pages=syncStoryReading(pages,current,story,bridge().snapshot().photoCatalog);
   pages=applyDocumentSignature(pages,documentSignature,bridge().snapshot().photoCatalog);
-  const result=persistProjectDraft(localStorage,key,{document:sequenceDocument(name,pages,sections,documentSignature,imageAssets,story),current,enabled});
+  const result=thumbnailMode?{ok:true,message:''}:persistProjectDraft(localStorage,key,{document:sequenceDocument(name,pages,sections,documentSignature,imageAssets,story),current,enabled});
   by('labSaveState').textContent=result.message;by('labSaveState').dataset.state=result.ok?'success':'error';
   if(!result.ok)notify(result.message,true);
   renderPages();applySectionVisual();galleryEditor?.render();
@@ -100,9 +101,10 @@ function renderPages(){
   pages.forEach((page,index)=>select.add(new Option(String(index+1).padStart(2,'0')+' / '+page.name,String(index))));
   select.value=String(current);by('labPageName').value=pages[current].name;by('labSequenceName').value=name;
   by('labPageCount').textContent=`${current+1} / ${pages.length}`;
-  by('labWorkflowContext').textContent=`${sections?sections.find(section=>section.id===pages[current].sectionId).name+' / ':''}${pages[current].name}`;
+  const inMesa=document.body.hasAttribute('data-mesa-compor');
+  by('labWorkflowContext').textContent=`${sections&&!inMesa?sections.find(section=>section.id===pages[current].sectionId).name+' / ':''}${pages[current].name}`;
   storyEditor?.render();
-  if(story){const topic=story.topics.find(item=>item.pageIds.includes(pages[current].id));by('labPageCount').textContent=(story.topics.indexOf(topic)+1)+' / '+story.topics.length+' SEÇÕES';by('labWorkflowContext').textContent=storyLabel({story,pages},topic.id)+' / '+pages[current].name;renderSectionControls();return;}
+  if(story){const topic=story.topics.find(item=>item.pageIds.includes(pages[current].id));by('labPageCount').textContent=(story.topics.indexOf(topic)+1)+' / '+story.topics.length+' SEÇÕES';if(!inMesa)by('labWorkflowContext').textContent=storyLabel({story,pages},topic.id)+' / '+pages[current].name;renderSectionControls();return;}
   const listKey=JSON.stringify([sections,pages.map((page,index)=>[page.id,page.name,page.sectionId,page.composition.pages[0].surface.format,index===current])]);
   if(listKey!==pageListKey){
     const list=by('labPageList');list.replaceChildren();const targets=new Map();
@@ -797,7 +799,7 @@ async function init(){
     workspace:setWorkspaceView,thumbnail:deskThumbnail,isBusy:deliveryBusy,
     export:exportSequence,openDelivery,kind:SEQUENCE_KIND};
   try{
-    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    const saved=thumbnailMode?null:JSON.parse(localStorage.getItem(key)||'null');
     if(saved){const result=readSequence(saved.document,bridge().snapshot().photoCatalog,catalog);
       switching=true;story=result.story||null;pageListKey='';imageAssets=result.imageAssets||[];sections=result.sections||null;registerPhotos(result.photoCatalog);pages=result.pages.map(({state,...page})=>page);documentSignature=copy(result.signature||result.pages[0].state.signature);pages=applyDocumentSignature(pages,documentSignature,result.photoCatalog);name=result.name;enabled=saved.enabled;current=Math.min(Number(saved.current)||0,pages.length-1);
       bridge().restore({...result.pages[current].state,signature:documentSignature});by('labExportSize').value=String(pages[current].composition.output.maxEdge);switching=false;await settled();}
@@ -980,4 +982,3 @@ async function init(){
   const modelId=new URLSearchParams(location.search).get('modelo');
   if(modelId)openStoryPreset(modelId).catch(error=>notify(error.message,true)).finally(()=>{const url=new URL(location.href);url.searchParams.delete('modelo');history.replaceState(null,'',url);});
 }
-

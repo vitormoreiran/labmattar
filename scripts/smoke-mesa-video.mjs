@@ -27,9 +27,9 @@ export async function testMesaVideo(browser,base){
     await button(creation,'Criar em Montar').click();
     const lab=page.frameLocator('iframe[title="Laboratório de Composição"]');
     await lab.getByRole('heading',{name:title,exact:true}).waitFor();
-    await status(lab,'Página 1 de 6').waitFor();
+    await status(lab,'Página 01 / 06').waitFor();
     for(let n=0;n<5;n++)await button(lab,'Próxima página').click();
-    await status(lab,'Página 6 de 6').waitFor();
+    await status(lab,'Página 06 / 06').waitFor();
     const editor=lab.frameLocator('#engine');
     const source=editor.locator('#labPageVideos video');
     await source.waitFor();

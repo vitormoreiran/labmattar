@@ -3,20 +3,30 @@
 <aside class="project-sidebar"><p class="eyebrow">APRESENTAÇÕES</p><h2 id="mount-project-heading">Projetos</h2><button id="newProject" class="new-project">Nova apresentação</button><input id="search" type="search" placeholder="Buscar projeto" aria-label="Buscar projeto"><nav id="projects" aria-label="Projetos"></nav><div class="sidebar-note">Projetos salvos neste navegador.<br>Os arquivos JSON permitem guardar e reabrir em outros computadores.</div><a href="https://identidade.labmattar.com/laboratorio#apresentacoes" target="_blank" rel="noopener" class="library-link">Ver no Laboratório</a></aside>
 <aside id="montar-outline" aria-label="Páginas da criação" hidden>
   <header><h2>Páginas</h2><button id="close-outline" type="button" aria-label="Fechar páginas" title="Fechar páginas"><span class="mesa-icon" data-icon="close" aria-hidden="true"></span></button></header>
-  <div id="montar-outline-actions"></div>
+  <div id="montar-outline-actions" role="group" aria-label="Visualização das páginas">
+    <button type="button" data-outline-view="thumbnails" aria-pressed="true">Miniaturas</button>
+    <button type="button" data-outline-view="list" aria-pressed="false">Lista</button>
+  </div>
+  <div id="montar-outline-resize" class="mesa-pane-resize" role="separator" tabindex="0" aria-label="Largura do navegador de páginas" aria-orientation="vertical" aria-controls="montar-outline"></div>
 </aside>
 <main><div class="project-heading"><div><p class="eyebrow" id="project-kind">LABORATÓRIO / APRESENTAÇÃO</p><h1 id="projectTitle">Aleteia</h1><p id="projectCount" class="muted"></p></div><div class="main-actions"><button id="newSection">Nova seção</button><button id="newPage">Adicionar página</button><button id="present" class="primary"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 3 7 5-7 5Z"/></svg>Apresentar</button></div></div>
 <div id="presentationSettings" class="presentation-settings" hidden><label for="imageScroll">Passagem das imagens</label><select id="imageScroll"><option value="vertical">Vertical</option><option value="fade">Troca suave</option><option value="horizontal">Horizontal</option></select><p>Vale para todas as seções na apresentação e no HTML exportado.</p></div>
   <div id="montar-page-tools" hidden>
     <div class="montar-page-nav" role="group" aria-label="Navegar entre páginas">
-      <button id="montar-stage-outline" type="button" aria-controls="montar-outline" aria-expanded="false"><span class="mesa-icon" data-icon="pages" aria-hidden="true"></span>Páginas</button>
+      <button id="montar-stage-outline" type="button" aria-label="Páginas" title="Páginas" aria-controls="montar-outline" aria-expanded="false"><span class="mesa-icon" data-icon="pages" aria-hidden="true"></span><span>Páginas</span></button>
       <div class="montar-stepper">
         <button id="montar-prev-page" type="button" aria-label="Página anterior" title="Página anterior" disabled><span class="mesa-icon" data-icon="back" aria-hidden="true"></span></button>
         <output id="montar-stage-page" aria-live="polite"></output>
         <button id="montar-next-page" type="button" aria-label="Próxima página" title="Próxima página" disabled><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></button>
       </div>
     </div>
+    <div class="montar-scale" role="group" aria-label="Enquadramento da composição">
+      <button id="montar-zoom-out" type="button" aria-label="Reduzir zoom" title="Reduzir zoom">−</button>
+      <button id="montar-fit" type="button" aria-label="Ajustar à área" title="Ajustar à área">Ajustar</button>
+      <button id="montar-zoom-in" type="button" aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
+    </div>
     <div class="montar-page-actions" role="group" aria-label="Ações da página">
+      <button id="montar-properties" type="button" aria-label="Inspetor" title="Inspetor" aria-pressed="true"><span class="mesa-icon" data-icon="properties" aria-hidden="true"></span><span>Inspetor</span></button>
       <details class="montar-more">
         <summary aria-label="Mais ações da página" title="Mais ações da página"><span class="mesa-icon" data-icon="more" aria-hidden="true"></span></summary>
         <div id="montar-more-options"></div>

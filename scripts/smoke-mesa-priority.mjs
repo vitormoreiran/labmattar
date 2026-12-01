@@ -178,8 +178,12 @@ async function editAndSubmit(page,base,target,copy,note){
   }else{
     await link(editor,'Voltar ao Portfólio').waitFor();
     await button(editor,'Informações e capa').click();
-    await editor.getByLabel('Resumo',{exact:true}).fill(copy);
-    await button(editor,'Aplicar alterações').click();
+    const work=editor.locator('#projectDialog');
+    await work.getByLabel('Resumo',{exact:true}).fill(copy);
+    const invalid=await work.locator('input:invalid, select:invalid, textarea:invalid').evaluateAll(fields=>fields.map(field=>field.id));
+    assert.deepEqual(invalid,[],'A ficha da Aleteia precisa poder ser editada com os valores existentes');
+    await button(work,'Aplicar alterações').press('Enter');
+    await work.waitFor({state:'hidden'});
     await button(editor,'Salvar e atualizar prévia').click();
     await editor.locator('#saveState').filter({hasText:'Salvo na prévia'}).waitFor();
   }

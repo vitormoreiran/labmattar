@@ -47,12 +47,13 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
       await site.locator('#frame-status').waitFor({state:'hidden'});
       await button(site,'Celular').click();
       assert.equal(await site.locator('#stage').getAttribute('data-size'),'narrow');
+      await site.locator('#section').selectOption('abertura');
       await button(site,'Editar seção').click();
-      await site.getByLabel('Título',{exact:true}).waitFor();
-      await site.getByLabel('Título',{exact:true}).fill('Como trabalhamos em revisão');
+      const paragraph=site.locator('#paragraph-0');
+      await paragraph.fill('Texto revisado na prévia da Mesa.');
       const chapter=site.frameLocator('#chapter-frame');
-      await chapter.getByText('Como trabalhamos em revisão',{exact:false}).first().waitFor({state:'attached'});
-      await button(site,'Fechar edição').click();
+      await chapter.locator('#proposta p').filter({hasText:/Texto revisado na prévia da Mesa/i}).first().waitFor({state:'attached'});
+      await site.locator('#close-editor').click();
     }
     await button(site,'Revisão').click();
     await page.getByText('Entre na sua conta para enviar ou decidir uma aprovação.',{exact:true}).waitFor();
@@ -76,12 +77,14 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     assert.equal(await page.locator('#mesa-detailbar').isVisible(),false);
     const addMedia=portfolio.getByText('Adicionar mídia',{exact:true});
     await addMedia.click();
-    await button(portfolio,'Adicionar imagens').waitFor();
-    await button(portfolio,'Selecionar imagem').waitFor();
+    const menu=portfolio.locator('.mesa-gallery-add');
+    await button(menu,'Adicionar imagens').waitFor();
+    await button(menu,'Selecionar imagem').waitFor();
     await page.keyboard.press('Escape');
     await button(portfolio,'Informações e capa').click();
-    await portfolio.getByLabel('Nome',{exact:true}).waitFor();
-    await button(portfolio,'Cancelar').click();
+    const work=portfolio.locator('#projectDialog');
+    await work.getByLabel('Nome',{exact:true}).waitFor();
+    await button(work,'Cancelar').click();
     await link(portfolio,'Voltar ao Portfólio').click();
     await heading(page,'Portfólio').waitFor();
     assert.equal(await page.getByRole('searchbox',{name:'Buscar obra'}).inputValue(),'cada corpo');

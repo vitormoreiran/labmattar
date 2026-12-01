@@ -66,6 +66,8 @@ on:
     branches: [main, fix/manual-symbols-verified, review/simbolos-motion-20261123, preview/mesa-unificada]
     paths:
       - '.github/workflows/preview-cloudflare.yml'
+      - 'scripts/prepare-mesa-site.mjs'
+      - 'scripts/smoke-mesa-video.mjs'
       - 'site-oficial/**'
       - 'presentations/**'
       - 'scripts/*official*'

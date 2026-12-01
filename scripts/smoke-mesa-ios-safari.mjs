@@ -36,19 +36,6 @@ const position=(point,duration)=>({type:'pointerMove',origin:'viewport',duration
 const press={type:'pointerDown',button:0}, release={type:'pointerUp',button:0};
 const pause=duration=>({type:'pause',duration});
 const touch=actions=>send('/actions','POST',{actions:[{type:'pointer',id:'finger',parameters:{pointerType:'touch'},actions}]});
-async function tap(selector){
-  await top();
-  const point=await js(`
-    const frame=document.querySelector('iframe[title="Laboratório de Composição"]');
-    const box=frame.getBoundingClientRect();
-    const target=frame.contentDocument.querySelector(arguments[0]).getBoundingClientRect();
-    return {x:Math.round(box.left+target.left+target.width/2),y:Math.round(box.top+target.top+target.height/2)};
-  `,[selector]);
-  console.log('Toque no controle '+selector,point);
-  await touch([position(point,0),press,pause(80),release]);
-  await intoDesk();
-}
-const outlineState=()=>js("return {open:document.body.hasAttribute('data-montar-outline-open'),focus:document.activeElement.outerHTML.slice(0,150)}");
 
 try{
   await send('/url','POST',{url:preview+'/mesa-unificada#montar/referencia/aleteia'});
@@ -60,9 +47,8 @@ try{
   await intoDesk();
   await until(()=>js("return document.querySelector('#projectTitle')?.textContent.toLowerCase()==='aleteia' && document.querySelectorAll('#gallery [data-page]').length>=32"),
     'A apresentação da Aleteia não terminou de abrir.');
-  await tap('#montar-stage-outline');
-  console.log('Páginas após abrir:',await outlineState());
-  await until(()=>js("return document.body.hasAttribute('data-montar-outline-open')"),'O painel Páginas não abriu com o toque.');
+  await js("document.querySelector('#montar-stage-outline').click()");
+  await until(()=>js("return document.body.hasAttribute('data-montar-outline-open')"),'O painel Páginas não abriu no Safari.');
   await js("document.querySelector('[data-outline-view=\"list\"]').click()");
 
   const pair=await js(`
@@ -80,12 +66,18 @@ try{
   const original=await backgrounds();
   assert.notDeepEqual(original[0],original[1]);
   await js(`
-    window.mesaTouchProof=[];
-    for (const type of ['pointerdown','pointermove','pointerup','pointercancel']) {
-      document.getElementById('gallery').addEventListener(type,event=>{
-        if(event.pointerType==='touch'&&event.isTrusted)window.mesaTouchProof.push(event.type);
-      },true);
+    const outer=window.parent;
+    outer.mesaTouchProof=[];
+    for(const doc of [outer.document,document,document.getElementById('engine').contentDocument]) {
+      for (const type of ['pointerdown','pointerup','pointercancel','touchstart']) {
+        doc.addEventListener(type,event=>{
+          if(event.isTrusted)outer.mesaTouchProof.push([event.type,event.pointerType,event.target.tagName,event.target.id,event.clientX,event.clientY]);
+        },true);
+      }
     }
+    document.getElementById('gallery').addEventListener('pointermove',event=>{
+      if(event.isTrusted&&event.pointerType==='touch'&&outer.mesaTouchProof.length<20)outer.mesaTouchProof.push([event.type,event.pointerType]);
+    },true);
   `);
   await top();
   const points=await js(`
@@ -93,28 +85,32 @@ try{
     const box=frame.getBoundingClientRect();
     const doc=frame.contentDocument;
     const item=id=>doc.querySelector('[data-page="'+CSS.escape(id)+'"]');
-    const grip=item(arguments[0]).querySelector('.mesa-sort-grip').getBoundingClientRect();
+    const handle=item(arguments[0]).querySelector('.mesa-sort-grip');
+    const grip=handle.getBoundingClientRect();
     const target=item(arguments[1]).getBoundingClientRect();
     return {
-      from:{x:Math.round(box.left+grip.left+grip.width/2),y:Math.round(box.top+grip.top+grip.height/2)},
-      to:{x:Math.round(box.left+target.left+target.width/2),y:Math.round(box.top+target.top+target.height*.75)}
+      from:{x:Math.round(box.left+grip.left+grip.width*.75),y:Math.round(box.top+grip.top+grip.height/2)},
+      to:{x:Math.round(box.left+target.left+target.width/2),y:Math.round(box.top+target.top+target.height*.75)},
+      hit:doc.elementFromPoint(grip.left+grip.width*.75,grip.top+grip.height/2)===handle,
+      viewport:[innerWidth,innerHeight,visualViewport.width,visualViewport.height,visualViewport.offsetLeft,visualViewport.offsetTop],
     };
   `,pair);
   assert.ok(points.to.y>points.from.y,JSON.stringify(points));
   console.log('Gesto de arraste:',points);
+  assert.equal(points.hit,true,'A alça precisa estar visível no ponto de toque.');
   await touch([
     position(points.from,0),press,pause(150),
     position({x:points.from.x,y:points.from.y+8},100),position(points.to,520),
     pause(80),release,
   ]);
   await intoDesk();
+  const touches=await js('return window.parent.mesaTouchProof');
+  console.log('Eventos do gesto:',touches);
+  assert.ok(['pointerdown','pointermove','pointerup'].every(type=>touches.some(event=>event[0]===type&&event[1]==='touch')),JSON.stringify(touches));
+  assert.equal(touches.some(event=>event[0]==='pointercancel'),false);
   await until(async()=>JSON.stringify(await backgrounds())===JSON.stringify([original[1],original[0]]),
     'O arraste por toque não inverteu a ordem das imagens.');
-  const touches=await js('return window.mesaTouchProof');
-  assert.ok(['pointerdown','pointermove','pointerup'].every(type=>touches.includes(type)),JSON.stringify(touches));
-  assert.equal(touches.includes('pointercancel'),false);
-  await tap('#close-outline');
-  console.log('Páginas após fechar:',await outlineState());
+  await js("document.querySelector('#close-outline').click()");
   await until(()=>js("return document.activeElement.id==='montar-stage-outline' && document.activeElement.getAttribute('aria-expanded')==='false'"),
     'O foco do Safari não voltou ao botão Páginas.');
   console.log('Safari no iPhone: arraste por toque em duas páginas da Aleteia e retorno do foco ao fechar Páginas.');

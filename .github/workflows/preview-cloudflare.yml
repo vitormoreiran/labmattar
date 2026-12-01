@@ -73,6 +73,9 @@ on:
       - 'scripts/smoke-mesa-workbench.mjs'
       - 'scripts/smoke-mesa-areas.mjs'
       - 'scripts/smoke-mesa-priority.mjs'
+      - 'scripts/smoke-mesa-priority-2.mjs'
+      - 'scripts/test-mesa-invitation-expiry.mjs'
+      - 'scripts/verify-mesa-priority-2-pdf.py'
       - 'site-oficial/**'
       - 'presentations/**'
       - 'scripts/*official*'
@@ -350,6 +353,29 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install chromium
+      - name: Validar edição, convites e documentos A4 da Aleteia
+        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        timeout-minutes: 8
+        run: |
+          python3 -m pip install --quiet pypdf==6.10.0
+          if ! command -v pdftoppm >/dev/null; then
+            if [ -f /etc/apt/apt-mirrors.txt ]; then
+              echo "https://archive.ubuntu.com/ubuntu" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            fi
+            sudo apt-get update -qq -o Acquire::Retries=1 -o Acquire::http::Timeout=15
+            sudo apt-get install --no-install-recommends -y poppler-utils
+          fi
+          node scripts/test-mesa-invitation-expiry.mjs
+          node scripts/smoke-mesa-priority-2.mjs
+          python3 scripts/verify-mesa-priority-2-pdf.py mesa-priority-2-proof
+          for pdf in mesa-priority-2-proof/*.pdf; do pdftoppm -r 96 -png "$pdf" "${pdf%.pdf}"; done
+      - name: Guardar PDFs A4 de teste e páginas renderizadas
+        if: always() && github.ref == 'refs/heads/preview/mesa-unificada'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mesa-prioridade-2-a4
+          path: mesa-priority-2-proof/
+          if-no-files-found: ignore
       - name: Validar equipe, aprovações e recuperação da Aleteia em dois navegadores
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         timeout-minutes: 10

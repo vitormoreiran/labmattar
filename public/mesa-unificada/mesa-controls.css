@@ -1,194 +1,155 @@
-/* The controls are mounted only in the Mesa and its editing workspaces. */
+/* Interface tokens shared by Mesa and its editor frames. */
+@font-face {
+  font-family:UniversMattar;
+  src:url('/fonts/univers-lt-std-45-light.otf') format('opentype');
+  font-style:normal; font-weight:300; font-display:swap;
+}
 :root {
-  --mesa-control-text: #24221f;
-  --mesa-control-muted: #655f55;
-  --mesa-control-line: #ded9cf;
-  --mesa-control-fill: #fdfbf7;
-  --mesa-control-hover: #eeebe3;
-  --mesa-control-active: #e6e0d5;
-  --mesa-control-ink: #25231f;
-  --mesa-control-accent: #c52c22;
-  --mesa-control-radius: 9px;
-  --mesa-control-ease: 140ms ease;
-  --mesa-popover-shadow: 0 4px 12px #29201510, 0 18px 40px #29201516;
-}
-:is(body[data-mesa-tool="apresentacao"],body[data-mesa-compor],[data-mesa-refined]) {
   --mesa-work-paper:#f7f6f2;
-  --mesa-work-stage:#e9e8e4;
+  --mesa-control-fill:#fbfaf7;
+  --mesa-field:#fff;
+  --mesa-work-stage:#eeede8;
+  --mesa-control-hover:#edece7;
+  --mesa-control-active:#efe7df;
   --mesa-control-text:#181818;
-  --mesa-control-ink:#181818;
-  --mesa-control-muted:#514f4a;
-  --mesa-control-line:#d4d2cb;
-  --mesa-control-fill:#f7f6f2;
-  --mesa-control-hover:#edebe7;
-  --mesa-control-active:#e9e8e4;
+  --mesa-control-ink:var(--mesa-control-text);
+  --mesa-control-muted:#595852;
+  --mesa-control-line:#d7d5cf;
+  --mesa-control-edge:#8a8880;
   --mesa-control-accent:#e22e24;
-  --mesa-control-radius:4px;
+  --mesa-focus:#1f3554;
+  --mesa-disabled:#817f77;
+  --mesa-danger:#9d2721;
+  --mesa-success:#365c48;
+  --mesa-control-radius:3px;
+  --mesa-control-size:40px;
+  --mesa-compact-size:36px;
+  --mesa-control-ease:120ms ease;
+  --mesa-sans:UniversMattar,Arial,sans-serif;
+  --mesa-gutter:32px;
+  --mesa-content:1360px;
 }
-.mesa-pane-resize {
-  position:absolute;
-  inset:0 0 0 auto;
-  z-index:4;
-  width:9px;
-  cursor:col-resize;
-  touch-action:none;
+html:has(body[data-mesa-controls]) { color-scheme:light; background:var(--mesa-work-paper); }
+html body[data-mesa-controls]:not([data-mesa-compor]) {
+  font:300 14px/1.45 var(--mesa-sans);
+  font-synthesis:none;
+  color:var(--mesa-control-text);
 }
-.mesa-pane-resize:is(:hover,:focus-visible,:active) {
-  background:linear-gradient(90deg,transparent 45%,var(--mesa-control-accent) 45% 60%,transparent 60%);
+[data-mesa-controls] :is(button,select,input,textarea,summary,.index-action) { font-family:var(--mesa-sans); }
+[data-mesa-controls] :is(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline:2px solid var(--mesa-focus);
+  outline-offset:2px;
 }
-
-body[data-mesa-controls] :is(
-  button:not(.page-card, .card, .project, .coverChoice, #inspectorBackdrop, .montar-backdrop),
-  summary:not(.block-card > summary), .index-action, .save-actions a, #siteLink
-) {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: .45em;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--button-border, var(--mesa-control-line));
-  border-radius: var(--mesa-control-radius);
-  background: var(--button-fill, var(--mesa-control-fill));
-  color: var(--button-text, var(--mesa-control-text));
-  box-shadow: none;
-  text-decoration: none;
-  font: inherit;
-  font-size: .85rem;
-  font-weight: 500;
-  line-height: 1.18;
-  text-transform: none;
-  letter-spacing: 0;
-  cursor: pointer;
-  transition: background-color var(--mesa-control-ease), border-color var(--mesa-control-ease),
-    color var(--mesa-control-ease), box-shadow var(--mesa-control-ease);
+[data-mesa-controls] :is(button:not(.page-card,.card,.project,.coverChoice,#inspectorBackdrop,.montar-backdrop),.index-action) {
+  display:inline-flex; justify-content:center; align-items:center; gap:8px;
+  min-width:0; min-height:var(--mesa-control-size); padding:6px 12px;
+  border:1px solid var(--button-border,var(--mesa-control-edge));
+  border-radius:var(--mesa-control-radius);
+  background:var(--button-fill,var(--mesa-control-fill));
+  color:var(--button-text,var(--mesa-control-text));
+  font-size:14px; font-weight:300; line-height:1.25; text-align:center; text-decoration:none;
+  text-transform:none; letter-spacing:0; box-shadow:none;
+  cursor:pointer;
+  transition:background-color var(--mesa-control-ease),border-color var(--mesa-control-ease);
 }
-
-body[data-mesa-controls] :is(.primary, .model-primary, .configure-action, #start-draft) {
-  --button-fill: var(--mesa-control-ink);
-  --button-hover: #39352e;
-  --button-active: #151410;
-  --button-border: transparent;
-  --button-text: #fff;
+[data-mesa-controls] :is(button:enabled,.index-action):hover {
+  background-color:var(--button-hover,var(--mesa-control-hover));
 }
-body[data-mesa-controls] :is(#siteLink, #closeInspector, #close-outline) {
-  --button-fill: transparent;
+[data-mesa-controls] :is(button:enabled,.index-action):active {
+  background-color:var(--button-active,var(--mesa-control-active));
 }
-body[data-mesa-controls] #addImages {
-  --button-fill: var(--mesa-control-fill);
-  --button-hover: var(--mesa-control-hover);
-  --button-active: var(--mesa-control-active);
-  --button-border: var(--mesa-control-line);
-  --button-text: var(--mesa-control-text);
+[data-mesa-controls] :is(.primary,.model-primary,.configure-action,#start-draft) {
+  --button-fill:var(--mesa-control-ink); --button-border:var(--mesa-control-ink);
+  --button-text:white; --button-hover:#393936; --button-active:#080808;
 }
-body[data-mesa-controls] :is(.danger, .remove, #remove-section, #deleteSlide) {
-  --button-fill: transparent;
-  --button-border: transparent;
-  --button-text: #a0221b;
-  --button-hover: #f6e9e4;
-  --button-active: #efd9d2;
+[data-mesa-controls] :is(#close-outline,#closeInspector,#mesa-editor-review) {
+  --button-fill:transparent; --button-border:transparent;
 }
-body[data-mesa-controls] :is(button:not(:disabled, .page-card, .card, .project, #inspectorBackdrop, .montar-backdrop), summary:not(.block-card > summary), .index-action, .save-actions a, #siteLink):hover {
-  background-color: var(--button-hover, var(--mesa-control-hover));
-}
-body[data-mesa-controls] :is(button:not(:disabled, .page-card, .card, .project, #inspectorBackdrop, .montar-backdrop), summary:not(.block-card > summary), .index-action, .save-actions a, #siteLink):active {
-  background-color: var(--button-active, var(--mesa-control-active));
+[data-mesa-controls] :is(.danger,.remove,#remove-section,#deleteSlide) {
+  --button-fill:transparent; --button-border:transparent;
+  --button-text:var(--mesa-danger);
 }
 body[data-mesa-controls] :is(button:disabled, [aria-disabled="true"]) {
-  opacity: .46;
-  cursor: default;
+  --button-text:var(--mesa-disabled); --button-fill:var(--mesa-work-stage);
+  --button-border:var(--mesa-control-line);
+  color:var(--mesa-disabled);
+  background:var(--mesa-work-stage);
+  border-color:var(--mesa-control-line);
+  opacity:1; cursor:default; box-shadow:none;
 }
-body[data-mesa-controls].model-library #model-collection button {
-  --button-fill: transparent;
-  --button-border: transparent;
-  justify-content: flex-start;
-  margin-block: 3px;
+body[data-mesa-controls] :is(input:not([type=file],[type=checkbox],[type=radio],[type=range],[type=color]),textarea,select) {
+  background:var(--mesa-field); color:var(--mesa-control-text);
+  border:1px solid var(--mesa-control-edge); border-radius:var(--mesa-control-radius);
+  font:300 15px/1.4 var(--mesa-sans); letter-spacing:0; text-transform:none;
+  padding:8px 10px; min-width:0; max-width:100%;
 }
-body[data-mesa-controls].model-library #model-collection button[aria-pressed="true"] {
-  background: var(--mesa-control-active);
-  border-color: #e0d7c9;
-  box-shadow: inset 2px 0 var(--mesa-control-accent);
+[data-mesa-controls] :is(input[type=checkbox],input[type=radio]) { accent-color:var(--mesa-control-ink); }
+[data-mesa-controls] textarea { resize:vertical; }
+[data-mesa-controls] :is(output,[role=status],.muted) { color:var(--mesa-control-muted); }
+[data-mesa-controls] :is([role=alert],[data-state=error],.error) { color:var(--mesa-danger); }
+[data-mesa-controls] [data-state=success] { color:var(--mesa-success); }
+[data-mesa-controls] [aria-busy=true] { cursor:progress; }
+
+[data-mesa-controls] :is(.view-switch,.viewport-switch,.mesa-team-modes) {
+  display:inline-flex; gap:4px; width:fit-content; max-width:100%;
+  padding:3px; border:1px solid var(--mesa-control-line);
+  border-radius:var(--mesa-control-radius); background:var(--mesa-work-stage);
 }
-body[data-mesa-controls] :is(a, button, summary, input, textarea, select, [role="button"]):focus-visible {
-  outline: 2px solid var(--mesa-control-accent);
-  outline-offset: 3px;
+body[data-mesa-controls] :is(.view-switch,.viewport-switch,.mesa-team-modes) button {
+  --button-fill:transparent; --button-border:transparent;
+  flex:1 1 auto; min-height:var(--mesa-compact-size); padding-inline:8px;
+}
+body[data-mesa-controls] :is(.view-switch,.viewport-switch,.mesa-team-modes) button[aria-pressed=true] {
+  --button-hover:var(--mesa-field);
+  background-color:var(--mesa-field); border-color:var(--mesa-control-edge);
+}
+body[data-mesa-controls] .inspector-tabs {
+  display:flex; gap:0; border-bottom:1px solid var(--mesa-control-line);
+}
+body[data-mesa-controls] .inspector-tabs button {
+  flex:1; --button-fill:transparent; --button-border:transparent;
+  border-radius:0; border-bottom:2px solid transparent; padding-inline:4px;
+}
+body[data-mesa-controls] .inspector-tabs button[aria-pressed=true] {
+  background:var(--mesa-control-active); border-bottom-color:var(--mesa-control-accent);
 }
 
-body[data-mesa-controls] :is(
-  input:not([type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select
-) {
-  border-color: var(--mesa-control-line);
-  border-radius: var(--mesa-control-radius);
+[data-mesa-controls] summary { cursor:pointer; }
+body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore,.insertion)>summary {
+  list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:var(--mesa-compact-size); padding:6px 10px;
+  border:1px solid var(--mesa-control-edge); border-radius:var(--mesa-control-radius);
+  background:var(--mesa-control-fill); color:var(--mesa-control-text);
+  font-size:14px; line-height:1.25;
 }
-
-body[data-mesa-controls] :is(.view-switch, .inspector-tabs, .viewport-switch) {
-  display: inline-flex;
-  gap: 2px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 3px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--mesa-control-hover);
+body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore,.insertion)>summary::-webkit-details-marker { display:none; }
+body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore,.insertion)>summary:hover { background:var(--mesa-control-hover); }
+body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore,.insertion)[open]>summary,
+body[data-mesa-controls] :is(#montar-stage-outline,#toggle-editor)[aria-expanded=true] {
+  background:var(--mesa-control-active); border-color:var(--mesa-control-edge);
 }
-body[data-mesa-controls] :is(#montar-outline .view-switch, #inspector .inspector-tabs, .viewport-switch) button {
-  --button-fill: transparent;
-  --button-border: transparent;
-  --button-text: var(--mesa-control-muted);
-  flex: 1 0 auto;
-  min-height: 34px;
-  padding-inline: 10px;
-  border-radius: 7px;
-  font-size: .78rem;
-}
-body[data-mesa-controls] :is(#montar-outline .view-switch, #inspector .inspector-tabs, .viewport-switch) button[aria-pressed="true"] {
-  --button-hover: #fff;
-  border-color: #e5dfd4;
-  background-color: #fff;
-  color: var(--mesa-control-text);
-  box-shadow: 0 1px 2px #29201512;
-}
-body[data-mesa-controls] :is(.viewport-switch, .inspector-tabs, .view-switch) button:focus-visible {
-  position: relative;
-  z-index: 1;
-  outline-offset: 0;
-}
-
-body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore) > div,
+body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore)>div,
 body[data-mesa-controls] .insert-options {
-  padding: 5px;
-  border: 1px solid var(--mesa-control-line);
-  border-radius: 12px;
-  background: var(--mesa-control-fill);
-  box-shadow: var(--mesa-popover-shadow);
+  padding:4px; border:1px solid var(--mesa-control-edge); border-radius:var(--mesa-control-radius);
+  background:var(--mesa-control-fill); box-shadow:0 4px 12px #18181814;
 }
-body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore, .insertion) > summary {
-  list-style: none;
-}
-body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore, .insertion) > summary::-webkit-details-marker {
-  display: none;
-}
-body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore, .insertion)[open] > summary,
-body[data-mesa-controls] :is(#montar-stage-outline, #toggle-editor)[aria-expanded="true"] {
-  border-color: #d7d0c3;
-  background: var(--mesa-control-active);
-}
-body[data-mesa-controls] :is(.montar-files, .montar-more, .editorMore) > div > button,
+body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore)>div>button,
 body[data-mesa-controls] .insert-options button {
-  --button-fill: transparent;
-  --button-border: transparent;
-  display: flex;
-  justify-content: flex-start;
-  width: 100%;
-  text-align: left;
+  --button-fill:transparent; --button-border:transparent; --button-text:var(--mesa-control-text);
+  --button-hover:var(--mesa-control-hover);
+  display:flex; justify-content:flex-start; width:100%; text-align:left;
 }
-body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #montar-next-page, .montar-more > summary, #close-outline) {
-  width: 40px;
-  padding: 0;
+body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page,#montar-next-page,.montar-more>summary,#close-outline) {
+  width:var(--mesa-control-size); padding:0;
 }
-body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #montar-next-page) {
-  --button-fill: transparent;
-  --button-border: transparent;
+body[data-mesa-controls] dialog {
+  border:1px solid var(--mesa-control-edge); border-radius:var(--mesa-control-radius);
+  background:var(--mesa-control-fill); color:var(--mesa-control-text); box-shadow:none;
+}
+body[data-mesa-controls] dialog::backdrop { background:#18181845; backdrop-filter:none; }
+.mesa-pane-resize { position:absolute; inset:0 0 0 auto; z-index:4; width:9px; cursor:col-resize; touch-action:none; }
+.mesa-pane-resize:is(:hover,:focus-visible,:active)::after {
+  content:""; position:absolute; inset:0 3px; background:var(--mesa-focus);
 }
 
 .mesa-icon {
@@ -250,16 +211,16 @@ body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #
   transform: rotate(45deg);
 }
 
-@media (pointer: coarse) {
-  body[data-mesa-controls] :is(button:not(.page-card,.card,.project,#inspectorBackdrop,.montar-backdrop),summary:not(.block-card > summary),.index-action,.save-actions a,#siteLink) {
-    min-height: 44px;
-  }
-  body[data-mesa-controls][data-mesa-tool="apresentacao"] :is(#montar-prev-page, #montar-next-page, .montar-more > summary, #close-outline) {
-    width: 44px;
-  }
+
+@media(max-width:1100px) {
+  :root { --mesa-gutter:24px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  body[data-mesa-controls] :is(button, summary, .index-action, .save-actions a, #siteLink, .mesa-nav a, .mesa-back, .start-action, .create-feature) {
-    transition: none;
-  }
+@media(max-width:620px) {
+  :root { --mesa-gutter:16px; }
+}
+@media(pointer:coarse) {
+  :root { --mesa-control-size:44px; --mesa-compact-size:44px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  body[data-mesa-controls] :is(button,summary,.index-action,.mesa-nav a) { transition:none; }
 }

@@ -205,24 +205,49 @@ function draftCaption(draft){
   return length+(length===1?' página':' páginas')+(draft.updatedBy?' · '+draft.updatedBy:'');
 }
 
+function draftVisual(draft) {
+  const first = draft.document?.pages[0]?.composition;
+  const surface = first?.pages[0];
+  const uri = first?.assets?.find(asset=>asset.id===surface?.media?.photoAssetId)?.uri;
+  if (surface?.surface.background==='photo' && /^\/(?!\/)/.test(uri??'')) {
+    const image=node('img');
+    image.src=uri;
+    image.alt='';
+    return image;
+  }
+  const symbol=node('span','','mesa-icon');
+  symbol.dataset.icon='pages';
+  symbol.setAttribute('aria-hidden','true');
+  return symbol;
+}
+
 function showHomeDrafts(drafts,error) {
-  const featured=drafts.find(draft=>draft.source?.projectId==='aleteia');
-  const name=get('home-aleteia-draft'), status=get('home-draft-status'), list=get('home-drafts');
-  name.textContent=featured?.name||'';
-  name.hidden=!featured||/^aleteia$/i.test(featured.name.trim());
-  get('home-aleteia-resume').href=featured?'#montar/rascunho/'+featured.id:'#montar/referencia/aleteia';
-  get('home-aleteia-action').textContent=featured?'Retomar apresentação':'Abrir apresentação';
-  get('home-aleteia-meta').textContent=featured?
-    (featured.shared?'Rascunho compartilhado':'Rascunho neste navegador'):'Apresentação de referência';
+  const featured=drafts.find(draft=>draft.source?.projectId==='aleteia')??drafts[0];
+  const status=get('home-draft-status'), list=get('home-drafts'), empty=get('home-current-empty');
+  get('home-current').hidden=!featured;
+  empty.hidden=Boolean(featured);
+  empty.textContent=error||'Nenhum trabalho em andamento. Comece em Montar ou escolha um modelo do Acervo.';
+  if (featured) {
+    get('home-aleteia-title').textContent=featured.name;
+    get('home-aleteia-draft').textContent=draftCaption(featured);
+    get('home-aleteia-resume').href='#montar/rascunho/'+featured.id;
+    get('home-aleteia-action').textContent=featured.source?.projectId==='aleteia'?'Retomar apresentação':'Retomar edição';
+    get('home-aleteia-meta').textContent=featured.shared?'Rascunho compartilhado':'Rascunho neste navegador';
+    get('home-current-image').replaceChildren(draftVisual(featured));
+    const work=get('home-current-work');
+    work.hidden=!featured.source;
+    if(featured.source)work.href='#portfolio/'+encodeURIComponent(featured.source.projectId);
+  }
   const recent=drafts.filter(draft=>draft!==featured).slice(0,3);
   list.replaceChildren(...recent.map(draft=>{
-    const row=node('li'), link=node('a','','home-row'), title=node('span');
+    const row=node('li'), link=node('a','','home-row'), title=node('span'), visual=node('span','','home-draft-visual');
     link.href='#montar/rascunho/'+draft.id;
     title.append(node('strong',draft.name),node('small',draftCaption(draft)));
     const icon=node('span','','mesa-icon');
     icon.dataset.icon='next';
     icon.setAttribute('aria-hidden','true');
-    link.append(title,icon);
+    visual.append(draftVisual(draft));
+    link.append(visual,title,icon);
     row.append(link);
     return row;
   }));
@@ -569,5 +594,6 @@ window.addEventListener('message',event=>{
 window.addEventListener('hashchange',render);
 installMesaTeam();
 const top = document.querySelector('.mesa-top');
-new ResizeObserver(()=>document.documentElement.style.setProperty('--mesa-top-height',top.offsetHeight+'px')).observe(top);
+const topSize=new ResizeObserver(()=>document.documentElement.style.setProperty('--mesa-top-height',top.offsetHeight+'px'));
+topSize.observe(top);
 render();

@@ -13,7 +13,8 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     page.setDefaultTimeout(35000);
     await go(page,'inicio');
     await heading(page,'Em andamento').waitFor();
-    await heading(page,'Aleteia').waitFor();
+    await page.getByText('Nenhum trabalho em andamento.',{exact:false}).waitFor();
+    await heading(page,'Obras de referência').waitFor();
     await page.getByText('Os rascunhos salvos em Montar aparecem aqui.',{exact:true}).waitFor();
     assert.equal(await link(page,'Abrir apresentação').getAttribute('href'),'#montar/referencia/aleteia');
     assert.equal(await link(page,'Editar Como trabalhamos').getAttribute('href'),'#site/como-trabalhamos');
@@ -42,10 +43,10 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     await page.waitForURL(/#montar\/rascunho\/project-/);
     const draftHash=new URL(page.url()).hash;
     await link(page,'Início').click();
-    const recent=page.locator('#home-drafts').getByRole('link',{name:/^Proposta de validação/});
-    await recent.waitFor();
-    assert.equal(await recent.getAttribute('href'),draftHash);
-    console.log('Início: atalhos diretos, referência da Aleteia e rascunho recente da Proposta.');
+    await heading(page,'Proposta de validação').waitFor();
+    assert.equal(await link(page,'Retomar edição').getAttribute('href'),draftHash);
+    assert.equal(await page.locator('#home-drafts a[href="'+draftHash+'"]').count(),0);
+    console.log('Início: atalhos por tarefa, referência da Aleteia e retomada da Proposta sem duplicação.');
     console.log('Acervo: modelo A4, ampliação, paginação e criação em Montar.');
 
     await link(page,'Site').click();
@@ -126,7 +127,7 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
   try {
     const page=await mobile.newPage();
     await go(page,'inicio');
-    await heading(page,'Aleteia').waitFor();
+    await link(page,'Editar ficha da Aleteia').waitFor();
     const home=page.locator('#mesa-inicio');
     assert.equal(await home.evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.documentElement.clientWidth+1),true);
     await link(page,'Editar ficha da Aleteia').click();

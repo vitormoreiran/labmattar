@@ -276,9 +276,11 @@ body[data-mesa-tool="cartao"] .topbar h1 {
   padding-inline-start:14px; border-inline-start:1px solid var(--line); font:300 clamp(18px,2vw,25px)/1.2 var(--mesa-sans);
 }
 body[data-mesa-tool="cartao"] :is(.opening,footer) { display:none; }
-body[data-mesa-tool="cartao"] main { max-width:none; padding-block:clamp(16px,3vw,44px); }
+body[data-mesa-tool="cartao"] main {
+  max-width:calc(1024px + 2 * var(--gutter)); padding-block:clamp(16px,3vw,44px);
+}
 body[data-mesa-tool="cartao"] .workspace {
-  grid-template-columns:minmax(0,1fr) minmax(290px,365px); gap:clamp(18px,4vw,60px); align-items:start;
+  grid-template-columns:minmax(0,1fr) minmax(280px,340px); gap:clamp(20px,3vw,44px); align-items:start;
 }
 body[data-mesa-tool="cartao"] .format-tabs { gap:6px; flex-wrap:wrap; padding-bottom:5px; }
 body[data-mesa-tool="cartao"] .format-tabs [aria-pressed="true"]:enabled {
@@ -286,9 +288,10 @@ body[data-mesa-tool="cartao"] .format-tabs [aria-pressed="true"]:enabled {
   --button-hover:var(--mesa-control-active);
 }
 body[data-mesa-tool="cartao"] .preview-stage {
-  margin-top:12px; background:var(--mesa-work-stage); padding:clamp(12px,2vw,28px);
+  margin-top:12px; background:var(--mesa-work-stage); padding:clamp(6px,1vw,10px);
+  border:1px solid var(--line);
 }
-body[data-mesa-tool="cartao"] .card-mount { max-width:none; }
+body[data-mesa-tool="cartao"] .preview-stage:not([data-ready="true"]) { min-height:72px; }
 body[data-mesa-tool="cartao"] .preview-footer { padding-block:8px; }
 body[data-mesa-tool="cartao"] .mesa-card-settings > summary {
   padding-block:12px; min-height:44px; cursor:pointer; border-bottom:1px solid var(--line);
@@ -307,7 +310,9 @@ body[data-mesa-tool="cartao"] :is(.symbol-options,.composition-options) [aria-pr
   --button-text:var(--ink);
 }
 body[data-mesa-tool="cartao"][data-mesa-controls] :is(#signatureForm button,#previewFooter button,#downloadPNGHigh)[hidden] { display:none; }
+body[data-mesa-tool="cartao"] .preview-dialog { width:max-content; }
 body[data-mesa-tool="cartao"] .preview-dialog::backdrop { background:var(--mesa-overlay); }
+body[data-mesa-tool="cartao"] .preview-dialog-mount { min-height:0; padding:clamp(8px,1.5vw,16px); }
 @media (max-width:760px) {
   body[data-mesa-tool="cartao"] .data-panel { max-width:none; }
   body[data-mesa-tool="cartao"] .workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }

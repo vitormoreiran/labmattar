@@ -78,9 +78,11 @@ if (window.top === window) {
       const image=element('img');
       image.src='/mesa-editor/modelos/'+model.id+'-1.webp?format='+model.format;
       image.alt='';
-      const name=element('span',model.name);
+      const visual=element('span','','model-option-visual');
+      visual.append(image);
+      const name=element('span',model.name,'model-option-caption');
       name.append(element('small',model.formatLabel));
-      button.append(image,name);
+      button.append(visual,name);
       button.onclick = () => { if (selected !== model) select(model); };
       options.set(model.id,button);
       section.append(button);

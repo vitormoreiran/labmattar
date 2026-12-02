@@ -27,7 +27,7 @@ body[data-mesa-tool="aleteia"] .projectHeading #addImages:hover { background:var
 body[data-mesa-tool="aleteia"] #dropImages { min-height:54px; padding:10px; }
 
 body[data-mesa-tool="apresentacao"] {
-  --montar-rail:164px;
+  --montar-rail:186px;
   --line:var(--mesa-control-line);
   height:100dvh; min-height:0; overflow:hidden;
   grid-template-columns:var(--montar-rail) minmax(0,1fr);
@@ -41,7 +41,7 @@ body[data-mesa-tool="apresentacao"] > :is(.project-sidebar,main,#inspector,#insp
 body[data-mesa-tool="apresentacao"] > .topbar {
   position:relative; inset:auto; height:auto; min-height:60px;
   display:grid; grid-template-columns:minmax(0,1fr) auto;
-  gap:16px; padding:7px 18px; z-index:24;
+  gap:16px; padding:8px clamp(12px,1.7vw,28px); z-index:24;
   background:var(--tool-paper);
 }
 body[data-mesa-tool="apresentacao"] :is(#presentationPreview > header,#presentationStatus) {
@@ -49,7 +49,7 @@ body[data-mesa-tool="apresentacao"] :is(#presentationPreview > header,#presentat
 }
 body[data-mesa-tool="apresentacao"] :is(#presentationFrame,.montar-review-preview) { color-scheme:light; }
 body[data-mesa-tool="apresentacao"] #projectTitle {
-  font-size:clamp(17px,1.55vw,24px); font-weight:300; margin:0; line-height:1.12;
+  font-size:clamp(19px,1.8vw,30px); font-weight:300; margin:0; line-height:1.12;
   min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .montar-project-context { display:flex; min-width:0; align-items:center; gap:8px; }
@@ -109,10 +109,15 @@ body[data-mesa-tool="apresentacao"] #montar-outline {
   border-right:1px solid var(--line); padding:0; background:var(--mesa-control-fill);
 }
 #montar-outline > header {
-  flex:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px;
-  min-height:48px; padding:8px;
+  flex:none; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 8px;
+  padding:8px 12px;
 }
-#montar-outline h2 { margin:0 auto 0 0; font-size:16px; font-weight:300; }
+#montar-outline h2 { margin:0 auto 0 0; font-size:19px; font-weight:300; }
+body[data-mesa-controls][data-mesa-tool="apresentacao"] #montar-outline #newPage {
+  grid-row:2; grid-column:1/-1; justify-content:flex-start; padding-inline:8px;
+  --button-fill:var(--mesa-control-hover);
+}
+#montar-outline #close-outline { grid-column:2; grid-row:1; }
 #montar-outline-actions { display:flex; padding:0 12px; border-bottom:1px solid var(--line); }
 body[data-mesa-controls] #montar-outline-actions button {
   flex:1; --button-border:transparent; --button-fill:transparent;
@@ -120,7 +125,7 @@ body[data-mesa-controls] #montar-outline-actions button {
 }
 body[data-mesa-controls] #montar-outline-actions button[aria-pressed="true"] { border-bottom-color:var(--mesa-control-accent); }
 #montar-outline #gallery {
-  min-height:0; overflow-y:auto; overflow-x:hidden; padding:7px 8px 18px;
+  min-height:0; overflow-y:auto; overflow-x:hidden; padding:9px 12px 18px;
   scrollbar-width:thin; overscroll-behavior:contain;
 }
 #montar-outline .montar-page-group {
@@ -163,7 +168,7 @@ body[data-mesa-controls] #montar-outline button.montar-page-group {
   display:flex; align-items:center; gap:6px; min-width:0;
 }
 #montar-page-tools {
-  grid-column:1/-1; grid-row:3; min-height:48px; padding:3px 14px; z-index:24;
+  grid-column:1/-1; grid-row:3; min-height:50px; padding:3px clamp(12px,1.7vw,28px); z-index:24;
   display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
   background:var(--tool-paper); border-top:1px solid var(--line);
 }

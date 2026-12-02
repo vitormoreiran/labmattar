@@ -523,7 +523,7 @@ function connectMesaLibrary(){
     try{localStorage.setItem('labmattar-outline-mode',value);}catch{}
   });
   resizePane($('montar-outline-resize'),{
-    key:'labmattar-outline-width',initial:164,min:140,max:()=>342,direction:1,
+    key:'labmattar-outline-width',initial:innerWidth<1150?160:186,min:140,max:()=>342,direction:1,
     apply:width=>document.body.style.setProperty('--montar-rail',width+'px'),
   });
   const fit=$('montar-fit'),properties=$('montar-properties');

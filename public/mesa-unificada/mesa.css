@@ -1,7 +1,8 @@
+/* Navigation and page frame shared by the Mesa workspaces. */
 :root {
   --paper:var(--mesa-work-paper); --ink:var(--mesa-control-text); --rule:var(--mesa-control-line);
-  --muted:var(--mesa-control-muted); --wash:var(--mesa-control-hover); --gutter:var(--mesa-gutter);
-  --mesa-rail:164px;
+  --muted:var(--mesa-control-muted); --wash:var(--mesa-control-hover);
+  --gutter:clamp(24px,3.3vw,60px); --mesa-rail:212px;
   color-scheme:light;
 }
 *,*::before,*::after { box-sizing:border-box; }
@@ -16,136 +17,103 @@ body:has(>.mesa-top) { display:grid; grid-template-columns:var(--mesa-rail) minm
   position:sticky; inset-block-start:0; z-index:2; height:100dvh; overflow:auto;
   border-inline-end:1px solid var(--rule); background:var(--paper);
 }
-.mesa-toolbar { height:100%; display:flex; flex-direction:column; gap:24px; padding:24px 12px 16px; }
-.mesa-brand { display:flex; width:fit-content; }
-.mesa-brand img { width:120px; height:auto; }
-.mesa-nav { display:grid; gap:4px; min-width:0; }
+.mesa-toolbar { height:100%; display:flex; flex-direction:column; gap:40px; padding:32px 20px 24px; }
+.mesa-brand { display:flex; align-items:center; width:fit-content; padding:4px; }
+.mesa-brand img { width:132px; height:auto; }
+.mesa-nav { display:grid; gap:5px; min-width:0; }
 html body .mesa-nav a {
-  position:relative; display:flex; align-items:center; min-height:44px; padding:8px 12px;
+  position:relative; display:flex; align-items:center; min-height:50px; padding:10px 14px;
   text-decoration:none; text-transform:none; letter-spacing:0; white-space:nowrap;
-  color:var(--muted); font-size:15px; font-weight:300; line-height:1.25;
+  color:var(--muted); font-size:17px; font-weight:300; line-height:1.25;
   border-radius:var(--mesa-control-radius);
   transition:background-color var(--mesa-control-ease),color var(--mesa-control-ease);
 }
 html body .mesa-nav a:hover { background:var(--wash); color:var(--ink); }
 html body .mesa-nav a[aria-current] { color:var(--ink); background:var(--mesa-control-active); }
 .mesa-nav a[aria-current]::before {
-  content:""; position:absolute; inset:6px auto 6px 0; width:3px; background:var(--mesa-control-accent);
+  content:""; position:absolute; inset:9px auto 9px 0; width:3px; background:var(--mesa-control-accent);
 }
-.mesa-preferences { display:grid; gap:12px; min-width:0; margin-top:auto; }
-.mesa-appearance { display:grid; gap:4px; min-width:0; color:var(--muted); font-size:12px; }
-body[data-mesa-controls] #mesa-appearance { width:100%; min-height:var(--mesa-compact-size); font-size:14px; cursor:pointer; }
-.mesa-env { color:var(--muted); font-size:12px; }
+.mesa-preferences { display:grid; gap:14px; min-width:0; margin-top:auto; }
+.mesa-appearance { display:grid; gap:6px; min-width:0; color:var(--muted); font-size:13px; }
+body[data-mesa-controls] #mesa-appearance { width:100%; min-height:var(--mesa-control-size); cursor:pointer; }
+.mesa-env { color:var(--muted); font-size:13px; }
 .mesa-detailbar {
   display:flex; align-items:center; gap:12px; min-height:48px; padding-inline:var(--gutter);
-  font-size:13px; color:var(--muted); border-bottom:1px solid var(--rule);
+  font-size:14px; color:var(--muted);
 }
 html body .mesa-back {
-  color:var(--ink); display:inline-flex; align-items:center; gap:4px; text-decoration:none;
+  color:var(--ink); display:inline-flex; align-items:center; gap:5px; text-decoration:none;
   min-height:var(--mesa-compact-size); padding:0 8px 0 4px; margin-left:-4px;
   border-radius:var(--mesa-control-radius); white-space:nowrap; text-transform:none; letter-spacing:0;
 }
 html body .mesa-back:hover { background:var(--wash); }
 #mesa-destination { padding-left:12px; border-left:1px solid var(--rule); }
 
-.mesa-screen { width:min(var(--mesa-content),calc(100% - var(--gutter)*2)); margin-inline:auto; padding-bottom:40px; }
-.screen-heading { padding-block:32px 24px; }
-html body :is(#mesa-title,#site-title,#portfolio-title,#montar-title,#creation-title) {
-  font-size:clamp(34px,4vw,48px); line-height:1.08; letter-spacing:-.035em; margin:0;
-}
-.screen-title span { font-family:var(--lm-type-perpetua,Georgia,serif); }
-html body :is(#drafts-title,#references-title,#starter-title) {
-  margin:0; padding:12px 0; font-size:18px; line-height:1.35; letter-spacing:0; text-transform:none;
-}
-
-.chapters-list,.portfolio-index { margin:0; padding:0; border-top:1px solid var(--rule); }
-.chapters-list { list-style:none; }
-.chapters-list li,.portfolio-row {
-  min-height:76px; display:grid; align-items:center;
-  grid-template-columns:40px minmax(0,1fr) auto; gap:16px; padding:12px 8px;
-  border-bottom:1px solid var(--rule);
-}
-html body :is(.chapters-list,.portfolio-row) strong {
-  display:block; font-size:21px; line-height:1.2; font-weight:300; overflow-wrap:anywhere;
-}
-html body :is(.chapters-list,.portfolio-row) small {
-  display:block; color:var(--muted); font-size:14px; line-height:1.4;
-  text-transform:none; letter-spacing:0; margin-top:4px;
-}
-.chapter-number { color:var(--muted); font-variant-numeric:tabular-nums; }
-.index-state { color:var(--muted); font-size:12px; }
-.portfolio-tools { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:12px; }
-#mesa-portfolio-status { color:var(--muted); font-size:13px; }
-.portfolio-row { grid-template-columns:108px minmax(0,1fr) auto; }
-.portfolio-cover { width:108px; aspect-ratio:16/10; background:var(--mesa-work-stage); object-fit:cover; display:block; }
-:is(.portfolio-row,.chapters-list li):hover { background:var(--wash); }
-:is(.portfolio-row,.chapters-list li) .index-action { justify-self:end; }
-
+.mesa-screen { width:auto; margin-inline:var(--gutter); padding-bottom:56px; min-width:0; }
+.screen-heading { padding-block:36px 26px; }
+html body #creation-title { font:300 clamp(38px,4vw,65px)/1.08 var(--mesa-sans); letter-spacing:-.04em; margin:0; }
+.screen-title span { font-family:var(--lm-type-perpetua,Georgia,serif); font-weight:300; }
 #mesa-workspaces > iframe { width:100%; height:100dvh; display:block; border:0; background:var(--paper); }
 body[data-workspace] { overflow:hidden; }
 #mesa-workspaces > iframe.preloading { position:fixed; inset:0; height:100dvh; opacity:0; pointer-events:none; z-index:-1; }
 
-.create-entry { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.creation-library {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px; margin-top:32px;
-}
-.creation-library section,.starter-pages { border-top:1px solid var(--ink); min-width:0; }
-.creation-row {
-  display:flex; gap:12px; align-items:center; padding:8px; min-height:56px;
-  border-bottom:1px solid var(--rule); text-decoration:none;
-}
-.creation-row:hover { background:var(--wash); }
-.creation-row strong { display:block; font-weight:300; font-size:15px; overflow-wrap:anywhere; }
-.creation-row > .mesa-icon { margin-left:auto; }
-.creation-row img { width:64px; aspect-ratio:16/10; object-fit:cover; background:var(--mesa-work-stage); }
-html body .creation-row small { color:var(--muted); font-size:12px; text-transform:none; }
-.creation-empty { color:var(--muted); padding-block:12px; border-top:1px solid var(--rule); }
-.creation-setup { display:grid; grid-template-columns:minmax(230px,1fr) minmax(0,1.3fr); gap:32px; }
-#mesa-create-draft { display:flex; flex-direction:column; gap:12px; align-items:flex-start; border-top:1px solid var(--ink); padding-top:16px; }
+.creation-setup { display:grid; grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr); gap:clamp(24px,4vw,64px); }
+#mesa-create-draft { display:flex; flex-direction:column; gap:12px; align-items:flex-start; padding:24px; background:var(--mesa-control-fill); }
 #draft-name { width:100%; min-height:var(--mesa-control-size); }
 #draft-feedback:empty { display:none; }
-.starter-sequence { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:12px; }
+.starter-pages { min-width:0; }
+.starter-sequence { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:16px; }
 .starter-page {
-  display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-width:0; min-height:92px;
-  aspect-ratio:16/9; padding:12px; border:1px solid var(--rule); background:var(--mesa-control-fill);
+  display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-width:0; min-height:100px;
+  aspect-ratio:16/9; padding:clamp(12px,2vw,24px); background:var(--mesa-control-fill);
 }
-.starter-page strong { font-family:var(--lm-type-perpetua,Georgia,serif); font-weight:300; overflow-wrap:anywhere; line-height:1.1; text-transform:uppercase; }
-.starter-page small { color:var(--muted); font-size:12px; }
-@media(901px <= width <= 1200px) { :root { --mesa-rail:148px; } }
+.starter-page strong { font:300 clamp(16px,2vw,26px)/1.1 var(--lm-type-perpetua,Georgia,serif); overflow-wrap:anywhere; text-transform:uppercase; }
+.starter-page small { color:var(--muted); font-size:13px; }
+
+@media(901px <= width <= 1250px) {
+  :root { --mesa-rail:176px; }
+  .mesa-toolbar { padding-inline:14px; }
+}
+/* Production goes edge to edge, with global navigation in one shallow row. */
+@media(min-width:901px) {
+  body[data-workspace]:not([data-workspace="acervo"]) { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+  body[data-workspace]:not([data-workspace="acervo"]) .mesa-top { height:auto; overflow:visible; border:0; border-bottom:1px solid var(--rule); }
+  body[data-workspace]:not([data-workspace="acervo"]) .mesa-toolbar {
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:16px; padding:6px 20px;
+  }
+  body[data-workspace]:not([data-workspace="acervo"]) .mesa-nav { display:flex; justify-content:center; }
+  body[data-workspace]:not([data-workspace="acervo"]) .mesa-nav a { min-height:44px; font-size:15px; }
+  body[data-workspace]:not([data-workspace="acervo"]) .mesa-nav a[aria-current]::before { inset:auto 9px 0; width:auto; height:2px; }
+  body[data-workspace]:not([data-workspace="acervo"]) .mesa-preferences { display:flex; align-items:center; margin:0; }
+  body[data-workspace]:not([data-workspace="acervo"]) .mesa-account-controls { margin:0; }
+  body[data-workspace]:not([data-workspace="acervo"]) .mesa-appearance > label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  body[data-workspace]:not([data-workspace="acervo"]) #mesa-workspaces > iframe:not(.preloading) {
+    height:calc(100dvh - var(--mesa-top-height,57px));
+  }
+}
 @media(max-width:900px) {
+  :root { --gutter:clamp(16px,3vw,28px); }
   body:has(>.mesa-top) { display:block; }
   .mesa-top { height:auto; overflow:visible; border-inline-end:0; border-bottom:1px solid var(--rule); }
   .mesa-toolbar { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; padding:8px var(--gutter); }
+  .mesa-brand { padding:0; }
+  .mesa-brand img { width:120px; }
   .mesa-nav { display:flex; justify-content:center; }
   .mesa-preferences { display:flex; gap:8px; margin:0; align-items:center; justify-content:flex-end; }
   .mesa-appearance > label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-  html body .mesa-nav a { padding-inline:10px; font-size:14px; }
+  html body .mesa-nav a { min-height:44px; padding-inline:10px; font-size:15px; }
   .mesa-nav a[aria-current]::before { inset:auto 8px 0; width:auto; height:2px; }
   #mesa-workspaces > iframe { height:calc(100dvh - var(--mesa-top-height,96px)); }
-  .screen-heading { padding-block:24px 20px; }
 }
 @media(max-width:820px) {
   .mesa-toolbar { grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; }
-  .mesa-nav { grid-column:1/-1; grid-row:2; }
-  body[data-mesa-controls] .mesa-preferences #mesa-account { max-width:clamp(56px,calc(100vw - 266px),155px); }
-}
-@media(max-width:680px) {
-  .mesa-toolbar { grid-template-columns:1fr auto; gap:4px 8px; }
   .mesa-nav { grid-column:1/-1; grid-row:2; justify-content:space-between; overflow-x:auto; padding:2px; }
-  html body .mesa-nav a { flex:0 0 auto; padding-inline:clamp(6px,2.6vw,12px); }
-  .creation-setup { grid-template-columns:1fr; }
+  html body .mesa-nav a { flex:0 0 auto; padding-inline:clamp(6px,2.6vw,13px); }
+  body[data-mesa-controls] .mesa-preferences #mesa-account { max-width:clamp(54px,calc(100vw - 266px),155px); }
 }
+@media(max-width:680px) { .creation-setup { grid-template-columns:1fr; } }
 @media(max-width:360px) {
   .mesa-toolbar { padding-inline:8px; }
   .mesa-preferences { gap:4px; }
   body[data-mesa-controls] #mesa-appearance { padding-inline:5px; }
-}
-@media(max-width:520px) {
-  .creation-library { grid-template-columns:1fr; gap:24px; }
-  .chapters-list li,.portfolio-row { padding-inline:0; gap:8px; }
-  .chapters-list li { grid-template-columns:24px minmax(0,1fr) auto; }
-  .portfolio-row { grid-template-columns:64px minmax(0,1fr) auto; }
-  .portfolio-row .portfolio-cover { width:64px; }
-  html body :is(.chapters-list,.portfolio-row) strong { font-size:17px; }
-  html body :is(.chapters-list,.portfolio-row) small { font-size:13px; }
 }

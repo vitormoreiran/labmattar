@@ -218,23 +218,28 @@ function draftVisual(draft) {
   const first = draft.document?.pages[0]?.composition;
   const surface = first?.pages[0];
   const uri = first?.assets?.find(asset=>asset.id===surface?.media?.photoAssetId)?.uri;
-  if (surface?.surface.background==='photo' && /^\/(?!\/)/.test(uri??'')) {
+  const imageSource=surface?.surface.background==='photo' && /^\/(?!\/)/.test(uri??'') ? uri :
+    references.has(draft.source?.projectId) ? '/presentation-models/covers/'+draft.source.projectId+'.webp' : '';
+  if (imageSource) {
     const image=node('img');
-    image.src=uri;
+    image.src=imageSource;
     image.alt='';
+    image.loading='lazy';
     return image;
   }
-  const symbol=node('span','','mesa-icon');
-  symbol.dataset.icon='pages';
-  symbol.setAttribute('aria-hidden','true');
-  return symbol;
+  const paper=node('span','','draft-paper');
+  paper.setAttribute('aria-hidden','true');
+  paper.dataset.format=surface?.surface.format||'a4';
+  if(surface?.surface.color==='black')paper.dataset.tone='dark';
+  paper.append(node('span',surface?.text?.title?.value||draft.name,'draft-paper-title'));
+  return paper;
 }
 
 function showHomeDrafts(drafts,error) {
   const featured=drafts.find(draft=>draft.source?.projectId==='aleteia')??drafts[0];
   const status=get('home-draft-status'), list=get('home-drafts'), empty=get('home-current-empty');
   get('home-current').hidden=!featured;
-  empty.hidden=Boolean(featured);
+  get('home-reference').hidden=Boolean(featured);
   empty.textContent=error||'Nenhum trabalho em andamento. Comece em Montar ou escolha um modelo do Acervo.';
   if (featured) {
     get('home-aleteia-title').textContent=featured.name;
@@ -273,7 +278,9 @@ function fillDraftRows(id,records,empty,local=false){
     else{
       const link=node('a','','creation-row');
       link.href='#montar/rascunho/'+draft.id;
-      link.append(title);row.append(link);
+      const visual=node('span','','home-draft-visual');
+      visual.append(draftVisual(draft));
+      link.append(visual,title);row.append(link);
     }
     if(draft.shared||local){
       const manage=actionButton(local?'Copiar para o espaço':'Gerenciar',async()=>{
@@ -348,15 +355,18 @@ function portfolioRow(project) {
     } catch {}
   }
   const details = node('div');
-  details.append(node('strong',project.title),node('small',[project.category,project.year].filter(Boolean).join(' · ')));
-  const edit = node('a','Editar ficha','index-action');
+  details.className='portfolio-card-copy';
+  details.append(node('h2',project.title),node('small',[project.category,project.year].filter(Boolean).join(' · ')));
+  const edit = node('a','','portfolio-card');
+  const action = node('span','Editar ficha','portfolio-card-action');
   const arrow=node('span','','mesa-icon');
   arrow.dataset.icon='next';
   arrow.setAttribute('aria-hidden','true');
-  edit.append(arrow);
+  action.append(arrow);
+  edit.append(preview,details,action);
   edit.href = '#portfolio/'+project.id;
   edit.setAttribute('aria-label','Editar '+project.title);
-  row.append(preview,details,edit);
+  row.append(edit);
   if(project.active===false)details.append(node('small','Oculta na prévia','index-state'));
   return row;
 }

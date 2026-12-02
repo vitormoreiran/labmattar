@@ -360,7 +360,7 @@ export function installMesaCompor(host,closeInspector) {
   splitter.setAttribute('aria-controls',inspector.id);
   inspector.prepend(splitter);
   resizePane(splitter,{
-    key:'labmattar-inspector-width',initial:host.innerWidth<900?244:280,min:244,max:()=>Math.max(244,Math.min(470,host.innerWidth-360)),direction:-1,
+    key:'labmattar-inspector-width',initial:host.innerWidth<900?244:304,min:244,max:()=>Math.max(244,Math.min(470,host.innerWidth-360)),direction:-1,
     apply:width=>lab.style.setProperty('--mesa-inspector-width',width+'px'),
   });
   host.dispatchEvent(new host.Event('resize'));

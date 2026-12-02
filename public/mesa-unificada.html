@@ -18,7 +18,7 @@
 <body data-mesa-controls>
   <header class="mesa-top">
     <div class="mesa-toolbar">
-      <a class="mesa-brand" href="#inicio" aria-label="Início da Mesa LABMATTAR"><img src="/identidade/mattar.svg" alt="Mattar" width="120" height="29"></a>
+      <a class="mesa-brand" href="#inicio" aria-label="Início da Mesa LABMATTAR"><img src="/identidade/mattar.svg" alt="Mattar" width="132" height="32"></a>
       <nav class="mesa-nav" aria-label="Área de trabalho">
         <a href="#inicio">Início</a>
         <a href="#acervo">Acervo</a>
@@ -49,16 +49,9 @@
         <h1 id="mesa-title" class="screen-title">Mesa <span>Unificada</span></h1>
         <p>Crie apresentações, organize as obras e edite o site de Simone Mattar.</p>
       </header>
-      <div class="home-tasks">
-        <section><h2>Montar</h2><p>Crie apresentações e páginas avulsas.</p><a class="primary index-action" href="#montar/nova/apresentacao">Nova apresentação<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></section>
-        <section><h2>Acervo</h2><p>Escolha modelos de páginas e documentos.</p><a class="index-action" href="#acervo">Modelos do Acervo<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></section>
-        <section><h2>Site</h2><p>Edite os capítulos na composição do site.</p><a class="index-action" href="#site">Abrir capítulos<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></section>
-        <section><h2>Portfólio</h2><p>Organize as fichas, capas e galerias das obras.</p><a class="index-action" href="#portfolio">Abrir obras<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></section>
-      </div>
       <div class="home-layout">
         <section class="home-section" aria-labelledby="resume-title">
           <header class="home-section-heading"><h2 id="resume-title">Em andamento</h2></header>
-          <p class="home-empty" id="home-current-empty" role="status">Carregando rascunhos…</p>
           <article class="home-feature" aria-labelledby="home-aleteia-title" id="home-current" hidden>
             <div class="home-feature-image" id="home-current-image"></div>
             <div class="home-feature-copy">
@@ -73,22 +66,29 @@
               </div>
             </div>
           </article>
-          <a class="home-row home-chapter" href="#site/como-trabalhamos" aria-label="Editar Como trabalhamos">
-            <span><strong>Como trabalhamos</strong><small>Site · Capítulo 03</small></span>
-            <span class="home-row-action">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></span>
-          </a>
+          <article class="home-feature" id="home-reference">
+            <div class="home-feature-image"><img src="/presentation-models/covers/aleteia.webp" alt="" fetchpriority="high"></div>
+            <div class="home-feature-copy">
+              <div><p class="home-meta">Apresentação de referência</p><h3>Aleteia</h3><p class="home-empty" id="home-current-empty" role="status">Carregando rascunhos…</p></div>
+              <a class="index-action" href="#montar/referencia/aleteia">Ver referência <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            </div>
+          </article>
         </section>
-        <div class="home-rail">
-          <section class="home-section" aria-labelledby="home-drafts-title">
-            <header class="home-section-heading">
-              <h2 id="home-drafts-title">Rascunhos recentes</h2>
-              <a class="index-action home-quiet" href="#montar" id="home-drafts-all" aria-label="Ver todos os rascunhos">Ver todos</a>
-            </header>
-            <p class="home-meta home-draft-status" id="home-draft-status" role="status">Carregando rascunhos…</p>
-            <ul class="home-drafts" id="home-drafts" hidden></ul>
-          </section>
-        </div>
+        <section class="home-section" aria-labelledby="home-tasks-title">
+          <header class="home-section-heading"><h2 id="home-tasks-title">O que você quer fazer?</h2></header>
+          <div class="home-tasks">
+            <a class="home-task home-task-primary" href="#montar/nova/apresentacao"><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span><span><strong>Nova apresentação</strong><small>Comece com capa e introdução.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            <a class="home-task" href="#acervo"><span class="mesa-icon" data-icon="pages" aria-hidden="true"></span><span><strong>Modelos do Acervo</strong><small>Use uma página ou um documento como base.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            <a class="home-task" href="#site"><span class="mesa-icon" data-icon="site" aria-hidden="true"></span><span><strong>Editar o site</strong><small>Acesse os capítulos e veja a composição.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            <a class="home-task" href="#portfolio"><span class="mesa-icon" data-icon="gallery" aria-hidden="true"></span><span><strong>Organizar as obras</strong><small>Edite fichas, capas e galerias.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+          </div>
+        </section>
       </div>
+      <section class="home-section home-recent" aria-labelledby="home-drafts-title">
+        <header class="home-section-heading"><h2 id="home-drafts-title">Rascunhos recentes</h2><a class="text-action" href="#montar" id="home-drafts-all" aria-label="Ver todos os rascunhos">Ver todos</a></header>
+        <p class="home-meta home-draft-status" id="home-draft-status" role="status">Carregando rascunhos…</p>
+        <ul class="home-drafts" id="home-drafts" hidden></ul>
+      </section>
       <section class="home-section home-works" aria-labelledby="home-works-title">
         <header class="home-section-heading"><h2 id="home-works-title">Obras de referência</h2></header>
         <div class="home-works-list">
@@ -110,14 +110,15 @@
         <header class="home-section-heading"><h2 id="mesa-queue-title">Em revisão</h2></header>
         <div id="mesa-pending-reviews"></div>
       </section>
+      <a class="home-chapter text-action" href="#site/como-trabalhamos" aria-label="Editar Como trabalhamos">Como trabalhamos <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
     </section>
 
     <section id="mesa-montar" class="mesa-screen" aria-labelledby="montar-title" hidden>
-      <header class="screen-heading"><h1 class="screen-title" id="montar-title">Montar</h1></header>
-      <div class="create-entry">
-        <a class="index-action primary" href="#montar/nova/apresentacao">Nova apresentação<span class="mesa-icon" data-icon="plus" aria-hidden="true"></span></a>
-        <a class="index-action" href="#montar/nova/pagina">Página avulsa<span class="mesa-icon" data-icon="plus" aria-hidden="true"></span></a>
-        <a class="index-action" href="#acervo">Modelos do Acervo<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+      <header class="mesa-area-heading"><div><h1 class="screen-title" id="montar-title">Montar</h1><p>Comece uma criação ou retome um rascunho.</p></div></header>
+      <div class="create-entry" aria-label="Começar uma criação">
+        <a class="index-action primary" href="#montar/nova/apresentacao"><span><strong>Nova apresentação</strong><small>Capa e introdução</small></span><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span></a>
+        <a class="index-action" href="#montar/nova/pagina"><span><strong>Página avulsa</strong><small>Uma composição independente</small></span><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span></a>
+        <a class="index-action" href="#acervo"><span><strong>Modelos do Acervo</strong><small>Páginas e documentos editáveis</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
       </div>
       <div class="creation-library">
         <section aria-labelledby="drafts-title">
@@ -131,9 +132,11 @@
         </section>
         <section aria-labelledby="references-title">
           <h2 class="screen-section-title" id="references-title">Referências</h2>
-          <a class="creation-row" href="#montar/referencia/aleteia"><img src="/presentation-models/covers/aleteia.webp" alt=""><strong>Aleteia</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
-          <a class="creation-row" href="#montar/referencia/poiesis"><img src="/presentation-models/covers/poiesis.webp" alt=""><strong>Poiésis</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
-          <a class="creation-row" href="#montar/referencia/cada-corpo-abre-um-mundo"><img src="/presentation-models/covers/cada-corpo-abre-um-mundo.webp" alt=""><strong>Cada Corpo Abre um Mundo</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+          <div class="creation-grid">
+            <a class="creation-row" href="#montar/referencia/aleteia"><img src="/presentation-models/covers/aleteia.webp" alt=""><strong>Aleteia</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            <a class="creation-row" href="#montar/referencia/poiesis"><img src="/presentation-models/covers/poiesis.webp" alt=""><strong>Poiésis</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            <a class="creation-row" href="#montar/referencia/cada-corpo-abre-um-mundo"><img src="/presentation-models/covers/cada-corpo-abre-um-mundo.webp" alt=""><strong>Cada Corpo Abre um Mundo</strong><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+          </div>
         </section>
       </div>
     </section>
@@ -160,9 +163,9 @@
         <button type="button" class="index-action" data-mesa-approvals="site">Aprovações</button>
       </header>
       <ol class="chapters-list">
-        <li><span class="chapter-number" aria-hidden="true">01</span><div><strong>Gastroperformance</strong><small>Manifesto, conceito e biografia</small></div><a class="index-action" aria-label="Editar capítulo Gastroperformance" href="#site/gastroperformance">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
-        <li><span class="chapter-number" aria-hidden="true">02</span><div><strong>Portfólio</strong><small>Obras, capas e galerias</small></div><a class="index-action" href="#portfolio">Abrir Portfólio<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
-        <li><span class="chapter-number" aria-hidden="true">03</span><div><strong>Como trabalhamos</strong><small>Abertura, obras comissionadas e processo criativo</small></div><a class="index-action" aria-label="Editar capítulo Como trabalhamos" href="#site/como-trabalhamos">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
+        <li><img class="chapter-cover" src="/assets/chapter1-opening-first-frame-20261022.jpg" alt=""><span class="chapter-number" aria-label="Capítulo 01">01</span><div><strong>Gastroperformance</strong><small>Manifesto, conceito e biografia</small></div><a class="index-action" aria-label="Editar capítulo Gastroperformance" href="#site/gastroperformance">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
+        <li><img class="chapter-cover" src="/presentation-models/covers/aleteia.webp" alt=""><span class="chapter-number" aria-label="Capítulo 02">02</span><div><strong>Portfólio</strong><small>Obras, capas e galerias</small></div><a class="index-action" href="#portfolio">Abrir Portfólio<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
+        <li><img class="chapter-cover" src="/assets/casa-das-palmeiras.jpg" alt=""><span class="chapter-number" aria-label="Capítulo 03">03</span><div><strong>Como trabalhamos</strong><small>Abertura, obras comissionadas e processo criativo</small></div><a class="index-action" aria-label="Editar capítulo Como trabalhamos" href="#site/como-trabalhamos">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
         <li><span class="chapter-number" aria-hidden="true">04</span><div><strong>Apresentação por convite</strong><small>Texto de entrada e códigos da prévia</small></div><a class="index-action" aria-label="Editar capítulo Apresentação por convite" href="#site/apresentacao-por-convite">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
         <li><span class="chapter-number" aria-hidden="true">05</span><div><strong>Contato</strong><small>Texto, canais e assinatura</small></div><a class="index-action" aria-label="Editar capítulo Contato" href="#site/contato">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
       </ol>

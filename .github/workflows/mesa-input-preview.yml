@@ -82,9 +82,9 @@ jobs:
         timeout-minutes: 9
         run: |
           export APPIUM_HOME="$RUNNER_TEMP/mesa-appium"
-          npm install --prefix "$RUNNER_TEMP/mesa-appium-bin" appium@2.19.0
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/mesa-appium-bin" appium@2.19.0
           appium="$RUNNER_TEMP/mesa-appium-bin/node_modules/.bin/appium"
-          "$appium" driver install xcuitest@9.10
+          "$appium" driver install xcuitest@9.10.5
           log="$RUNNER_TEMP/mesa-appium.log"
           "$appium" --address 127.0.0.1 --port 4723 --log-level info > "$log" 2>&1 &
           for attempt in $(seq 1 30); do

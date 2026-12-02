@@ -25,6 +25,7 @@ async function until(check,message,timeout=30000){
 const {sessionId,capabilities}=await request('/session','POST',{capabilities:{alwaysMatch:{
   browserName:'Safari',platformName:'iOS','appium:automationName':'XCUITest',
   'appium:udid':process.env.MESA_IOS_UDID,'appium:safariInitialUrl':preview,
+  'appium:isHeadless':true,'appium:noReset':true,
   'appium:autoAcceptAlerts':true,'appium:wdaLaunchTimeout':120000,
 }}});
 assert.match(capabilities.platformName,/^ios$/i);

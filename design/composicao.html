@@ -543,6 +543,34 @@ svg use {fill:currentColor}
 }
 .lm-v4-footer{border-top:1px solid var(--line);padding:24px var(--lm-layout-gutter);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 </style>
+
+<style id="lm-composition-static-proof">
+.lm-case-proof .lm-proof-hero{margin-top:clamp(28px,4vw,54px)}
+.lm-case-proof .lm-proof-group{border-top:1px solid var(--line,#c9c8c2);margin-top:clamp(40px,6vw,84px);padding-top:clamp(18px,2.5vw,34px)}
+.lm-case-proof .lm-proof-group>h3{margin:0 0 12px}
+.lm-case-proof .lm-proof-group>.copy{margin:0 0 clamp(20px,3vw,42px)}
+.lm-case-proof figure{min-width:0;margin:0}
+.lm-case-proof figure figcaption{margin:0;padding:12px 0 0;border-top:1px solid var(--line,#c9c8c2)}
+.lm-case-proof figure figcaption p{margin:0}
+.lm-case-proof figure figcaption .copy{margin-top:8px}
+.lm-case-proof .lm-proof-grid{display:grid;gap:clamp(18px,2.5vw,36px);align-items:start}
+.lm-case-proof .lm-proof-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lm-case-proof .lm-proof-formats{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.lm-case-proof .lm-case-static{max-width:none;box-shadow:none;transition:none;border:0}
+.lm-case-proof .lm-case-static .lm-case-ambient{filter:blur(23px)}
+.lm-case-proof .lm-case-static[data-step="campo"] .lm-case-ambient{filter:none}
+.lm-case-proof .lm-case-static .lm-case-veil{background:transparent;z-index:2;pointer-events:none}
+.lm-case-proof .lm-case-static[data-step="completa"][data-contrast="on"] .lm-case-veil{background:rgba(0,0,0,var(--case-contrast-opacity));z-index:3}
+.lm-case-proof .lm-case-static .lm-case-image::after{opacity:0!important}
+.lm-case-proof .lm-case-static .lm-case-content{z-index:4}
+.lm-case-proof .lm-case-static[data-step="mascara"][data-m-presentation="elemento"] .lm-case-image{width:min(66%,105cqh)}
+.lm-case-proof .lm-case-static.is-mobile{width:min(100%,350px);margin-inline:auto}
+.lm-case-proof .lm-case-short .lm-case-reading.lm-lab-main-copy{width:100%}
+.lm-case-proof .lm-case-short .lm-case-content.lm-lab-reading{justify-content:center}
+.lm-case-proof .lm-case-short .lm-case-reading.lm-lab-main-copy{margin:auto 0!important}
+.lm-case-proof .lm-proof-group .caption{margin-top:24px}
+@media(max-width:760px){.lm-case-proof .lm-proof-three,.lm-case-proof .lm-proof-formats{grid-template-columns:1fr}.lm-case-proof .lm-proof-grid,.lm-case-proof .lm-proof-formats{gap:32px}.lm-case-proof .lm-case-static:not(.is-mobile){--lm-safe:clamp(10px,5.2cqw,28px)}}
+</style>
 </head><body>
 
 <main>
@@ -595,78 +623,40 @@ svg use {fill:currentColor}
 <h3 class="lm-motion-subtitle">Expandido</h3><p>O M ocupa a altura da superfície e se prolonga horizontalmente até as bordas. As reentrâncias centrais permanecem intactas. Pode atuar como campo de cor ou máscara.</p></figure></div><p class="caption">Para redução, proteção e integridade geométrica, consultar o capítulo <a href="/manual.html#uso">Símbolos ↗</a>.</p>
 </div>
 </section>
-<section class="chapter lm-case lm-manual-section" id="construcao">
-  <span id="imagem" class="lm-v4-anchor"></span><div class="lm-case-intro">
-    <div>
-      <h2 class="lm-manual-section-title">IMAGEM E <span class="perpetua">LEITURA</span></h2>
-      <p class="copy">A fotografia pode ocupar o campo visual, permanecer em enquadramento próprio ou ser delimitada pela geometria do M. Quando o texto se sobrepõe à imagem, o tratamento preto ajustável favorece a leitura; não substitui a escolha do enquadramento e da cor do texto.</p>
-    </div>
-  </div>
-  <div class="lm-case-trace"><span><strong>EXEMPLO</strong> / CADA CORPO ABRE UM MUNDO</span><span><strong>DEMONSTRAÇÃO</strong> / CAMADAS E FORMATO</span><a href="/compor.html?studio=1#laboratorio" aria-label="Abrir ajuda e dúvidas na ferramenta de composição">DÚVIDAS NO COMPOR ↗</a></div>
-  <div class="lm-case-controls" aria-label="Visualização das relações da página">
-    <div class="lm-case-control" role="group" aria-label="Etapa da composição">
-      <span>CAMADAS</span>
-      <button type="button" data-case-step="campo" aria-pressed="false">01 Campo</button>
-      <button type="button" data-case-step="mascara" aria-pressed="false">02 Máscara</button>
-      <button type="button" data-case-step="completa" aria-pressed="true">03 Página</button>
-    </div>
-    <div class="lm-case-control" role="group" aria-label="Proporção da superfície">
-      <span>SUPERFÍCIE</span>
-      <button type="button" data-case-format="desktop" aria-pressed="true">Horizontal</button>
-      <button type="button" data-case-format="mobile" aria-pressed="false">Vertical</button>
-    </div>
-    <div class="lm-case-control lm-case-m-presentation" role="group" aria-label="Aparição do M na superfície" hidden>
-      <span>M / SUPERFÍCIE</span>
-      <button type="button" data-case-m-presentation="completo" aria-pressed="true">Expandido</button>
-      <button type="button" data-case-m-presentation="elemento" aria-pressed="false">Elemento</button>
-    </div>
-    <div class="lm-case-control" role="group" aria-label="Comparar intensidades de tratamento com a mesma imagem e texto">
-      <span>CONTRASTE / COMPARAR</span>
-      <button type="button" data-case-contrast="off" aria-pressed="false">0%</button>
-      <button type="button" data-case-contrast="on" aria-pressed="false">20%</button>
-      <button type="button" data-case-contrast="40" aria-pressed="true">40%</button>
-      <button type="button" data-case-contrast="60" aria-pressed="false">60%</button>
-      <button type="button" data-case-contrast="80" aria-pressed="false">80%</button>
-    </div>
-    <div class="lm-case-control" role="group" aria-label="Como visualizar a leitura">
-      <span>LEITURA</span>
-      <button type="button" data-case-view="resultado" aria-pressed="true">Resultado</button>
-      <button type="button" data-case-view="estrutura" aria-pressed="false">Estrutura</button>
-    </div>
-  </div>
-  <div class="lm-case-layout">
-    <div class="lm-case-stage">
-      <div class="lm-case-frame" id="caseFrame" data-step="completa" data-format="horizontal" data-view="resultado" data-contrast="on" data-m-presentation="completo"
-           role="img" aria-label="Composição horizontal com identificação, título, corpo, créditos e fotografia recortada pelo M">
-        <img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="">
-        <div class="lm-case-veil" aria-hidden="true"></div>
-        <div class="lm-case-symbol" aria-hidden="true">
-          <div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt=""></div>
-        </div>
-        <div class="lm-case-content lm-lab-reading">
-          <p class="lm-case-kicker lm-lab-kicker">LABMATTAR / GASTROPERFORMANCE</p>
-          <div class="lm-case-reading lm-lab-main-copy">
-            <h3 class="lm-lab-title">
-              <span class="lm-lab-title-line">CADA CORPO</span>
-              <span class="lm-lab-title-line perpetua">ABRE UM</span>
-              <span class="lm-lab-title-line">MUNDO</span>
-            </h3>
-            <p class="lm-lab-body">Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.</p>
-          </div>
-          <footer class="lm-case-footer lm-lab-bottom">
-            <span>SIMONE MATTAR E MARTINA MATTAR</span>
-            <span>O BOTICÁRIO / 2026</span>
-          </footer>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <p class="detail lm-case-status" id="case-status" aria-live="polite">Página / Tratamento de leitura a 40%.</p>
-
-  <div class="inner" id="contraste"><div class="grid" style="margin-top:30px"><div>
-<h3 class="lm-motion-subtitle">Tratamento de leitura</h3><p style="margin-top:12px">40% é o ponto de partida preferencial. Ajuste a intensidade entre 0% e 80% conforme a imagem e confira o resultado no tamanho final.</p></div><div>
-<h3 class="lm-motion-subtitle">Sem texto sobre imagem</h3><p style="margin-top:12px">Sem sobreposição de texto, o tratamento preto não é acrescentado automaticamente. A imagem preserva suas características visuais.</p></div></div></div>
+<section class="section lm-manual-section lm-case-proof" id="construcao">
+<div class="inner"><span id="imagem" class="lm-v4-anchor"></span>
+<h2 class="title lm-manual-section-title">IMAGEM, FORMA <span class="perpetua">E LEITURA</span></h2>
+<p class="copy">A fotografia pode constituir a superfície ou ser delimitada pela geometria do M. A máscara organiza a relação entre imagem e forma; o tratamento de leitura organiza a relação entre imagem e texto.</p>
+<div class="lm-proof-hero"><figure><div class="lm-case-frame lm-case-static" id="caseFrame" data-step="completa" data-format="horizontal" data-view="resultado" data-contrast="on" data-m-presentation="completo" style="--case-contrast-opacity:0.4" role="img" aria-label="Composição horizontal com M Expandido e tratamento preto de 40 por cento"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div><div class="lm-case-symbol" aria-hidden="true"><div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"></div></div><div class="lm-case-content lm-lab-reading"><p class="lm-case-kicker lm-lab-kicker">LABMATTAR / ESTUDO DE COMPOSIÇÃO</p><div class="lm-case-reading lm-lab-main-copy"><h3 class="lm-lab-title"><span class="lm-lab-title-line">FORMA</span><span class="lm-lab-title-line perpetua">E MATÉRIA</span></h3><p class="lm-lab-body">Texto e imagem compartilham a superfície.</p></div><footer class="lm-case-footer lm-lab-bottom"><span>IMAGEM E LEITURA</span><span>LABMATTAR</span></footer></div></div><figcaption><p class="detail">M EXPANDIDO / COMPOSIÇÃO HORIZONTAL</p><p class="copy">Fotografia do acervo utilizada como estudo de composição.</p></figcaption></figure></div>
+<div class="lm-proof-group">
+<h3 class="lm-motion-subtitle">CAMPO E MÁSCARA</h3>
+<p class="copy">A mesma fotografia demonstra três formas de ocupação da superfície. Sem M, a imagem permanece integral no enquadramento. Com máscara fotográfica, o fundo utiliza a mesma imagem ampliada e desfocada.</p>
+<div class="lm-proof-grid lm-proof-three">
+<figure><div class="lm-case-frame lm-case-static" data-step="campo" data-format="horizontal" data-view="resultado" data-contrast="off" data-m-presentation="completo" style="--case-contrast-opacity:0" role="img" aria-label="Fotografia sem máscara e sem tratamento preto"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div></div><figcaption><p class="detail">SEM M</p><p class="copy">Campo fotográfico sem intervenção da máscara.</p></figcaption></figure>
+<figure><div class="lm-case-frame lm-case-static" data-step="mascara" data-format="horizontal" data-view="resultado" data-contrast="off" data-m-presentation="elemento" style="--case-contrast-opacity:0" role="img" aria-label="M integral como máscara, sobre a mesma fotografia desfocada"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div><div class="lm-case-symbol" aria-hidden="true"><div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"></div></div></div><figcaption><p class="detail">M ELEMENTO</p><p class="copy">O vetor integral permanece centrado no eixo horizontal.</p></figcaption></figure>
+<figure><div class="lm-case-frame lm-case-static" data-step="mascara" data-format="horizontal" data-view="resultado" data-contrast="off" data-m-presentation="completo" style="--case-contrast-opacity:0" role="img" aria-label="M Expandido como máscara, sobre a mesma fotografia desfocada"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div><div class="lm-case-symbol" aria-hidden="true"><div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"></div></div></div><figcaption><p class="detail">M EXPANDIDO</p><p class="copy">A forma ocupa a superfície e preserva suas reentrâncias centrais.</p></figcaption></figure>
+</div>
+</div>
+<div class="lm-proof-group" id="contraste">
+<h3 class="lm-motion-subtitle">TRATAMENTO DE LEITURA</h3>
+<p class="copy">Quando o texto se sobrepõe à fotografia, o tratamento preto pode variar de 0% a 80%. A intensidade de 40% é o ponto de partida preferencial; a escolha depende da imagem e da leitura no tamanho final. Sem sobreposição de texto, não se acrescenta o tratamento automaticamente.</p>
+<div class="lm-proof-grid lm-proof-three">
+<figure><div class="lm-case-frame lm-case-static lm-case-short" data-step="completa" data-format="horizontal" data-view="resultado" data-contrast="off" data-m-presentation="completo" style="--case-contrast-opacity:0" role="img" aria-label="Mesmo campo fotográfico e título, com tratamento preto de 0 por cento"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div><div class="lm-case-symbol" aria-hidden="true"><div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"></div></div><div class="lm-case-content lm-lab-reading"><p class="lm-case-kicker lm-lab-kicker">LABMATTAR / ESTUDO DE COMPOSIÇÃO</p><div class="lm-case-reading lm-lab-main-copy"><h3 class="lm-lab-title"><span class="lm-lab-title-line">FORMA</span><span class="lm-lab-title-line perpetua">E MATÉRIA</span></h3></div></div></div><figcaption><p class="detail">0%</p></figcaption></figure>
+<figure><div class="lm-case-frame lm-case-static lm-case-short" data-step="completa" data-format="horizontal" data-view="resultado" data-contrast="on" data-m-presentation="completo" style="--case-contrast-opacity:0.4" role="img" aria-label="Mesmo campo fotográfico e título, com tratamento preto de 40 por cento"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div><div class="lm-case-symbol" aria-hidden="true"><div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"></div></div><div class="lm-case-content lm-lab-reading"><p class="lm-case-kicker lm-lab-kicker">LABMATTAR / ESTUDO DE COMPOSIÇÃO</p><div class="lm-case-reading lm-lab-main-copy"><h3 class="lm-lab-title"><span class="lm-lab-title-line">FORMA</span><span class="lm-lab-title-line perpetua">E MATÉRIA</span></h3></div></div></div><figcaption><p class="detail">40% / REFERÊNCIA INICIAL</p></figcaption></figure>
+<figure><div class="lm-case-frame lm-case-static lm-case-short" data-step="completa" data-format="horizontal" data-view="resultado" data-contrast="on" data-m-presentation="completo" style="--case-contrast-opacity:0.8" role="img" aria-label="Mesmo campo fotográfico e título, com tratamento preto de 80 por cento"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div><div class="lm-case-symbol" aria-hidden="true"><div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"></div></div><div class="lm-case-content lm-lab-reading"><p class="lm-case-kicker lm-lab-kicker">LABMATTAR / ESTUDO DE COMPOSIÇÃO</p><div class="lm-case-reading lm-lab-main-copy"><h3 class="lm-lab-title"><span class="lm-lab-title-line">FORMA</span><span class="lm-lab-title-line perpetua">E MATÉRIA</span></h3></div></div></div><figcaption><p class="detail">80%</p></figcaption></figure>
+</div>
+<p class="caption">O desfoque e o tratamento preto são independentes. O primeiro constrói a camada de fundo; o segundo favorece a leitura.</p>
+</div>
+<div class="lm-proof-group">
+<h3 class="lm-motion-subtitle">ADAPTAÇÃO DA SUPERFÍCIE</h3>
+<p class="copy">Ao passar de uma superfície horizontal para uma vertical, a composição é reorganizada. O M conserva o núcleo de sua geometria, e os textos permanecem dentro da área útil.</p>
+<div class="lm-proof-formats">
+<figure><div class="lm-case-frame lm-case-static" data-step="completa" data-format="horizontal" data-view="resultado" data-contrast="on" data-m-presentation="completo" style="--case-contrast-opacity:0.4" role="img" aria-label="Composição horizontal de referência"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div><div class="lm-case-symbol" aria-hidden="true"><div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"></div></div><div class="lm-case-content lm-lab-reading"><p class="lm-case-kicker lm-lab-kicker">LABMATTAR / ESTUDO DE COMPOSIÇÃO</p><div class="lm-case-reading lm-lab-main-copy"><h3 class="lm-lab-title"><span class="lm-lab-title-line">FORMA</span><span class="lm-lab-title-line perpetua">E MATÉRIA</span></h3><p class="lm-lab-body">Texto e imagem compartilham a superfície.</p></div><footer class="lm-case-footer lm-lab-bottom"><span>IMAGEM E LEITURA</span><span>LABMATTAR</span></footer></div></div><figcaption><p class="detail">16:9 / HORIZONTAL</p></figcaption></figure>
+<figure><div class="lm-case-frame lm-case-static is-mobile" id="caseVertical" data-step="completa" data-format="vertical" data-view="resultado" data-contrast="on" data-m-presentation="completo" style="--case-contrast-opacity:0.4" role="img" aria-label="Recomposição vertical com M Expandido e tratamento preto de 40 por cento"><img class="lm-case-ambient" src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"><div class="lm-case-veil" aria-hidden="true"></div><div class="lm-case-symbol" aria-hidden="true"><div class="lm-case-image"><img src="/ambiente-editorial/media/BOXDOSENTIR-64.jpg" alt="" decoding="async"></div></div><div class="lm-case-content lm-lab-reading"><p class="lm-case-kicker lm-lab-kicker">LABMATTAR / ESTUDO DE COMPOSIÇÃO</p><div class="lm-case-reading lm-lab-main-copy"><h3 class="lm-lab-title"><span class="lm-lab-title-line">FORMA</span><span class="lm-lab-title-line perpetua">E MATÉRIA</span></h3><p class="lm-lab-body">Texto e imagem compartilham a superfície.</p></div><footer class="lm-case-footer lm-lab-bottom"><span>IMAGEM E LEITURA</span><span>LABMATTAR</span></footer></div></div><figcaption><p class="detail">9:16 / VERTICAL</p></figcaption></figure>
+</div>
+</div>
+<p class="caption"><a href="/laboratorio.html">Consultar o Laboratório para produzir novas composições.</a></p>
+</div>
 </section><section class="section lm-manual-section" id="enquadramento">
 <div class="inner">
 <h2 class="title lm-manual-section-title">ENQUADRAMENTO E <span class="perpetua">MÁSCARA</span></h2>
@@ -835,76 +825,7 @@ svg use {fill:currentColor}
 </main>
 <footer class="lm-v4-footer"><span>LABMATTAR / COMPOSIÇÃO</span><span>IDENTIDADE VISUAL / 2026</span></footer>
 
-<script id="lm-case-demonstration">
-(()=>{
-  "use strict";
-  const frame=document.getElementById("caseFrame");
-  if(!frame)return;
-  const status=document.getElementById("case-status");
-  const state={step:"completa",format:"desktop",view:"resultado",contrast:"40",mPresentation:"completo"};
-  function update(){
-    const vertical=state.format==="mobile";
-    const structure=state.view==="estrutura";
-    frame.dataset.step=state.step;
-    frame.dataset.format=vertical?"vertical":"horizontal";
-    frame.dataset.view=state.view;
-    frame.dataset.contrast=state.contrast==="off"?"off":"on";
-    const contrast=state.contrast==="off"?0:state.contrast==="on"?20:Number(state.contrast);
-    frame.style.setProperty("--case-contrast-opacity",String(contrast/100));
-    frame.dataset.mPresentation=state.mPresentation;
-    frame.classList.toggle("is-mobile",vertical);
-    const modeControls=document.querySelector(".lm-case-m-presentation");
-    modeControls.hidden=state.step==="campo";
-    document.querySelectorAll("[data-case-m-presentation]").forEach(button=>{
-      button.setAttribute("aria-pressed",String(button.dataset.caseMPresentation===state.mPresentation));
-    });
-    for(const key of ["step","format","view","contrast"]){
-      document.querySelectorAll("[data-case-"+key+"]").forEach(button=>{
-        const selected=button.dataset["case"+key.charAt(0).toUpperCase()+key.slice(1)]===state[key];
-        button.setAttribute("aria-pressed",String(selected));
-      });
-    }
-    const full=state.step==="completa";
-    document.querySelectorAll("[data-case-view]").forEach(button=>{button.disabled=!full;});
-    document.querySelectorAll("[data-case-contrast]").forEach(button=>{button.disabled=!full||structure;});
-    const format=vertical?"vertical":"horizontal";
-    const shape=state.mPresentation==="completo"?"M expandido":"M como elemento";
-    if(state.step==="campo"){
-      status.textContent="Campo / Fotografia sem tratamento preto.";
-      frame.setAttribute("aria-label","Fotografia original em formato "+format);
-    }else if(state.step==="mascara"){
-      status.textContent="Máscara / Fotografia sem tratamento preto.";
-      frame.setAttribute("aria-label","Fotografia recortada pelo "+shape+" em formato "+format);
-    }else{
-      status.textContent=structure?"Estrutura / Campos de identificação, título, corpo e créditos.":"Página / Tratamento de leitura a "+contrast+"%.";
-      frame.setAttribute("aria-label","Composição "+format+" com "+shape+
-        (structure?", campos de identificação, título, corpo e créditos":", fotografia e texto"));
-    }
-  }
-  document.querySelectorAll("[data-case-step]").forEach(button=>button.addEventListener("click",()=>{
-    state.step=button.dataset.caseStep;
-    if(state.step!=="completa")state.view="resultado";
-    update();
-  }));
-  document.querySelectorAll("[data-case-format]").forEach(button=>button.addEventListener("click",()=>{
-    state.format=button.dataset.caseFormat;
-    update();
-  }));
-  document.querySelectorAll("[data-case-m-presentation]").forEach(button=>button.addEventListener("click",()=>{
-    state.mPresentation=button.dataset.caseMPresentation;
-    update();
-  }));
-  document.querySelectorAll("[data-case-view]").forEach(button=>button.addEventListener("click",()=>{
-    state.view=button.dataset.caseView;
-    update();
-  }));
-  document.querySelectorAll("[data-case-contrast]").forEach(button=>button.addEventListener("click",()=>{
-    state.contrast=button.dataset.caseContrast;
-    update();
-  }));
-  update();
-})();
-</script>
+
 <script>
 (() => {
   const guides = document.getElementById('guides');

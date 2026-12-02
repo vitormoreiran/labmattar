@@ -6,7 +6,7 @@ root=Path("design")
 manifest=json.loads((root/"identity-system.json").read_text(encoding="utf-8"))
 assert manifest["schemaVersion"]=="1.0.0"
 assert len(manifest["sections"])==8
-assert [section["id"] for section in manifest["sections"]]==["introduction","symbols","motion","typography","color","composition","laboratory","social"],"Motion follows Symbols; the composition laboratory has its own area"
+assert [section["id"] for section in manifest["sections"]]==["introduction","typography","color","symbols","motion","composition","social","laboratory"],"Identity chapter order must match the shared navigation"
 assert not any(section["id"]=="image" for section in manifest["sections"]),"Imagem is not an independent chapter"
 assert len(manifest["symbols"]["vessels"])==9
 assert manifest["image"]["textContrast"]["veilColor"]=="#000000"
@@ -37,8 +37,15 @@ laboratory_index=(Path("public")/"laboratorio.html").read_text(encoding="utf-8")
 composition=(Path("public")/"compor.html").read_text(encoding="utf-8")
 assert 'href="/motion/matriz/index.html"' in laboratory_index and 'href="/montar.html"' in laboratory_index, "Laboratory index must present both official instruments"
 assert 'id="labArtboard"' not in laboratory_index, "The composition editor must not be embedded in the Laboratory index"
-assert 'id="contraste"' in construction and "AJUSTÁVEL" in construction and "40%" in construction, "The contrast demonstration must remain while the instructions move to Laboratory help"
-assert ".lm-case-image::after" in construction, "Mask must carry its own text contrast veil"
+assert 'id="contraste"' in construction, "Composition must explain photographic reading treatment"
+proofs=re.findall(r'<div class="lm-case-frame lm-case-static[^"]*"[^>]*>', construction)
+assert proofs, "Composition must show static visual proofs"
+for opacity in ("0", "0.4", "0.8"):
+ assert any('data-step="completa"' in proof and re.search(r'--case-contrast-opacity:'+re.escape(opacity)+r'(?:;|")', proof) for proof in proofs), f"Missing comparison at {opacity}"
+assert 'data-step="campo"' in construction and 'data-step="mascara"' in construction
+assert 'data-m-presentation="elemento"' in construction and 'data-m-presentation="completo"' in construction
+assert "--proof-mask" in construction and ".lm-case-veil" in construction, "Static proof must retain expanded mask and reading treatment"
+assert not re.search(r'data-case-(?:step|format|view|contrast|m-presentation)=', construction), "Interactive editor controls belong in Compor"
 assert 'id="construcao"' in construction and 'id="laboratorio"' in composition
 assert re.search(r'href="/composicao-lab\.css(?:\?v=[A-Za-z0-9_-]+)?"', composition)
 assert re.search(r'src="/composicao-lab\.js(?:\?v=[A-Za-z0-9_-]+)?"', composition)
@@ -76,7 +83,7 @@ assert composition.count('data-lab-choice="mPresentation"')==2, "Only Elemento/C
 assert "m-publicado.svg" in lab_css
 assert 'id="regras-de-composicao"' in construction, "Composition rules section missing"
 for rule in ("Régua","Margem","Eixo","M central","Marcadores","Adaptação"):
- assert rule in construction,f"Missing composition rule: {rule}"
+ assert rule.casefold() in construction.casefold(),f"Missing composition rule: {rule}"
 assert 'data-lab-choice="mMode"' not in composition, "Invented M usage modes must not be exposed"
 assert "--lab-photo-contrast" in lab_css, "The selected intensity must reach the image layer"
 assert "state.mMode" not in lab_js and "dataset.image" not in lab_js, "Deprecated M and image mode states must not survive"

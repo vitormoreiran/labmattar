@@ -1,21 +1,23 @@
 # LABMATTAR — contrato de diagramação editorial
 
 **Status:** regra de construção para o manual de identidade (capítulos 00 a 07).
-**Escopo:** 00 Introdução, 01 Símbolos, 02 Motion, 03 Tipografia, 04 Cores, 05 Composição, 06 Laboratório, 07 Redes Sociais.
+**Escopo:** 00 Introdução, 01 Tipografia, 02 Cores, 03 Símbolos, 04 Motion, 05 Composição, 06 Redes Sociais, 07 Laboratório.
 
-A Introdução preserva a abertura autoral aprovada e compartilha a navegação. O índice `/identidade.html` é uma página de recursos, não uma capa de capítulo. Essas exceções foram confirmadas na revisão de 06/11/2026; a capa de 03 Tipografia segue o modelo comum dos capítulos normativos.
+A Introdução preserva a abertura autoral aprovada e compartilha a navegação. O índice `/identidade.html` é uma página de recursos, não uma capa de capítulo. Essas exceções foram confirmadas na revisão de 06/11/2026; a capa de 01 Tipografia segue o modelo comum dos capítulos normativos.
 **Fontes da verdade:** este documento define a geometria; `public/manual-layout.css` executa a grade; `public/manual-headings.css` é a única fonte para tipografia.
 
 ## 1. Invariantes
 
 - Não existem layouts de capítulos independentes. As capas normativas usam o mesmo mapa de posição; todas as seções partem da mesma régua.
-- Os únicos tratamentos tipográficos são **Título, Corpo e Detalhe**. Nunca criar um quarto peso, tamanho ou entrelinha para resolver uma quebra ou uma composição.
+- Os únicos tratamentos tipográficos são **Título, Subtítulo, Corpo e Detalhe**. Nunca criar outro peso, tamanho ou entrelinha para resolver uma quebra ou uma composição.
 - O título pode quebrar linhas, mas **não diminui** para caber. Sua banda é reservada e o conteúdo é centralizado verticalmente dentro dela: um título curto não cria uma lacuna exagerada antes do Corpo.
 - A cor e o formato mudam o conteúdo visual, não as coordenadas do texto do manual.
 - Os exemplos e a ferramenta podem ocupar mais colunas, mas não podem estabelecer outra origem editorial.
 - O eixo de leitura coincide com a borda inicial do quadro de 1.350 px: não acrescentar recuos de coluna ao texto. A largura e a posição anteriores à PR #50 são a referência de preservação.
 - M, nove vasos e suas proporções originais não são alterados por esta especificação.
 - O arquivo de layout não contém `font-size`, `font-family`, `font-weight`, `line-height` nem outros parâmetros tipográficos.
+
+**Revisão das aberturas (02/12/2026):** as capas normativas 01–07 contêm apenas Título e um parágrafo de Corpo. As bandas e a régua compartilhadas continuam vigentes, mas não se inserem identificação ou Detalhe nas capas. As referências anteriores a esses campos nesta especificação aplicam-se apenas quando presentes em seções internas ou na documentação histórica. A Introdução permanece autoral.
 
 ## 2. Grade desktop (>= 1024 px)
 
@@ -75,7 +77,7 @@ Em 1440×900, 1024×768, 768×1024, 390×844 e 320×640:
 - Conferir nav global 54 px, local 48 px quando existir, sem sobreposição.
 - Garantir que todo título cabe horizontalmente por quebra natural, sem redução de fonte.
 - Proibir rolagem horizontal e cortes de conteúdo.
-- Manter somente os três tratamentos de texto no estilo computado.
+- Manter somente os quatro tratamentos de texto no estilo computado.
 - Garantir que o canvas e os controles de Composição/Laboratório continuam funcionais.
 - Revisar visualmente desktop e mobile; teste automatizado é necessário, mas não substitui inspeção visual.
 
@@ -85,4 +87,4 @@ Qualquer mudança futura de grade, espaçamento, bandas verticais ou breakpoints
 
 ## 7. Extensão / Redes Sociais
 
-O capítulo 06 reutiliza a mesma geometria de capas e seções, os únicos três tratamentos Título/Corpo/Detalhe e os SVGs oficiais. As demonstrações internas são superfícies contextuais, não uma nova escala de identidade. O feed é uma simulação editorial; nenhuma assinatura, cor, ícone ou motion é compulsório em cada publicação. Em caso de dúvida, preservar o documento visual original.
+O capítulo 06 reutiliza a mesma geometria de capas e seções, os únicos quatro tratamentos Título/Subtítulo/Corpo/Detalhe e os SVGs oficiais. As demonstrações internas são superfícies contextuais, não uma nova escala de identidade. O feed é uma simulação editorial; nenhuma assinatura, cor, ícone ou motion é compulsório em cada publicação. Em caso de dúvida, preservar o documento visual original.

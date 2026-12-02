@@ -9,15 +9,22 @@ Este repositório contém código de dois produtos com **deploys independentes**
 - Os Workers, as configurações, os artefatos e os fluxos de publicação são independentes, embora compartilhem um repositório.
 - A transferência do domínio oficial da identidade não é automática: veja `docs/domain-separation.md` antes de qualquer alteração Cloudflare.
 
+## Fonte canônica e revisão
+
+- `main` é a única fonte vigente para a prévia compartilhada. Branches de trabalho passam por integração; não publicam a prévia nem os domínios oficiais.
+- A prévia expõe `/preview-release.json` com o SHA exato. Não reutilizar builds anteriores sem conferir a revisão.
+- As capas normativas apresentam apenas Título e Corpo. A Introdução preserva a abertura autoral. O teste de coerência impede a reintrodução dos metadados removidos.
+- Os fluxos oficiais permanecem separados e manuais. Nenhum merge do manual autoriza publicação em produção.
+
 ## Referências vigentes
 
-- Manual: capítulos 00 Introdução, 01 Símbolos, 02 Motion, 03 Tipografia, 04 Cores, 05 Composição, 06 Laboratório e 07 Redes Sociais. A ordem vem de [design/identity-system.json](design/identity-system.json).
+- Manual: capítulos 00 Introdução, 01 Tipografia, 02 Cores, 03 Símbolos, 04 Motion, 05 Composição, 06 Redes Sociais e 07 Laboratório. A ordem vem de [design/identity-system.json](design/identity-system.json).
 - Matriz atual: /motion/matriz/index.html; código em tools/matriz-vetorial/. Os oito roteiros aprovados e suas geometrias são a referência. A interface não é reconstruída pelo Laboratório.
 - /editor/ e o editor de contornos são legados preservados para abrir trabalhos anteriores. Não são o acesso principal à Matriz atual.
 - Compor: /compor.html?studio=1. Cria páginas e seções com fundo compartilhado e usa os motions registrados.
 - Cartão MATTAR: /assinatura-email.html, acessível pela página do Laboratório e pelo menu Ferramentas do editor. Composição personalizada em PNG e GIF, com formatos para cartão digital e Gmail / Google Workspace. Começa com fundo Papel, texto e marca em Preto e forma em Vermelho. A paleta permite escolher as três tintas separadamente. O menu abre outras ferramentas em outra aba para preservar a edição atual.
 - Fontes vigentes: Univers LT Std 45 Light e Perpetua Titling MT Light. O manifesto content/identity-fonts.json registra os arquivos exatos; scripts/prepare-identity-kit.py verifica e prepara /identidade-kit/fontes-vigentes.zip.
-- Tipografia: Título, Corpo e Detalhe, definidos em public/manual-headings.css. A Introdução e o índice preservam as aberturas autorais; suas exceções são explicitadas no contrato de layout.
+- Tipografia: Título, Subtítulo, Corpo e Detalhe, definidos em public/manual-headings.css. A Introdução e o índice preservam as aberturas autorais; suas exceções são explicitadas no contrato de layout.
 
 ## Aplicações validadas
 

@@ -211,136 +211,24 @@ try{
   constructionPage.on("pageerror",e=>errors.push("Construction: "+e.message));
   await constructionPage.goto(new URL("/composicao.html",url).href,{waitUntil:"load",timeout:60000});
   await constructionPage.evaluate(()=>document.fonts.ready);
-  assert(await constructionPage.locator('#caseFrame').getAttribute('data-m-presentation')==='completo',
-    'Construction must open with the expanded M');
-  assert(await constructionPage.locator('#caseFrame').count()===1,
-    "Construction chapter must contain the original applied example");
-  assert(await constructionPage.locator('.lm-case-facts, .lm-case-aside').count()===0,
-    "Fixed construction explanations must move to Laboratory help");
-  assert(await constructionPage.locator('a[href="/compor.html?studio=1#laboratorio"]').count()===1,
-    "The demonstration must open the guided Laboratory help entrypoint");
-  for(const step of ["campo","mascara","completa"]){
-    await constructionPage.locator('[data-case-step="'+step+'"]').click();
-    assert(await constructionPage.locator('#caseFrame').getAttribute("data-step")===step,
-      "Construction layers must remain interactive: "+step);
-  }
-  assert(await constructionPage.locator("#caseGuides, .lm-case-safe").count()===0,
-    "Decorative safe-area guide must be removed");
-  assert(await constructionPage.locator("[data-case-view]").count()===2,
-    "The composition must explain both the finished result and the actual reading structure");
-  await constructionPage.locator('[data-case-step="completa"]').click();
-  await constructionPage.locator('[data-case-view="estrutura"]').click();
-  assert(await constructionPage.locator("#caseFrame").getAttribute("data-view")==="estrutura",
-    "Structure mode must be a real preview state");
-  assert(await constructionPage.locator("#caseReadingMap").count()===0,
-    "The structural preview keeps its overlays without a second explanatory column");
-  const structural=await constructionPage.locator("#caseFrame").evaluate(frame=>({
-    surface:getComputedStyle(frame).backgroundColor,
-    titleOutline:getComputedStyle(frame.querySelector("h3")).outlineStyle,
-    footerOutline:getComputedStyle(frame.querySelector(".lm-case-footer")).outlineStyle,
-    label:getComputedStyle(frame.querySelector(".lm-case-reading h3"),"::after").content
-  }));
-  assert(structural.titleOutline!=="none"&&structural.footerOutline!=="none"&&structural.label.includes("TÍTULO"),
-    "Structural guide must follow real text fields rather than one arbitrary safe-area rectangle: "+JSON.stringify(structural));
-  assert(await constructionPage.locator('[data-case-contrast="on"]').isDisabled(),
-    "Contrast is irrelevant in the unphotographed structural diagram");
-  await constructionPage.screenshot({path:"composition-structure-horizontal.png",fullPage:false});
-  await constructionPage.locator('[data-case-view="resultado"]').click();
-  assert(await constructionPage.locator("#caseFrame").getAttribute("data-view")==="resultado",
-    "Result mode must show the clean composed page");
-  await constructionPage.screenshot({path:"composition-manual-desktop.png",fullPage:true});
-  await constructionPage.locator('[data-case-m-presentation="elemento"]').click();
-  await constructionPage.locator('[data-case-format="mobile"]').click();
-  assert(await constructionPage.locator('#caseFrame').evaluate(el=>el.classList.contains("is-mobile")),
-    "Construction must demonstrate responsive recomposition");
-  assert(await constructionPage.locator("#caseFrame").getAttribute("data-m-presentation")==="elemento",
-    "The vertical demonstration must retain the actual M in Elemento mode");
-  assert(await constructionPage.locator(".lm-case-m-presentation").isVisible(),
-    "Vertical mode must expose the two M appearances");
-  const measureM=async()=>constructionPage.locator("#caseFrame").evaluate(frame=>{
-    const b=frame.getBoundingClientRect();
-    const m=frame.querySelector(".lm-case-image").getBoundingClientRect();
-    return {frame:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height},
-      mask:{left:m.left,right:m.right,top:m.top,bottom:m.bottom,width:m.width,height:m.height},
-      mode:frame.dataset.mPresentation};
-  });
-  const initialM=await measureM();
-  assert(initialM.mode==="elemento"&&initialM.mask.width<initialM.frame.width,
-    "Elemento must preserve the original fully visible aligned M: "+JSON.stringify(initialM));
-  await constructionPage.locator('[data-case-m-presentation="completo"]').click();
-  const fullM=await measureM();
-  assert(fullM.mode==="completo"&&Math.abs(fullM.mask.height-fullM.frame.height)<2 &&
-         fullM.mask.left<fullM.frame.left-10&&fullM.mask.right>fullM.frame.right+10,
-    "Completo must fit the full page height and bleed symmetrically beyond the sides: "+JSON.stringify(fullM));
-  assert(Math.abs(fullM.mask.width/fullM.mask.height-990.08/743.18)<.005,
-    "Completo must preserve the published M vector aspect: "+JSON.stringify(fullM));
-  assert(await constructionPage.locator("#caseFrame").getAttribute("data-m-presentation")==="completo",
-    "The vertical demo must retain the complete M without a redundant sidebar");
-  await constructionPage.locator("#caseFrame").screenshot({path:"composition-vertical-m-completo.png"});
-  await constructionPage.locator('[data-case-format="desktop"]').click();
-  const horizontalFull=await measureM();
-  assert(await constructionPage.locator(".lm-case-m-presentation").isVisible() &&
-         horizontalFull.mode==="completo" &&
-         Math.abs(horizontalFull.mask.height-horizontalFull.frame.height)<2 &&
-         Math.abs(horizontalFull.mask.width/horizontalFull.mask.height-990.08/743.18)<.005,
-    "Horizontal case must also allow a full-height M without distorting the vector: "+JSON.stringify(horizontalFull));
-  await constructionPage.locator('[data-case-format="mobile"]').click();
-  assert(await constructionPage.locator("#caseFrame").getAttribute("data-m-presentation")==="completo",
-    "Changing orientation must preserve M presentation mode");
-  await constructionPage.locator('[data-case-m-presentation="elemento"]').click();
-  const checkVertical=async(viewport)=>{
+  assert(await constructionPage.locator("main .lm-case-controls,[data-case-step],[data-case-format],[data-case-view],[data-case-contrast]").count()===0,"Composition is a static manual, not an editor");
+  assert(await constructionPage.locator('#caseFrame[data-m-presentation="completo"]').count()===1,"Expanded M proof required");
+  assert(await constructionPage.locator(".lm-case-static[data-step=campo]").count()>0,"Original photographic field required");
+  assert(await constructionPage.locator('.lm-case-static[data-step=mascara][data-m-presentation=elemento]').count()>0,"Integral M proof required");
+  const contrasts=await constructionPage.locator(".lm-case-short").evaluateAll(frames=>frames.map(f=>f.style.getPropertyValue("--case-contrast-opacity")));
+  assert.deepEqual(contrasts,["0","0.4","0.8"],"Static contrast comparison preserves 0%, 40%, and 80%");
+  for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:640}]){
     await constructionPage.setViewportSize(viewport);
-    await constructionPage.evaluate(()=>document.fonts.ready);
-    const proof=await constructionPage.locator("#caseFrame").evaluate(frame=>{
-      const rect=el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}};
-      const content=frame.querySelector(".lm-case-content");
-      const title=frame.querySelector(".lm-case-reading h3");
-      const body=frame.querySelector(".lm-case-reading p");
-      const kicker=frame.querySelector(".lm-case-kicker");
-      const footer=frame.querySelector(".lm-case-footer");
-      return {frame:rect(frame),safe:rect(content),title:rect(title),body:rect(body),
-        kicker:rect(kicker),footer:rect(footer),
-        font:{title:parseFloat(getComputedStyle(title).fontSize),body:parseFloat(getComputedStyle(body).fontSize)},
-        lines:[...title.querySelectorAll("span")].map(el=>({text:el.textContent,box:rect(el),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth})),
-        clipped:frame.scrollHeight>frame.clientHeight+2,
-        aria:frame.getAttribute("data-step")};
-    });
-    const tolerance=2;
-    assert(proof.aria==="completa","Responsive checks must target the complete composition");
-    assert(Math.abs(proof.frame.width/proof.frame.height-9/16)<.004,
-      "Vertical page must have a genuine 9:16 surface: "+JSON.stringify(proof));
-    assert(proof.title.top>=proof.kicker.bottom+8,
-      "Title must begin below its identification: "+JSON.stringify({viewport,proof}));
-    assert(proof.body.top>=proof.title.bottom+Math.max(7,proof.frame.width*.037),
-      "The Body must keep a surface-proportional gap below the Title: "+JSON.stringify({viewport,proof}));
-    assert(proof.footer.top>=proof.body.bottom+8,
-      "Credits must not overlap the Body: "+JSON.stringify({viewport,proof}));
-    for(const block of [proof.kicker,proof.title,proof.body,proof.footer]){
-      assert(block.left>=proof.safe.left-tolerance && block.right<=proof.safe.right+tolerance,
-        "Text must remain inside the reading margins: "+JSON.stringify({viewport,proof}));
+    const proofs=await constructionPage.locator(".lm-case-static,.lm-final-format").evaluateAll(frames=>frames.map(f=>{
+      const r=f.getBoundingClientRect();
+      return {width:r.width,height:r.height,right:r.right,left:r.left,viewport:document.documentElement.clientWidth,ratio:f.classList.contains("lm-format-vertical")?9/16:f.classList.contains("lm-format-square")?1:16/9};
+    }));
+    for(const p of proofs){
+      assert(p.width>0&&p.height>0&&p.left>=-2&&p.right<=p.viewport+2,"Composition proof must fit the viewport: "+JSON.stringify(p));
+      assert(Math.abs(p.width/p.height-p.ratio)<.04,"Composition proof must retain its format: "+JSON.stringify(p));
     }
-    for(const line of proof.lines){
-      assert(line.scrollWidth<=line.clientWidth+tolerance && line.box.right<=proof.safe.right+tolerance,
-        "Vertical title line must fit the reading field without horizontal clipping: "+JSON.stringify({viewport,line,proof}));
-    }
-    assert(proof.font.title<proof.frame.width*.125 && proof.font.body<proof.frame.width*.045,
-      "Type must scale relative to the physical artboard, not browser viewport: "+JSON.stringify({viewport,proof}));
-    await constructionPage.locator("#caseFrame").screenshot({path:"composition-vertical-"+viewport.width+".png"});
-    return proof;
-  };
-  const desktopVertical=await checkVertical({width:1440,height:900});
-  assert(desktopVertical.title.bottom<desktopVertical.body.top,
-    "Desktop preview of vertical format must also be fully legible");
-  await constructionPage.locator('[data-case-view="estrutura"]').click();
-  assert(await constructionPage.locator("#caseFrame").getAttribute("data-view")==="estrutura",
-    "Vertical format must preserve actual field-by-field structural visualization");
-  await constructionPage.locator("#caseFrame").screenshot({path:"composition-structure-vertical.png"});
-  await constructionPage.locator('[data-case-view="resultado"]').click();
-  await checkVertical({width:390,height:844});
-  await checkVertical({width:320,height:640});
-  await constructionPage.setViewportSize({width:390,height:844});
-  await constructionPage.setViewportSize({width:390,height:844});
-  await constructionPage.screenshot({path:"composition-manual-mobile.png",fullPage:true});
+    await constructionPage.screenshot({path:"composition-manual-"+viewport.width+".png",fullPage:true});
+  }
   await constructionPage.close();
   assert(errors.length===0,"Browser errors: "+errors.join(" / "));
   console.log("LABMATTAR unified composition browser OK");

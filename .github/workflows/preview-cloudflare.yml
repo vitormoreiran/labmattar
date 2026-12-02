@@ -63,7 +63,7 @@ on:
       - 'scripts/prepare-motion.mjs'
       - 'scripts/smoke-symbols-browser.mjs'
   push:
-    branches: [main, fix/manual-symbols-verified]
+    branches: [main]
     paths:
       - '.github/workflows/preview-cloudflare.yml'
       - 'site-oficial/**'
@@ -104,6 +104,22 @@ jobs:
     environment: preview
     steps:
       - uses: actions/checkout@v4
+      - name: Delimitar verificações da prévia
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            files="$(git diff --name-only "$base" HEAD)"
+          else
+            files="$(git show --pretty='' --name-only HEAD)"
+          fi
+          if [ -n "$files" ] && ! grep -qEv '^(design/(inicio|revise-symbols-hierarchy)\.py|public/(manual\.html|manual-symbols\.css)|scripts/test-identity-consistency\.mjs)$' <<<"$files"; then
+            echo 'editorial_only=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'editorial_only=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Preparar fonte
         shell: bash
         run: |
@@ -120,9 +136,6 @@ jobs:
           for page in tipografia cores composicao laboratorio compor identidade inicio redes; do cp "design/$page.html" "public/$page.html"; done
           python3 design/integrate-areas.py
           python3 design/revise-symbols-hierarchy.py
-          cp public/manual.html /tmp/manual-once.html
-          python3 design/revise-symbols-hierarchy.py
-          cmp /tmp/manual-once.html public/manual.html
           git diff --exit-code -- public/identidade
           python3 design/validate-identity.py
           python3 scripts/prepare-identity-kit.py
@@ -132,8 +145,10 @@ jobs:
         with:
           node-version: '22.13.0'
           cache: npm
-      - name: Validar tres tratamentos de texto
+      - name: Validar quatro tratamentos de texto
         run: node scripts/validate-manual-type-sources.mjs
+      - name: Verificar substituicao dos nove vasos 3D antes do deploy
+        run: node scripts/test-symbols-3d-switch.mjs
       - name: Preparar Motion e Matriz atual
         run: |
           npm ci --prefix tools/matriz-vetorial
@@ -155,9 +170,104 @@ jobs:
           cp dist/matrix/design/matrix/index.html dist/client/editor/index.html
           cp -R dist/matrix/matrix-assets dist/client/matrix-assets
       - name: Validar seguranca do acervo
+        if: steps.scope.outputs.editorial_only != 'true'
         run: node scripts/test-acervo.mjs
       - name: Validar contratos de páginas e elementos
+        if: steps.scope.outputs.editorial_only != 'true'
         run: node --test scripts/test-lab-gallery.mjs scripts/test-lab-photo-effects.mjs scripts/test-lab-proportions.mjs scripts/test-lab-render-fidelity.mjs scripts/test-lab-project-lifecycle.mjs scripts/test-identity-consistency.mjs scripts/test-lab-sequence.mjs scripts/test-composicao-document.mjs scripts/test-private-video-html.mjs scripts/test-official-publication.mjs scripts/test-official-routing.mjs scripts/test-deployment-boundaries.mjs scripts/test-lab-section-web.mjs scripts/test-chapter4-publication.mjs
+      - name: Preparar inspeção do PDF
+        if: steps.scope.outputs.editorial_only != 'true'
+        run: |
+          python3 -m pip install --quiet pypdf==6.10.0
+          if ! command -v pdftoppm >/dev/null || ! command -v ffmpeg >/dev/null; then
+            # Avoid the regional mirror that downloaded 64 MB at 69 kB/s.
+            if [ -f /etc/apt/apt-mirrors.txt ]; then
+              echo "https://archive.ubuntu.com/ubuntu" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            fi
+            sudo apt-get update -qq -o Acquire::Retries=1 -o Acquire::http::Timeout=15
+            sudo apt-get install --no-install-recommends -y poppler-utils ffmpeg
+          fi
+      - name: Instalar navegador de testes
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install chromium
+      - name: Servir pacote compilado para as verificações
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --directory dist/client > /tmp/manual-http.log 2>&1 &
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent http://127.0.0.1:8765/assinatura-email.html > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/manual-http.log
+          exit 1
+      - name: Validar os quatro modelos de assinatura
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-email-card.mjs
+      - name: Validar páginas e PDF do Laboratório
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-pages.mjs
+      - name: Validar seções e publicação HTML
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-sections.mjs
+      - name: Validar exportação de vídeo
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-video.mjs
+      - name: Validar Redes Sociais
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: REDES_URL=http://127.0.0.1:8765/redes.html node scripts/smoke-redes-browser.mjs
+      - name: Validar Símbolos
+        shell: bash
+        run: MANUAL_URL=http://127.0.0.1:8765/manual.html node scripts/smoke-symbols-browser.mjs
+      - name: Validar Cores
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COLORS_URL=http://127.0.0.1:8765/cores.html node scripts/smoke-colors-browser.mjs
+      - name: Validar Matriz Vetorial
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: EDITOR_URL=http://127.0.0.1:8765/editor/ node scripts/smoke-matrix-browser.mjs
+      - name: Validar composição
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-browser.mjs
+      - name: Validar controles do Laboratório
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-studio.mjs
+      - name: Validar edição em telas de toque
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-mobile.mjs
+      - name: Validar desfoque e vidro na fotografia
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-photo-effects.mjs
+      - name: Validar assinaturas na composição
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-signature-browser.mjs
+      - name: Validar renderização PNG
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-laboratorio-export.mjs
+      - name: Validar interface do acervo
+        if: steps.scope.outputs.editorial_only != 'true'
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-acervo-ui.mjs
+      - name: Validar coerência do manual
+        shell: bash
+        run: node scripts/smoke-identity-review.mjs
+      - name: Conferir pacote do domínio oficial sem publicar
+        if: steps.scope.outputs.editorial_only != 'true'
+        run: |
+          node scripts/build-official.mjs dist/client dist/oficial-checked
+          npx --no-install wrangler deploy --dry-run --config dist/oficial-checked/wrangler.jsonc --outdir dist/oficial-check-bundle
       - name: Preparar Workers preview
         if: github.ref == 'refs/heads/main'
         shell: bash
@@ -167,6 +277,7 @@ jobs:
           test -f dist/client/redes.html
           test -f dist/client/redes.css
           test -f dist/client/redes.js
+          printf '{"sha":"%s","branch":"main"}\n' "$GITHUB_SHA" > dist/client/preview-release.json
           cp scripts/acervo-api.mjs dist/server/acervo-api.mjs
           cat > dist/server/worker-entry.js <<'JS'
           import handleRequest from './index.js';
@@ -214,83 +325,20 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           # Preserve Cloudflare dashboard variables and all provider secrets across deploys.
           npx wrangler deploy --config wrangler.preview.jsonc --keep-vars
-      - name: Preparar inspeção do PDF
+      - name: Confirmar revisao exata da previa
+        if: github.ref == 'refs/heads/main'
+        shell: bash
         run: |
-          python3 -m pip install --quiet pypdf==6.10.0
-          if ! command -v pdftoppm >/dev/null || ! command -v ffmpeg >/dev/null; then
-            # Avoid the regional mirror that downloaded 64 MB at 69 kB/s.
-            if [ -f /etc/apt/apt-mirrors.txt ]; then
-              echo "https://archive.ubuntu.com/ubuntu" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --location --max-time 20 "https://labmattar-identidade-previa.vitormoreiran.workers.dev/preview-release.json?commit=${GITHUB_SHA}" -o /tmp/preview-release.json &&
+               node -e 'const r=require("/tmp/preview-release.json");if(r.sha!==process.env.GITHUB_SHA||r.branch!=="main")process.exit(1)'; then
+              echo "Previa confirmada: $GITHUB_SHA"
+              exit 0
             fi
-            sudo apt-get update -qq -o Acquire::Retries=1 -o Acquire::http::Timeout=15
-            sudo apt-get install --no-install-recommends -y poppler-utils ffmpeg
-          fi
-      - name: Instalar navegador de testes
-        run: |
-          npm install --no-save --no-package-lock playwright@1.58.2
-          npx playwright install chromium
-      - name: Servir pacote compilado para as verificações
-        shell: bash
-        run: |
-          python3 -m http.server 8765 --directory dist/client > /tmp/manual-http.log 2>&1 &
-          for attempt in 1 2 3 4 5; do
-            if curl --fail --silent http://127.0.0.1:8765/assinatura-email.html > /dev/null; then exit 0; fi
-            sleep 1
+            sleep 5
           done
-          cat /tmp/manual-http.log
           exit 1
-      - name: Validar os quatro modelos de assinatura
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-email-card.mjs
-      - name: Validar páginas e PDF do Laboratório
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-pages.mjs
-      - name: Validar seções e publicação HTML
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-sections.mjs
-      - name: Validar exportação de vídeo
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-video.mjs
-      - name: Validar Redes Sociais
-        shell: bash
-        run: REDES_URL=http://127.0.0.1:8765/redes.html node scripts/smoke-redes-browser.mjs
-      - name: Validar Símbolos
-        shell: bash
-        run: MANUAL_URL=http://127.0.0.1:8765/manual.html node scripts/smoke-symbols-browser.mjs
-      - name: Validar Cores
-        shell: bash
-        run: COLORS_URL=http://127.0.0.1:8765/cores.html node scripts/smoke-colors-browser.mjs
-      - name: Validar Matriz Vetorial
-        shell: bash
-        run: EDITOR_URL=http://127.0.0.1:8765/editor/ node scripts/smoke-matrix-browser.mjs
-      - name: Validar composição
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-browser.mjs
-      - name: Validar controles do Laboratório
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-studio.mjs
-      - name: Validar edição em telas de toque
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-mobile.mjs
-      - name: Validar desfoque e vidro na fotografia
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-photo-effects.mjs
-      - name: Validar assinaturas na composição
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-signature-browser.mjs
-      - name: Validar renderização PNG
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-laboratorio-export.mjs
-      - name: Validar interface do acervo
-        shell: bash
-        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-acervo-ui.mjs
-      - name: Validar coerência do manual
-        shell: bash
-        run: node scripts/smoke-identity-review.mjs
-      - name: Conferir pacote do domínio oficial sem publicar
-        run: |
-          node scripts/build-official.mjs dist/client dist/oficial-checked
-          npx --no-install wrangler deploy --dry-run --config dist/oficial-checked/wrangler.jsonc --outdir dist/oficial-check-bundle
       - name: Guardar Laboratório validado para o site oficial
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4

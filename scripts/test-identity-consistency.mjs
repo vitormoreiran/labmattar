@@ -12,11 +12,15 @@ const make=s=>createProductionDocument({state:{...state,...s},photoCatalog:photo
 test('capítulos, capas e Matriz têm referências coerentes',()=>{
  assert.deepEqual(manifest.sections.map(s=>s.number),['00','01','02','03','04','05','06','07']);
  assert.deepEqual(manifest.layout.chapters,manifest.sections.map(s=>s.id));
+ assert.deepEqual(manifest.typography.roles,['title','subtitle','body','detail']);
  for(const section of manifest.sections.slice(1)){
   const file='design'+section.path;
   const html=read(file==='design/manual.html'?'public/manual.html':file);
-  const label=section.label.toLocaleUpperCase('pt-BR');
-  assert.ok(html.includes(section.number+' — '+label)||html.includes(section.number+' &mdash; '+label),section.label+': identificação antiga');
+  const cover=html.match(/<section\b[^>]*\blm-manual-cover\b[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(cover,section.label+': canonical opening missing');
+  assert.equal((cover.match(/<h1\b/g)||[]).length,1,section.label+': opening title');
+  assert.equal((cover.match(/<p\b/g)||[]).length,1,section.label+': opening must have only the introductory paragraph');
+  assert.doesNotMatch(cover,/class="(?:eyebrow|detail)"/,section.label+': redundant metadata');
  }
  assert.match(read('design/laboratorio.html'),/href="\/motion\/matriz\/index.html" aria-label="Abrir Matriz Vetorial atual"/);
  assert.doesNotMatch(read('design/laboratorio.html'),/href="\/editor\/" aria-label="Abrir Matriz Vetorial"/);

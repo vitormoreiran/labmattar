@@ -33,7 +33,7 @@ O inspetor é uma ferramenta de edição, não uma repetição do manual.
 
 ## O que permanece
 
-- Os únicos tratamentos de texto são **Título**, **Corpo** e **Detalhe** com Univers e Perpetua; a escala proporcional à superfície é aplicada por `manual-headings.css`, não por fontes adicionais.
+- Os únicos tratamentos de texto são **Título**, **Subtítulo**, **Corpo** e **Detalhe** com Univers e Perpetua; a escala proporcional à superfície é aplicada por `manual-headings.css`, não por fontes adicionais.
 - A origem horizontal, o alinhamento e a margem de leitura são únicos em toda a página.
 - O M conserva vetor, proporções e eixo central. A fotografia pode ser reenquadrada. Em Elemento, o M permite posição vertical controlada e legenda em Detalhe, sem deformação.
 - O tratamento de leitura pertence à fotografia sob o texto e acompanha o recorte do M. A intensidade é ajustável de 0% a 80%, com atalhos 0%, 20%, 40% e 60%, com preferência e valor inicial de 40% para novas composições. Projetos anteriores mantêm 20%. A escolha deve ser conferida no tamanho final; os atalhos não certificam legibilidade.
@@ -92,7 +92,7 @@ A assinatura é única por documento. Univers e Perpetua podem se misturar entre
 
 ## Prioridade visual do M expandido — 10/11/2026
 
-O M expandido é a apresentação principal na capa do Laboratório de Composição, no exemplo interativo de Composição e na abertura de um novo rascunho. A capa da Matriz Vetorial mantém a composição de M e pictogramas para mostrar a relação entre as formas. O controle **Expandido** aparece antes de **Elemento** e **Sem M**. Ele ocupa toda a altura da superfície com escala uniforme; as laterais seguem o recorte de cada formato.
+O M expandido é a apresentação principal na capa do Laboratório de Composição, nas demonstrações estáticas de Composição e na abertura de um novo rascunho. A capa da Matriz Vetorial mantém a composição de M e pictogramas para mostrar a relação entre as formas. O controle **Expandido** aparece antes de **Elemento** e **Sem M**. Ele ocupa toda a altura da superfície com escala uniforme; as laterais seguem o recorte de cada formato.
 
 A referência interna continua sendo `mPresentation: "completo"`, preservando a compatibilidade com os documentos existentes. Elemento e Sem M continuam disponíveis. Rascunhos e apresentações salvos conservam a configuração de autoria; a prioridade só define o ponto de partida quando não existe rascunho. Restaurar estudo usa esse ponto de partida e mantém a cópia de recuperação anterior.
 

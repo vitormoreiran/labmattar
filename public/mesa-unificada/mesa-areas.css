@@ -25,7 +25,7 @@ html body :is(.home-section-heading h2,#drafts-title,#references-title,#starter-
   color:var(--mesa-control-text); font-size:15px; text-underline-offset:4px;
 }
 .text-action:hover { text-decoration-thickness:2px; }
-body[data-mesa-controls] .mesa-screen .index-action { min-height:44px; font-size:15px; }
+body[data-mesa-controls] :is(#mesa-inicio,#mesa-montar,#mesa-site,#mesa-portfolio) .index-action { min-height:44px; font-size:15px; }
 
 /* Início */
 html body #mesa-inicio .home-intro {
@@ -38,12 +38,13 @@ html body #mesa-title { font-size:clamp(42px,4.7vw,79px); }
 .home-layout > section { min-width:0; display:grid; grid-template-rows:auto 1fr; }
 .home-feature { display:flex; flex-direction:column; background:var(--mesa-control-fill); min-width:0; }
 .home-feature-image,.home-draft-visual {
-  display:grid; place-items:center; min-width:0; overflow:hidden;
+  position:relative; display:grid; place-items:center; min-width:0; overflow:hidden;
   color:var(--mesa-control-muted); background:var(--mesa-work-stage);
 }
 .home-feature-image { aspect-ratio:2.23; }
 .home-feature-image img,.home-draft-visual img { display:block; width:100%; height:100%; object-fit:cover; }
 .draft-paper {
+  position:absolute; inset:50% auto auto 50%; translate:-50% -50%;
   display:flex; align-items:center; width:auto; height:78%; max-width:86%; aspect-ratio:210/297;
   padding:5%; background:#f7f6f2; color:#181818; box-shadow:0 0 0 1px #18181824;
 }
@@ -104,9 +105,10 @@ html body :is(.home-task small,.creation-row small,.create-entry small,.chapters
 }
 .home-row:hover,.home-work:hover,.creation-grid .creation-row:hover,#montar-drafts .creation-row:hover { background:var(--mesa-control-hover); }
 .home-row > .home-draft-visual,.home-work img,.creation-grid .creation-row img,#montar-drafts .home-draft-visual {
-  grid-column:1/-1; width:100%; aspect-ratio:16/9; object-fit:cover; display:grid;
+  grid-column:1/-1; width:100%; aspect-ratio:16/9; object-fit:cover; display:grid; align-self:start;
   background:var(--mesa-work-stage);
 }
+.home-works-list .home-work,.creation-grid .creation-row { align-content:start; }
 .home-row > span:nth-child(2),.creation-grid .creation-row strong,#montar-drafts .creation-row > div {
   min-width:0; padding:14px 0 14px 14px;
 }
@@ -121,7 +123,7 @@ html body :is(.home-task small,.creation-row small,.create-entry small,.chapters
 
 /* Montar */
 .create-entry { display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:12px; }
-body[data-mesa-controls] .mesa-screen .create-entry > .index-action {
+body[data-mesa-controls] #mesa-montar .create-entry > .index-action {
   min-height:80px; padding:14px 17px; justify-content:space-between; text-align:left;
 }
 .create-entry strong,.create-entry small { display:block; }
@@ -191,7 +193,7 @@ html body .portfolio-card h2 {
 .chapters-list li > div { padding:15px 15px 5px 0; min-width:0; }
 .chapters-list strong { display:block; font-size:clamp(21px,1.9vw,30px); font-weight:300; letter-spacing:-.03em; line-height:1.12; overflow-wrap:anywhere; }
 .chapters-list small { display:block; margin-top:6px; color:var(--mesa-control-muted); font-size:15px; line-height:1.4; }
-body[data-mesa-controls] .mesa-screen .chapters-list .index-action {
+body[data-mesa-controls] #mesa-site .chapters-list .index-action {
   grid-column:2; justify-self:start; margin:5px 12px 12px 0; padding-inline:0 10px;
   --button-fill:transparent; --button-border:transparent; justify-content:flex-start; text-decoration:underline;
 }
@@ -305,6 +307,7 @@ body[data-mesa-area=portfolio] header #category { margin:0; font-size:12px; lett
 body[data-mesa-area=portfolio] > :is(aside,main,#inspector) { scrollbar-color:auto; }
 body[data-mesa-area=portfolio] > aside { padding:16px 8px; }
 body[data-mesa-area=portfolio] aside :is(.eyebrow,p,.liveNote),body[data-mesa-area=portfolio] :is(footer,footer span,nav .group) { color:var(--muted); font-size:12px; }
+body[data-mesa-area=portfolio] .mesa-work-picker > summary { display:none; }
 body[data-mesa-area=portfolio] #projectSearch {
   padding:8px; background:var(--mesa-field); border-color:var(--mesa-control-edge); border-radius:var(--mesa-control-radius);
 }
@@ -407,6 +410,13 @@ body[data-mesa-refined] :is(#chapter-frame,#portfolio-site-frame) { color-scheme
   body[data-mesa-area=portfolio] > header { position:static; gap:4px; padding:8px 12px; }
   body[data-mesa-area=portfolio] > header .actions { justify-content:flex-start; flex:1 0 100%; }
   body[data-mesa-area=portfolio] #saveState { max-width:100%; width:100%; }
+  body[data-mesa-area=portfolio] > aside { padding:6px 12px; }
+  body[data-mesa-area=portfolio] .mesa-work-picker > summary {
+    display:list-item; padding:11px 4px; min-height:44px; font-size:16px;
+    color:var(--mesa-control-text); border-radius:var(--mesa-control-radius);
+  }
+  body[data-mesa-area=portfolio] .mesa-work-picker > summary:hover { background:var(--mesa-control-hover); }
+  body[data-mesa-area=portfolio] .mesa-work-picker > :is(.eyebrow,h2) { display:none; }
   body[data-mesa-area=portfolio] #projects { max-height:148px; }
 }
 @media(max-width:710px) {
@@ -425,7 +435,7 @@ body[data-mesa-refined] :is(#chapter-frame,#portfolio-site-frame) { color-scheme
   .home-feature-image { aspect-ratio:16/9; }
   .home-tasks,.home-works-list,.home-drafts,.create-entry,.creation-grid,#montar-drafts,.chapters-list,.portfolio-index { grid-template-columns:1fr; }
   .home-task { min-height:67px; grid-template-columns:29px minmax(0,1fr) 15px; }
-  body[data-mesa-controls] .mesa-screen .create-entry > .index-action { min-height:62px; }
+  body[data-mesa-controls] #mesa-montar .create-entry > .index-action { min-height:62px; }
   .portfolio-filter { flex:1 1 min(100%,150px); }
   #mesa-portfolio-status { padding:0; }
   .mesa-editor-back > span:not(.mesa-icon) { display:none; }

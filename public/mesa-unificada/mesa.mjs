@@ -96,6 +96,17 @@ function installEditorBar(doc,screen) {
   if(portfolio){
     context.replaceChildren(doc.getElementById('title'),doc.getElementById('category'));
     doc.querySelector('.gallery-heading').after(doc.getElementById('progress'));
+    const works=doc.querySelector('body > aside');
+    const picker=doc.createElement('details');
+    picker.className='mesa-work-picker';
+    const pickerSummary=doc.createElement('summary');
+    pickerSummary.textContent='Obras';
+    picker.append(pickerSummary,...works.children);
+    works.append(picker);
+    const compact=doc.defaultView.matchMedia('(max-width:800px)');
+    const updatePicker=()=>{picker.open=!compact.matches;};
+    compact.addEventListener('change',updatePicker);
+    updatePicker();
     const commands=doc.querySelector('.projectHeading .actions');
     const media=doc.createElement('details');
     media.className='insertion mesa-gallery-add';

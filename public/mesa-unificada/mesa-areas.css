@@ -46,7 +46,7 @@ html body #mesa-title { font-size:clamp(42px,4.7vw,79px); }
 .draft-paper {
   position:absolute; inset:50% auto auto 50%; translate:-50% -50%;
   display:flex; align-items:center; width:auto; height:78%; max-width:86%; aspect-ratio:210/297;
-  padding:5%; background:#f7f6f2; color:#181818; box-shadow:0 0 0 1px #18181824;
+  padding:clamp(6px,.75vw,12px); background:#f7f6f2; color:#181818; box-shadow:0 0 0 1px #18181824;
 }
 .draft-paper[data-format="horizontal"] { height:auto; width:82%; max-height:84%; aspect-ratio:16/9; }
 .draft-paper[data-format="vertical"] { aspect-ratio:9/16; }
@@ -55,9 +55,10 @@ html body #mesa-title { font-size:clamp(42px,4.7vw,79px); }
 .draft-paper[data-tone="dark"] { background:#181818; color:#f7f6f2; }
 .draft-paper-title {
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden;
-  font:300 clamp(10px,1.25vw,19px)/1.18 var(--lm-type-perpetua,Georgia,serif); overflow-wrap:anywhere;
+  font:300 clamp(10px,1vw,15px)/1.18 var(--lm-type-perpetua,Georgia,serif);
+  overflow-wrap:normal; text-overflow:ellipsis;
 }
-.home-feature-image .draft-paper-title { font-size:clamp(13px,1.65vw,26px); }
+.home-feature-image .draft-paper-title { font-size:clamp(10px,1.25vw,20px); }
 .home-feature-copy {
   display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;
   padding:clamp(16px,2vw,28px); flex:1; min-width:0;

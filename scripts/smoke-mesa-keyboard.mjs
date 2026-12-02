@@ -86,7 +86,7 @@ export async function testMesaKeyboard(browser,base=preview){
     await assertFocus(pageTab);
     await page.keyboard.press('Home');
     await assertFocus(textTab);
-    await editor.locator('#labTitleInput').press('Escape');
+    await button(editor,'Editar título').press('Escape');
     await editor.locator('.lm-lab-inspector').waitFor({state:'hidden'});
     await assertFocus(inspectorTrigger);
     await inspectorTrigger.press('Enter');

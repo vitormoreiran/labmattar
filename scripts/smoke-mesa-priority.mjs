@@ -105,7 +105,10 @@ async function testDraftConflict(owner,editor,base,stamp){
 
   async function saveCover(page,title){
     const response=page.waitForResponse(res=>new URL(res.url()).pathname===`/mesa-api/drafts/${id}`&&res.request().method()==='PUT');
-    await cover(page).fill(title);
+    const editor=desk(page).frameLocator('#engine');
+    await button(editor,'Editar título').click();
+    await editor.locator('#labRenderedTitle').fill(title);
+    await button(editor,'Texto').focus();
     return (await response).status();
   }
   assert.equal(await saveCover(owner,ownerTitle),200);

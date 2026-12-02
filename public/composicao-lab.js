@@ -945,8 +945,22 @@
     {key:"footerLeft",el:footerLeft,limit:100,multiline:false},
     {key:"footerRight",el:footerRight,limit:100,multiline:false}
   ];
+  function inlineCopy(node){
+    if(node.nodeType===Node.TEXT_NODE)return node.nodeValue;
+    if(node.nodeType!==Node.ELEMENT_NODE)return "";
+    if(node.matches("br"))return "\n";
+    let copy="",previousBlock=false;
+    for(const child of node.childNodes){
+      const block=child.nodeType===Node.ELEMENT_NODE&&child.matches("div,p,.lm-lab-title-line");
+      if(copy&&!copy.endsWith("\n")&&(block||previousBlock))copy+="\n";
+      copy+=inlineCopy(child);
+      previousBlock=block;
+    }
+    return copy;
+  }
   const readInlineText=({el,multiline})=>{
-    const raw=el.innerText.replace(/\r/g,"").replace(/\u00a0/g," ");
+    // Keep the authored case and the line boundaries created by the in-page editor.
+    const raw=inlineCopy(el).replace(/\r/g,"").replace(/\u00a0/g," ");
     return multiline?raw.replace(/\n{3,}/g,"\n\n").replace(/^\n+|\n+$/g,""):
       raw.replace(/\n+/g," ");
   };
@@ -963,9 +977,11 @@
   };
   for(const editor of inlineEditors){
     const {el,multiline,key}=editor;
-    let snapshot="",cancelled=false,composing=false;
+    let snapshot="",fonts=[],cancelled=false,composing=false,changed=false;
     el.addEventListener("focus",()=>{
       snapshot=state[key];
+      if(key==="title")fonts=[...state.titleFonts];
+      changed=false;
       cancelled=false;
       board.dataset.editing=key;
       selectPanel("texto");
@@ -973,6 +989,7 @@
     el.addEventListener("compositionstart",()=>{composing=true});
     el.addEventListener("compositionend",()=>{
       composing=false;
+      changed=true;
       syncInlineValue(editor);
     });
     el.addEventListener("beforeinput",e=>{
@@ -984,6 +1001,7 @@
       if(current.length-selected+incoming.length>editor.limit)e.preventDefault();
     });
     el.addEventListener("input",()=>{
+      changed=true;
       if(!composing)syncInlineValue(editor);
     });
     el.addEventListener("keydown",e=>{
@@ -991,6 +1009,7 @@
         e.preventDefault();
         cancelled=true;
         state[key]=snapshot;
+        if(key==="title")state.titleFonts=fonts;
         const inspector=fields[key]&&by(fields[key]);
         if(inspector)inspector.value=snapshot;
         el.blur();
@@ -1000,6 +1019,7 @@
       }
     });
     el.addEventListener("blur",()=>{
+      if(!changed){board.removeAttribute("data-editing");return;}
       if(!cancelled){
         const next=readInlineText(editor).slice(0,editor.limit);if(key==="title")remapTitleFonts(state.title,next);state[key]=next;
       }
@@ -1011,7 +1031,7 @@
       else el.textContent=state[key];
       board.removeAttribute("data-editing");
       activePreset="";
-        save();
+      save();
       requestMeasurement();
     });
   }
@@ -1631,3 +1651,4 @@
   window.addEventListener("resize",requestMeasurement,{passive:true});
   render();
 })();
+

@@ -75,13 +75,18 @@ if (window.top === window) {
       button.type = 'button';
       button.setAttribute('aria-controls','model-detail');
       button.setAttribute('aria-label',model.name);
-      const image=element('img');
-      image.src='/mesa-editor/modelos/'+model.id+'-1.webp?format='+model.format;
-      image.alt='';
       const visual=element('span','','model-option-visual');
-      visual.append(image);
+      const sheets=Math.min(3,model.pages.length);
+      visual.toggleAttribute('data-stack',sheets>1);
+      for(let page=sheets;page>=1;page--){
+        const image=element('img');
+        image.src='/mesa-editor/modelos/'+model.id+'-'+page+'.webp?format='+model.format;
+        image.alt='';
+        visual.append(image);
+      }
       const name=element('span',model.name,'model-option-caption');
-      name.append(element('small',model.formatLabel));
+      const format=model.format==='a4'?'A4 vertical':model.formatLabel;
+      name.append(element('small',format+' · '+(model.pages.length===1?'1 página':model.pages.length+' páginas')));
       button.append(visual,name);
       button.onclick = () => { if (selected !== model) select(model); };
       options.set(model.id,button);

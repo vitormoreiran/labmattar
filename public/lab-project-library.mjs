@@ -83,11 +83,11 @@ export async function libraryImportLocal(id){
   return {...saved,needsVideo};
 }
 
-export async function libraryGet(id,{local=false}={}){
+export async function libraryGet(id,{local=false,trackVersion=true}={}){
   const account=local?null:await libraryAccount();
   if(!account||!id.startsWith('project-'))return (await localList()).find(record=>record.id===id);
   const draft=await request('/mesa-api/drafts/'+encodeURIComponent(id));
-  versions.set(id,{record:draft,serialized:JSON.stringify(draft.document)});
+  if(trackVersion)versions.set(id,{record:draft,serialized:JSON.stringify(draft.document)});
   return draft;
 }
 

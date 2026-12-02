@@ -70,10 +70,6 @@ body[data-mesa-tool="apresentacao"] #engine {
 }
 body[data-mesa-tool="apresentacao"][data-montar-outline-collapsed] { grid-template-columns:0 minmax(0,1fr); }
 body[data-mesa-tool="apresentacao"][data-montar-outline-collapsed] #montar-outline { display:none; }
-#montar-thumb-engine {
-  position:fixed; inset:0 auto auto 0; width:640px; height:520px; border:0;
-  opacity:0; pointer-events:none; z-index:-1;
-}
 body[data-mesa-tool="apresentacao"] #operationStatus {
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
 }

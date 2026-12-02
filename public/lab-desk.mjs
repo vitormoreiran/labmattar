@@ -13,6 +13,7 @@ import {installMesaReviews} from './mesa-unificada/mesa-reviews.mjs';
 import {libraryAccount,libraryGet,libraryList,libraryRecovery,librarySave} from './lab-project-library.mjs';
 import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=workbench';
 import {resizePane} from './mesa-unificada/mesa-pane-resize.mjs';
+import {createThumbnailEngine,waitForPageEngine} from './mesa-unificada/mesa-thumbnail.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inMesa=new URLSearchParams(location.search).get('mesa')==='1'&&window.parent!==window;
 const frame=$('engine'),hadDraft=Boolean(localStorage.getItem('labmattar-pages-v1'));
@@ -147,25 +148,12 @@ function queueThumbnails(){
   if(!inMesa||showThumbnails())thumbTimer=setTimeout(renderThumb,320);
 }
 function canRenderPreview(){return (mode==='desk'||showThumbnails())&&!loading&&!pendingText&&!previewBusy&&!$('presentationPreview').open;}
-async function waitForPageEngine(iframe) {
-  for(let count=0;count<1200;count++){
-    const editor=iframe.contentWindow, pages=editor.LabPages;
-    if(pages?.snapshot&&editor.LabRenderer&&editor.document.getElementById('labPages')?.dataset.ready==='true')return editor;
-    await new Promise(resolve=>setTimeout(resolve,50));
-  }
-  throw Error('O editor de páginas não terminou de carregar. Recarregue a ferramenta.');
-}
 async function isolatedThumbnail(item) {
   if(!thumbEngine){
-    const mirror=document.createElement('iframe');
-    mirror.id='montar-thumb-engine';
-    mirror.title='Gerar miniaturas';
-    mirror.tabIndex=-1;
-    mirror.inert=true;
-    mirror.setAttribute('aria-hidden','true');
-    mirror.src='/compor.html?studio=1&embedded=mesa&thumbnail=1#laboratorio';
-    document.body.append(mirror);
-    thumbEngine=waitForPageEngine(mirror).then(editor=>editor.LabPages);
+    thumbEngine=createThumbnailEngine('montar-thumb-engine').catch(error=>{
+      thumbEngine=null;
+      throw error;
+    });
   }
   const renderer=await thumbEngine;
   const version=JSON.stringify([currentKey,rows.map(pageKey)]);

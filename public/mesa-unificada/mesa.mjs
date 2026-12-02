@@ -1,7 +1,8 @@
 import { findModel } from '/mesa-editor/modelos-data.mjs';
-import { libraryAccount, libraryArchived, libraryChange, libraryHistory, libraryImportLocal, libraryList } from '/lab-project-library.mjs';
+import { libraryAccount, libraryArchived, libraryChange, libraryGet, libraryHistory, libraryImportLocal, libraryList } from '/lab-project-library.mjs';
 import { installMesaTeam, makeDialog } from './team.mjs';
 import { assetURL } from '/mesa-editor/acervo-reference.mjs';
+import { createThumbnailEngine } from './mesa-thumbnail.mjs';
 
 const get = id => document.getElementById(id);
 const workspaces = get('mesa-workspaces');
@@ -225,25 +226,51 @@ function draftCaption(draft){
   return length+(length===1?' página':' páginas')+(draft.updatedBy?' · '+draft.updatedBy:'');
 }
 
-function draftVisual(draft) {
-  const first = draft.document?.pages[0]?.composition;
-  const surface = first?.pages[0];
-  const uri = first?.assets?.find(asset=>asset.id===surface?.media?.photoAssetId)?.uri;
-  const imageSource=surface?.surface.background==='photo' && /^\/(?!\/)/.test(uri??'') ? uri :
-    references.has(draft.source?.projectId) ? '/presentation-models/covers/'+draft.source.projectId+'.webp' : '';
-  if (imageSource) {
-    const image=node('img');
-    image.src=imageSource;
-    image.alt='';
-    image.loading='lazy';
-    return image;
+const draftPreviewRecords=new WeakMap();
+const draftPreviewCache=new Map();
+let draftEngine, draftPreviewQueue=Promise.resolve();
+const draftPreviewObserver=new IntersectionObserver(entries=>{
+  for (const {target,isIntersecting} of entries) {
+    if(!isIntersecting)continue;
+    draftPreviewObserver.unobserve(target);
+    draftPreviewQueue=draftPreviewQueue.then(async()=>{
+      if(!target.isConnected||target.closest('[hidden]'))return;
+      const draft=draftPreviewRecords.get(target);
+      const version=draft.etag??draft.updatedAt;
+      let cached=draftPreviewCache.get(draft.id);
+      if(!cached||cached.version!==version){
+        const project=draft.document??(await libraryGet(draft.id,{trackVersion:false}))?.document;
+        const first=project?.pages[0];
+        if(!first)throw Error('Rascunho sem páginas.');
+        draftEngine??=createThumbnailEngine('mesa-draft-engine').catch(error=>{
+          draftEngine=null;
+          throw error;
+        });
+        const engine=await draftEngine;
+        await engine.load(project);
+        cached={version,image:await engine.thumbnail(first.id)};
+        draftPreviewCache.delete(draft.id);
+        if(draftPreviewCache.size>=40)draftPreviewCache.delete(draftPreviewCache.keys().next().value);
+        draftPreviewCache.set(draft.id,cached);
+      }
+      const image=node('img');
+      image.alt='';
+      image.src=cached.image;
+      target.replaceChildren(image);
+      target.dataset.previewState='ready';
+    }).catch(()=>{
+      target.dataset.previewState='unavailable';
+      target.textContent='Prévia indisponível';
+    });
   }
-  const paper=node('span','','draft-paper');
-  paper.setAttribute('aria-hidden','true');
-  paper.dataset.format=surface?.surface.format||'a4';
-  if(surface?.surface.color==='black')paper.dataset.tone='dark';
-  paper.append(node('span',surface?.text?.title?.value||draft.name,'draft-paper-title'));
-  return paper;
+},{rootMargin:'180px 0px'});
+
+function draftVisual(draft) {
+  const visual=node('span','Carregando prévia…','draft-visual');
+  visual.setAttribute('aria-hidden','true');
+  draftPreviewRecords.set(visual,draft);
+  draftPreviewObserver.observe(visual);
+  return visual;
 }
 
 function showHomeDrafts(drafts,error) {
@@ -354,17 +381,33 @@ function drawDraftManager({current,versions},message=''){
 function portfolioRow(project) {
   const row = node('article','','portfolio-row');
   const cover = project.slides.find(slide => slide.file===project.cover);
-  let preview = node('span','','portfolio-cover');
-  if (cover?.type==='image') {
-    try {
-      const src = cover.asset_key ? assetURL(cover.asset_key) :
-        '/mesa-media/'+[project.folder,...(cover.thumbnail || cover.display_file || cover.file).split('/')].map(encodeURIComponent).join('/');
-      preview = node('img','','portfolio-cover');
-      preview.src = src;
-      preview.alt = '';
-      preview.loading = 'lazy';
-    } catch {}
+  const visuals=new Map(project.slides.filter(slide=>slide.type==='image'&&!slide.missing&&!slide.sync_error)
+    .map(slide=>[slide.file,slide]));
+  const listed=[...visuals.values()].filter(slide=>slide.included!==false).map(slide=>slide.file);
+  const configured=project.cover_mode==='sequence'?(project.cover_sequence??[]):[cover?.file];
+  const files=new Set([...configured,...listed]);
+  const sources=[];
+  for (const file of files) {
+    const image=visuals.get(file);
+    if(!image)continue;
+    try{
+      sources.push(image.asset_key?assetURL(image.asset_key):
+        '/mesa-media/'+[project.folder,...(image.thumbnail || image.display_file || image.file).split('/')].map(encodeURIComponent).join('/'));
+    }catch{}
   }
+  const preview=node('span','','portfolio-cover');
+  const empty=node('span','Sem imagem de prévia','portfolio-cover-empty');
+  const image=node('img');
+  image.alt='';
+  image.loading='lazy';
+  const tryImage=()=>{
+    const source=sources.shift();
+    if(source)image.src=source;
+    else preview.replaceChildren(empty);
+  };
+  image.addEventListener('error',tryImage);
+  preview.append(image);
+  tryImage();
   const details = node('div');
   details.className='portfolio-card-copy';
   details.append(node('h2',project.title),node('small',[project.category,project.year].filter(Boolean).join(' · ')));
@@ -499,6 +542,7 @@ function setContext(screen,action) {
 }
 
 function render(event) {
+  draftPreviewObserver.disconnect();
   const previousFocus = document.activeElement;
   const {area,screen,action,kind} = route();
   if (tools[screen]) {

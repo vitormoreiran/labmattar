@@ -272,6 +272,8 @@ body[data-mesa-area=portfolio] #toast {
   body[data-mesa-refined] .model-option img { width:40px; height:44px; }
   body.chapter-editor[data-mesa-refined] .editor-bar { padding-inline:8px; gap:4px; }
   body.chapter-editor[data-mesa-refined] .chapter-toolbar { padding-inline:8px; gap:4px; }
+  body.chapter-editor[data-mesa-refined] .save-actions { justify-content:flex-start; gap:4px 8px; }
+  body.chapter-editor[data-mesa-refined] .save-actions #status { flex-basis:100%; }
 }
 @media(max-width:550px) {
   html body #mesa-inicio .home-intro { grid-template-columns:1fr; gap:8px; padding-block:24px 16px; }

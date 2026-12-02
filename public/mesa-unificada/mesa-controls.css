@@ -120,7 +120,7 @@ body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore,.insertion)>
   min-height:var(--mesa-compact-size); padding:6px 10px;
   border:1px solid var(--mesa-control-edge); border-radius:var(--mesa-control-radius);
   background:var(--mesa-control-fill); color:var(--mesa-control-text);
-  font-size:14px; line-height:1.25;
+  font-size:14px; line-height:1.25; text-transform:none; letter-spacing:0;
 }
 body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore,.insertion)>summary::-webkit-details-marker { display:none; }
 body[data-mesa-controls] :is(.montar-files,.montar-more,.editorMore,.insertion)>summary:hover { background:var(--mesa-control-hover); }

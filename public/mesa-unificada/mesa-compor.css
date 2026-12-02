@@ -199,10 +199,38 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing 
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style {
   display:grid !important; gap:14px !important; margin:0 0 15px !important;
+  container-type:inline-size;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style [aria-labelledby="labTypeTitle"] {
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:4px !important; padding:4px !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style [data-lab-choice="type"] {
-  min-height:44px !important; min-width:0; padding:6px 3px !important;
-  display:flex !important; align-items:center !important; justify-content:center !important;
+  min-height:44px !important; height:auto !important; min-width:0; padding:8px !important;
+  display:grid !important; place-items:center !important;
+  font-family:var(--mesa-sans) !important; font-weight:300 !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style [data-lab-choice="type"]::before,
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style [data-lab-choice="type"] .lm-ctrl-visual {
+  display:none !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .lm-ctrl-choice :is(.lm-ctrl-name,.lm-ctrl-meta) {
+  min-inline-size:0; max-inline-size:100%; white-space:normal !important;
+  overflow-wrap:anywhere; text-overflow:clip !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style [data-lab-choice="type"] .lm-ctrl-name {
+  line-height:1.2; text-transform:none !important; letter-spacing:0 !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .lm-ctrl-choice:focus-visible {
+  outline:2px solid var(--mesa-focus) !important; outline-offset:-3px !important;
+}
+@container (width < 244px) {
+  html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style [aria-labelledby="labTypeTitle"] {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style [data-lab-choice="type"] {
+    justify-items:start !important; padding-inline:12px !important;
+  }
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #labPanel-texto .lm-ctrl-helper { display:none !important; }
 .mesa-compor-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

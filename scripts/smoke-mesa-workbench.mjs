@@ -41,7 +41,7 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     const footer=lab.locator('#montar-page-tools');
     assert.equal(await page.locator('#mesa-detailbar').isVisible(),false);
     assert.equal(await editor.locator('.lm-lab-prep').isVisible(),false);
-    assert.equal(await stage.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(233, 232, 228)');
+    assert.equal(await stage.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(238, 237, 232)');
     assert.ok((await stage.boundingBox()).width>600);
     assert.ok((await footer.boundingBox()).y>(await lab.locator('#engine').boundingBox()).y);
     await outline.locator('.montar-page-image img[src^="data:image/webp"]').first().waitFor({timeout:35000});
@@ -142,6 +142,14 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
   const mobile=await start({width:390,height:844});
   try {
     const {page,lab,editor}=mobile;
+    const headerFits=await lab.locator('.top-actions').evaluate(actions=>{
+      const width=actions.ownerDocument.documentElement.clientWidth;
+      const boxes=[...actions.querySelectorAll(':scope>button,:scope>details>summary')].filter(item=>item.getClientRects().length)
+        .map(item=>item.getBoundingClientRect());
+      return boxes.every((box,index)=>box.left>=0 && box.right<=width &&
+        boxes.slice(0,index).every(other=>box.left>=other.right || box.top>=other.bottom || box.bottom<=other.top));
+    });
+    assert.equal(headerFits,true);
     const outline=lab.getByRole('complementary',{name:'Páginas da criação'});
     assert.equal(await outline.isVisible(),false);
     await button(lab,'Páginas').click();

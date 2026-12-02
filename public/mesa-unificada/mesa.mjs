@@ -13,6 +13,7 @@ const tools = {
   acervo:{src:'/mesa-editor/acervo.html',title:'Acervo de modelos'},
   obra:{src:'/mesa-editor/portfolio.html',title:'Editor do Portfólio',style:'aleteia'},
   montar:{src:'/montar.html?modelo=aleteia&mesa=1#laboratorio',title:'Laboratório de Composição',style:'apresentacao'},
+  cartao:{src:'/assinatura-email.html?origem=mesa',title:'Cartão MATTAR',style:'cartao'},
   capitulo:{src:'/mesa-editor/chapter.html',title:'Editor de Como trabalhamos'},
   contato:{src:'/mesa-editor/contact.html',title:'Editor de Contato'},
   gastro:{src:'/mesa-editor/site-chapter.html?chapter=gastro',title:'Editor de Gastroperformance'},
@@ -45,6 +46,7 @@ function route() {
   switch (place) {
     case 'acervo': return {area:'acervo',screen:'acervo'};
     case 'montar':
+      if(arg==='cartao')return {area:'montar',screen:'cartao'};
       if(arg==='nova'&&id!=='pagina')return {area:'montar',screen:'nova'};
       if(arg==='editar')return {area:'montar',screen:'montar'};
       if(arg==='rascunho' && /^project-[a-z0-9-]+$/i.test(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-draft',id}};
@@ -126,6 +128,27 @@ function installEditorBar(doc,screen) {
   }
 }
 
+function installCardWorkspace(doc) {
+  const title=doc.getElementById('title');
+  const header=doc.querySelector('.topbar');
+  const preview=doc.querySelector('.preview-panel');
+  const back=doc.createElement('a');
+  back.href='/mesa-unificada#montar';
+  back.target='_top';
+  back.className='mesa-back mesa-card-back';
+  back.textContent='Criações';
+  back.setAttribute('aria-label','Voltar a Criações');
+  title.textContent='Cartão MATTAR';
+  header.replaceChildren(back,title);
+  preview.querySelector('.format-tabs').after(doc.getElementById('previewStage'),doc.getElementById('previewFooter'));
+  const settings=doc.createElement('details');
+  settings.className='mesa-card-settings';
+  const summary=doc.createElement('summary');
+  summary.textContent='Composição, símbolo e cores';
+  settings.append(summary,doc.getElementById('compositionPicker'),doc.getElementById('symbolPicker'),preview.querySelector('.card-colors'));
+  preview.append(settings);
+}
+
 function styleTool(frame,screen) {
   const tool = tools[screen];
   const doc = frame.contentDocument;
@@ -134,6 +157,7 @@ function styleTool(frame,screen) {
   if (doc.body.dataset.mesaControls!==undefined) return;
   if (tool.style) doc.body.dataset.mesaTool = tool.style;
   doc.body.dataset.mesaControls = '';
+  if(screen==='cartao')installCardWorkspace(doc);
   const area=screen==='obra'?'portfolio':chapterReviewTargets[screen]?'site':null;
   const styles=tool.style?['mesa-tools','mesa-controls']:['mesa-controls'];
   if(area){
@@ -177,7 +201,7 @@ function frameFor(screen) {
   const work=screen==='obra'?route().action?.id:null;
   if(work)src.searchParams.set('obra',work);
   frame.src = src.href;
-  frame.allow = 'fullscreen';
+  frame.allow = screen==='cartao'?'clipboard-write':'fullscreen';
   frame.addEventListener('load', () => styleTool(frame,screen));
   frames.set(screen,frame);
   workspaces.append(frame);

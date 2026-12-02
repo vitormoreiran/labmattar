@@ -256,3 +256,59 @@ body[data-mesa-tool="apresentacao"] #montar-outline-backdrop { display:none; }
   body[data-mesa-tool="apresentacao"] .top-actions { justify-content:start; }
   body[data-mesa-tool="apresentacao"] .top-actions #saveState { text-align:start; }
 }
+
+body[data-mesa-tool="cartao"] {
+  --paper:var(--mesa-work-paper); --ink:var(--mesa-control-text); --line:var(--mesa-control-line);
+  --blue:var(--mesa-action-hover); --accent:var(--mesa-focus); --gutter:clamp(16px,3vw,46px);
+  background:var(--paper);
+}
+body[data-mesa-tool="cartao"] .topbar {
+  position:sticky; top:0; z-index:3; justify-content:flex-start; align-items:center; gap:14px;
+  padding-block:8px; background:var(--paper);
+}
+body[data-mesa-tool="cartao"] .mesa-card-back {
+  display:inline-flex; align-items:center; gap:8px; min-height:40px; font-size:14px; white-space:nowrap;
+}
+body[data-mesa-tool="cartao"] .mesa-card-back::before {
+  content:""; width:7px; height:7px; border:solid currentColor; border-width:0 0 1px 1px; rotate:45deg;
+}
+body[data-mesa-tool="cartao"] .topbar h1 {
+  padding-inline-start:14px; border-inline-start:1px solid var(--line); font:300 clamp(18px,2vw,25px)/1.2 var(--mesa-sans);
+}
+body[data-mesa-tool="cartao"] :is(.opening,footer) { display:none; }
+body[data-mesa-tool="cartao"] main { max-width:none; padding-block:clamp(16px,3vw,44px); }
+body[data-mesa-tool="cartao"] .workspace {
+  grid-template-columns:minmax(0,1fr) minmax(290px,365px); gap:clamp(18px,4vw,60px); align-items:start;
+}
+body[data-mesa-tool="cartao"] .format-tabs { gap:6px; flex-wrap:wrap; padding-bottom:5px; }
+body[data-mesa-tool="cartao"] .format-tabs [aria-pressed="true"]:enabled {
+  --button-fill:var(--mesa-control-active); --button-border:var(--mesa-control-accent);
+  --button-hover:var(--mesa-control-active);
+}
+body[data-mesa-tool="cartao"] .preview-stage {
+  margin-top:12px; background:var(--mesa-work-stage); padding:clamp(12px,2vw,28px);
+}
+body[data-mesa-tool="cartao"] .card-mount { max-width:none; }
+body[data-mesa-tool="cartao"] .preview-footer { padding-block:8px; }
+body[data-mesa-tool="cartao"] .mesa-card-settings > summary {
+  padding-block:12px; min-height:44px; cursor:pointer; border-bottom:1px solid var(--line);
+}
+body[data-mesa-tool="cartao"] :is(h2,.color-label,form label,.channel-toggles label) { font-size:14px; }
+body[data-mesa-tool="cartao"] :is(.tag,.data-note,.channel-intro,label > span,legend > span,h2 > span,.symbol-picker-heading small,.color-label output,.color-footer p,.installation-content) {
+  color:var(--mesa-control-muted);
+}
+body[data-mesa-tool="cartao"] :is(.field-error,.status.error,.color-footer p.warning) { color:var(--mesa-danger); }
+body[data-mesa-tool="cartao"] .color-options button { min-width:38px; min-height:38px; padding:4px; }
+body[data-mesa-tool="cartao"] :is(.color-options,.symbol-options,.composition-options) [aria-pressed="true"]:enabled {
+  --button-border:var(--mesa-control-accent);
+}
+body[data-mesa-tool="cartao"] :is(.symbol-options,.composition-options) [aria-pressed="true"]:enabled {
+  --button-fill:var(--mesa-control-active); --button-hover:var(--mesa-control-active);
+  --button-text:var(--ink);
+}
+body[data-mesa-tool="cartao"][data-mesa-controls] :is(#signatureForm button,#previewFooter button,#downloadPNGHigh)[hidden] { display:none; }
+body[data-mesa-tool="cartao"] .preview-dialog::backdrop { background:var(--mesa-overlay); }
+@media (max-width:760px) {
+  body[data-mesa-tool="cartao"] .data-panel { max-width:none; }
+  body[data-mesa-tool="cartao"] .workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+}

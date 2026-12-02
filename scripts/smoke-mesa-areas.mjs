@@ -1,5 +1,54 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+
+export async function testMesaCard(page,base,{downloads=true}={}){
+  await page.goto(base+'/mesa-unificada#montar',{waitUntil:'domcontentloaded'});
+  const entry=page.getByRole('link',{name:/^Cartão MATTAR/});
+  await entry.click();
+  const card=page.frameLocator('iframe[title="Cartão MATTAR"]');
+  await card.getByRole('heading',{name:'Cartão MATTAR',exact:true}).waitFor();
+  const preview=card.locator('#previewStage[data-ready="true"] canvas');
+  await preview.waitFor();
+  await card.locator('#name').fill('Pessoa de teste');
+  await card.locator('#email').fill('teste@example.test');
+  await card.locator('#exampleLabel').waitFor({state:'hidden'});
+  const appearance=page.getByLabel('Aparência',{exact:true});
+  const original=await appearance.inputValue();
+  await appearance.selectOption('dark');
+  await card.locator('html[data-mesa-theme="dark"]').waitFor({state:'attached'});
+  await card.locator('link[href$="/mesa-tools.css"]').evaluate(sheet=>sheet.sheet||new Promise(resolve=>sheet.addEventListener('load',resolve,{once:true})));
+  assert.equal(await card.locator('body').evaluate(body=>getComputedStyle(body).backgroundColor),'rgb(25, 24, 23)');
+  assert.equal(await card.locator('body').evaluate(body=>body.scrollWidth<=innerWidth+1),true);
+  const formatBorders=await card.locator('.format-tabs button').evaluateAll(buttons=>buttons.map(button=>getComputedStyle(button).borderColor));
+  assert.notEqual(formatBorders[0],formatBorders[1]);
+  await card.locator('#openPreview').click();
+  await card.getByRole('dialog',{name:'Prévia ampliada'}).waitFor();
+  await card.getByRole('button',{name:'Fechar prévia'}).click();
+  await card.getByText('Composição, símbolo e cores',{exact:true}).click();
+  await card.locator('#symbolOptions button').first().waitFor();
+  await card.getByText('Composição, símbolo e cores',{exact:true}).click();
+  if(downloads){
+    async function file(id){
+      const [download]=await Promise.all([page.waitForEvent('download'),card.locator('#'+id).click()]);
+      assert.equal(await download.failure(),null);
+      return readFile(await download.path());
+    }
+    const png=await file('downloadPNG');
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[480,132]);
+    await card.getByRole('button',{name:'CARTÃO DIGITAL',exact:true}).click();
+    await card.locator('#previewStage[data-format="card"] canvas').waitFor();
+    assert.match((await file('downloadHTML')).toString('utf8'),/teste@example\.test/);
+    assert.match((await file('downloadContact')).toString('utf8'),/BEGIN:VCARD/);
+  }
+  await card.getByRole('link',{name:'Voltar a Criações',exact:true}).click();
+  await page.getByRole('heading',{name:'Montar',exact:true}).waitFor();
+  await entry.click();
+  assert.equal(await card.locator('#name').inputValue(),'Pessoa de teste');
+  await appearance.selectOption(original);
+  console.log(downloads?'Cartão MATTAR: assinatura PNG, cartão HTML e contato exportados na Mesa.':'Cartão MATTAR: editor móvel, tema e retorno para Montar verificados.');
+}
 
 export async function testMesaAreas(browser,base,{checkChapter=true}={}){
   const go=(page,area)=>page.goto(base+'/mesa-unificada#'+area,{waitUntil:'domcontentloaded'});
@@ -127,6 +176,7 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     await heading(page,'Portfólio').waitFor();
     assert.equal(await page.getByRole('searchbox',{name:'Buscar obra'}).inputValue(),'cada corpo');
     console.log('Portfólio: busca, categoria, ficha, galeria, mídia e retorno com filtro aplicado.');
+    await testMesaCard(page,base);
   } finally {
     await desktop.close();
   }
@@ -161,6 +211,7 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     await heading(editor,'ALETEIA').waitFor();
     assert.ok(await editor.locator('body').evaluate(body=>body.scrollWidth<=innerWidth+1));
     console.log('Início, Acervo, Site e Portfólio conferidos em tela de celular emulada.');
+    await testMesaCard(page,base,{downloads:false});
   } finally {
     await mobile.close();
   }

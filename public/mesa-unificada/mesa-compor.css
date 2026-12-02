@@ -178,8 +178,7 @@ html body[data-mesa-compor] main #laboratorio #labPanel-texto [hidden] { display
 /* Keep the editable body focused when all its text is replaced on a page with document fields. */
 body[data-mesa-compor] #labRenderedBody:not([hidden]):is(:focus,[data-mesa-copy-focus]) { display:block; }
 .mesa-text-writing {
-  display:grid; gap:2px; padding-bottom:12px; margin-bottom:14px;
-  border-bottom:1px solid var(--mesa-control-line);
+  display:grid; gap:9px; margin-bottom:14px;
 }
 .mesa-text-writing-actions { display:flex; flex-wrap:wrap; gap:6px; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing button {
@@ -189,10 +188,29 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing 
   font:inherit; text-transform:none !important; letter-spacing:0 !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing-actions > button { flex:1 1 auto; }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing .mesa-text-hide {
-  justify-self:start; padding-inline:0 !important; border-color:transparent !important;
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-inspector-link {
+  justify-self:start; min-height:36px !important; padding:3px 0 !important;
+  border:0 !important; text-transform:none !important;
   background:transparent !important; color:var(--mesa-control-muted) !important;
   text-decoration:underline; text-underline-offset:3px;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-inspector-link:hover {
+  color:var(--mesa-control-text) !important;
+}
+.mesa-inspector-section { display:grid; gap:6px; min-width:0; margin:0 0 15px; }
+.mesa-inspector-note { margin:0; color:var(--mesa-control-muted); font-size:13px; line-height:1.4; }
+.mesa-inspector-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-top:4px; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-inspector-presets button {
+  min-width:0; min-height:36px !important; margin:0; padding:5px 3px;
+  background:var(--mesa-control-fill) !important; color:var(--mesa-control-text) !important;
+  border:1px solid var(--mesa-control-line) !important; border-radius:var(--mesa-control-radius);
+  text-transform:none !important; letter-spacing:0 !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-inspector-presets button:hover {
+  background:var(--mesa-control-hover) !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-inspector-presets button[aria-pressed="true"] {
+  background:var(--mesa-control-active) !important; border-color:var(--mesa-control-accent) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing button:hover:not(:disabled) {
   background:var(--mesa-control-hover) !important; color:var(--mesa-control-text) !important;
@@ -564,9 +582,15 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-conten
   padding-inline:0 !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust > summary:hover { background:var(--mesa-control-hover) !important; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust[open] > summary {
+  box-shadow:inset 2px 0 var(--mesa-control-accent);
+  padding-inline-start:10px !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust .mesa-compor-adjust {
+  margin-block:4px 0 !important;
+}
 body[data-mesa-compor] .mesa-text-motion {
   display:flex; flex-wrap:wrap; align-items:center; gap:8px;
-  border-top:1px solid var(--mesa-control-line); padding-top:10px;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-motion #labMotionPlay {
   display:inline-flex !important; align-items:center !important; gap:7px;

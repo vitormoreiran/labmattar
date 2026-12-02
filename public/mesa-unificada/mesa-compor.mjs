@@ -17,9 +17,9 @@ export function installMesaCompor(host,closeInspector) {
     if (className) element.className = className;
     return element;
   }
-  function disclosure(label, content) {
+  function disclosure(label, content, group) {
     const details = make('details', '', 'mesa-compor-adjust');
-    details.name = 'mesa-compor-options';
+    if (group) details.name = 'mesa-compor-'+group;
     details.append(make('summary',label));
     if (content) details.append(content);
     return details;
@@ -32,6 +32,11 @@ export function installMesaCompor(host,closeInspector) {
     local.setAttribute('aria-label',kind === 'image' ? 'Adicionar imagem do computador' : 'Adicionar vídeo do computador');
     row.append(library,local);
     return row;
+  }
+  function renameRange(id, key, label) {
+    const field = get(id).closest('.lm-lab-field');
+    field.querySelector('label[for="'+id+'"]').textContent = label;
+    get('labPrecision-'+key)?.setAttribute('aria-label',label+' em porcentagem');
   }
 
   const text = nativeModule('texto');
@@ -72,18 +77,24 @@ export function installMesaCompor(host,closeInspector) {
   delete guides.dataset.labMore;
   guides.removeAttribute('open');
   guides.classList.replace('lm-inspector-more','mesa-compor-adjust');
-  guides.name = 'mesa-compor-options';
+  guides.name = 'mesa-compor-page';
   guides.querySelector('summary').textContent = 'Guias de construção';
   guides.querySelector('.lm-inspector-extra').classList.remove('lm-inspector-extra');
   get('labFormatTitle').textContent = 'Proporção da página';
+  const margin = get('labMargin');
+  const marginField = margin.closest('.lm-lab-field');
+  renameRange('labMargin','margin','Margem de leitura');
+  const marginSection = make('section','','mesa-inspector-section mesa-page-margin');
+  marginSection.append(marginField,make('p','Define o espaço entre o texto e as bordas da página.','mesa-inspector-note'));
+  surfacePanel.querySelector('.lm-inspector-primary').before(marginSection);
   const signatureControls = signaturePanel.querySelector('.lm-signature-controls');
   const signaturePresets = signatureControls.querySelector('.lm-signature-presets-field');
   const cornerControls = make('div','','lm-lab-fields');
   cornerControls.append(...Array.from(signatureControls.children).filter(item=>item!==signaturePresets));
   signaturePresets.querySelector('p.detail').remove();
   get('labSignaturePresetsTitle').classList.add('mesa-compor-sr-only');
-  const corners = disclosure('Cantos e escala',cornerControls);
-  signatureControls.append(disclosure('Modelos de assinatura',signaturePresets),corners);
+  const corners = disclosure('Cantos e escala',cornerControls,'page');
+  signatureControls.append(disclosure('Modelos de assinatura',signaturePresets,'page'),corners);
   signatureControls.prepend(make('p','A assinatura vale para todas as páginas.','mesa-document-help'));
 
   const textPanel = get('labPanel-texto');
@@ -102,15 +113,44 @@ export function installMesaCompor(host,closeInspector) {
   words.querySelector('p').textContent = 'Selecione uma palavra para trocar sua fonte.';
   get('labTitleWordsReset').textContent = 'Restaurar fonte do título';
   const layout = make('div','','lm-lab-fields');
-  layout.append(textField('labTextWidth'),get('labTextPositionField'));
   get('labTypeTitle').textContent = 'Fonte do título';
   font.querySelector('[data-value="alternada"] .lm-ctrl-name').textContent = 'Alternada';
   const wordFonts = disclosure('Fonte por palavra',words);
-  const position = disclosure('Largura e posição',layout);
+  const textPosition = get('labTextPositionY');
+  const positionField = textField('labTextPositionY');
+  renameRange('labTextWidth','textWidth','Largura do bloco');
+  renameRange('labTextPositionY','textPositionY','Posição vertical');
+  positionField.querySelector('.lm-lab-range-scale').hidden = true;
+  const align = make('div','','mesa-inspector-presets');
+  align.setAttribute('role','group');
+  align.setAttribute('aria-label','Posições do bloco de texto');
+  const textPositions = [['Topo',0],['Centro',50],['Base',100]].map(([label,value])=>{
+    const button = make('button',label);
+    button.type = 'button';
+    button.addEventListener('click',()=>{
+      if(host.LabPages.isBusy())return;
+      textPosition.value = value;
+      textPosition.dispatchEvent(new host.Event('input',{bubbles:true}));
+    });
+    align.append(button);
+    return {button,value};
+  });
+  positionField.querySelector('[data-lab-center]').hidden = true;
+  positionField.append(align);
+  const pageMargin = make('button','Ajustar margem da página','mesa-inspector-link');
+  pageMargin.type = 'button';
+  pageMargin.addEventListener('click',()=>{
+    nativeModule('superficie').click();
+    margin.focus();
+  });
+  layout.append(textField('labTextWidth'),positionField,pageMargin);
+  const position = disclosure('Posição e largura',layout,'text');
+  position.open = true;
   get('labInkColorTitle').classList.add('mesa-compor-sr-only');
-  const color = disclosure('Cor do texto',ink);
-  textSettings.classList.add('mesa-text-style');
-  textSettings.prepend(font,size);
+  const color = disclosure('Cor do texto',ink,'text');
+  const typography = make('div','','lm-lab-fields mesa-text-style');
+  typography.append(font,size,wordFonts);
+  const titleStyle = disclosure('Fonte e tamanho do título',typography,'text');
 
   const renderedTitle = get('labRenderedTitle');
   const renderedBody = get('labRenderedBody');
@@ -118,7 +158,7 @@ export function installMesaCompor(host,closeInspector) {
   const writeActions = make('div','','mesa-text-writing-actions');
   const editTitle = make('button','Editar título');
   const editBody = make('button','Adicionar texto');
-  const hideBody = make('button','Ocultar texto na página','mesa-text-hide');
+  const hideBody = make('button','Ocultar corpo do texto','mesa-inspector-link');
   for(const [button,target] of [[editTitle,renderedTitle],[editBody,renderedBody],[hideBody,renderedBody]]){
     button.type = 'button';
     button.setAttribute('aria-controls',target.id);
@@ -147,8 +187,8 @@ export function installMesaCompor(host,closeInspector) {
     editBody.focus();
   };
   writeActions.append(editTitle,editBody);
-  writing.append(writeActions,hideBody);
-  textSettings.before(writing);
+  writing.append(make('h3','Escrever na página','mesa-inspector-heading'),writeActions,hideBody);
+  textSettings.before(writing,position,titleStyle,color);
 
   function labelledInput(label,id,maxLength,container) {
     const field = make('div','','mesa-document-field');
@@ -166,9 +206,9 @@ export function installMesaCompor(host,closeInspector) {
   documentFields.append(make('legend','Campos desta página'));
   const pageInputs = make('div','','mesa-document-inputs');
   documentFields.append(pageInputs);
-  const fields = disclosure('Campos desta página',documentFields);
+  const fields = disclosure('Campos desta página',documentFields,'text');
   documentFields.querySelector('legend').className='mesa-compor-sr-only';
-  textSettings.after(wordFonts,position,color,fields);
+  textSettings.replaceWith(fields);
 
   const documentOptions = make('div','','mesa-document-inputs');
   const headerInput = labelledInput('Cabeçalho','mesa-document-header',100,documentOptions);
@@ -178,7 +218,7 @@ export function installMesaCompor(host,closeInspector) {
   numberInput.type = 'checkbox';
   numberLabel.append(numberInput,'Numeração automática');
   documentOptions.append(numberLabel);
-  const documentSettings = disclosure('Cabeçalho e rodapé',documentOptions);
+  const documentSettings = disclosure('Cabeçalho e rodapé',documentOptions,'page');
   signatureControls.querySelector('.mesa-document-help').after(documentSettings);
 
   function updateSignature(change) {
@@ -203,6 +243,7 @@ export function installMesaCompor(host,closeInspector) {
     const {state} = host.LabProductionBridge.snapshot();
     const entries = state.bodyFields || [];
     const bodyVisible = state.bodyMode==='visivel';
+    for(const {button,value} of textPositions)button.setAttribute('aria-pressed',String(Number(textPosition.value)===value));
     editBody.textContent = state.body || entries.length ? (bodyVisible?'Editar texto':'Mostrar texto') : 'Adicionar texto';
     hideBody.hidden = !bodyVisible;
     documentSettings.hidden = state.format!=='a4'&&!state.signature.folio;
@@ -233,7 +274,8 @@ export function installMesaCompor(host,closeInspector) {
   const gallery = mediaPanel.querySelector('.lab-gallery-tools');
   if(gallery){
     gallery.classList.add('mesa-compor-adjust','mesa-compor-image-gallery');
-    gallery.name = 'mesa-compor-options';
+    gallery.name = 'mesa-compor-image';
+    gallery.querySelector('summary').textContent = 'Imagens posicionadas na página';
   }
   const backdrop = mediaPanel.querySelector('[data-submodule="fundo"]');
   const library = get('labAcervo');
@@ -274,13 +316,13 @@ export function installMesaCompor(host,closeInspector) {
   videoPanel.append(videoGroup);
   const legacyControls = get('labClipSettings');
   legacyControls.querySelectorAll('.lab-workflow-helper:not([role])').forEach(item=>item.remove());
-  const legacy = disclosure('Vídeos posicionados na página',legacyControls);
+  const legacy = disclosure('Vídeos posicionados na página',legacyControls,'video');
   videoControls.hidden = true;
 
   const references = photo.closest('.lm-photo-library-field');
   references.querySelector('.lm-lab-field-title').classList.add('mesa-compor-sr-only');
   const referenceOptions = make('div','','lm-lab-fields');
-  const referenceImages = disclosure('Imagens do Laboratório',referenceOptions);
+  const referenceImages = disclosure('Imagens do Laboratório',referenceOptions,'image');
   const referenceChoices = make('div');
   referenceChoices.append(references);
   referenceOptions.append(applyPhoto,referenceChoices);
@@ -288,17 +330,21 @@ export function installMesaCompor(host,closeInspector) {
   get('labColorTitle').classList.add('mesa-compor-sr-only');
   const colorOptions = make('div','','lm-lab-fields');
   colorOptions.append(applyColor,colorField);
-  const backgroundColor = disclosure('Cor de fundo',colorOptions);
+  const backgroundColor = disclosure('Cor de fundo',colorOptions,'image');
 
   const framing = mediaPanel.querySelector('[data-lab-more="imagem"]');
   const focalPreview = get('labFocalPreview');
   const focus = focalPreview.closest('.lm-ctrl-focus-field');
   const focusHeading = focus.querySelector('.lm-help-label-inline');
   if(focusHeading)focusHeading.hidden = true;
+  renameRange('labFocusX','focusX','Posição horizontal');
+  renameRange('labFocusY','focusY','Posição vertical');
   const framingFields = make('div','','lm-lab-fields mesa-media-framing');
-  framingFields.append(focus,...framing.querySelector('.lm-lab-fields').children);
-  focus.querySelector('.lm-ctrl-focus-label').textContent = 'Arraste para enquadrar';
-  const center = make('button','Centralizar','mesa-media-center');
+  const axes = make('div','','lm-lab-fields');
+  axes.append(...framing.querySelector('.lm-lab-fields').children);
+  const precision = disclosure('Ajustar pelos eixos',axes);
+  focus.querySelector('.lm-ctrl-focus-label').textContent = 'Arraste para escolher o recorte';
+  const center = make('button','Centralizar recorte','mesa-media-center');
   center.type = 'button';
   center.onclick = ()=>{
     for(const id of ['labFocusX','labFocusY']){
@@ -308,19 +354,16 @@ export function installMesaCompor(host,closeInspector) {
       control.dispatchEvent(new host.Event('input',{bubbles:true}));
     }
   };
-  framingFields.append(center);
-  for (const [id,label] of [['labFocusX','Posição horizontal'],['labFocusY','Posição vertical']]) {
-    framingFields.querySelector('label[for="'+id+'"]').textContent = label;
-  }
+  framingFields.append(focus,center,precision);
   get('labPhotoContrastField').querySelector('label').textContent = 'Escurecimento para leitura';
   get('labPhotoEffectTitle').textContent = 'Acabamento';
   const toneFields = make('div','','lm-lab-fields');
   toneFields.append(get('labPhotoContrastField'),get('labPhotoEffects'));
   framing.remove();
-  const photoFraming = disclosure('Enquadramento da imagem');
-  const videoFraming = disclosure('Enquadramento do vídeo');
-  const photoTone = disclosure('Tratamento da imagem');
-  const videoTone = disclosure('Tratamento do vídeo');
+  const photoFraming = disclosure('Enquadramento da imagem',null,'image');
+  const videoFraming = disclosure('Enquadramento do vídeo',null,'video');
+  const photoTone = disclosure('Tratamento da imagem',null,'image');
+  const videoTone = disclosure('Tratamento do vídeo',null,'video');
   backdrop.append(photoFraming,photoTone,referenceImages,backgroundColor);
   photo.addEventListener('change',()=>{
     if (inspector.dataset.workspaceContext !== 'edit' || background.value === 'photo') return;
@@ -329,13 +372,14 @@ export function installMesaCompor(host,closeInspector) {
   });
   const frameField = get('labBackgroundFrameField');
   frameField.querySelector('label').textContent = 'Tempo do quadro';
-  const stillFrame = disclosure('Quadro para PNG e PDF',frameField);
+  const stillFrame = disclosure('Quadro para PNG e PDF',frameField,'video');
   videoPanel.append(videoFraming,videoTone,stillFrame,legacy);
+  let previousMedia = '';
   function syncMediaControls(){
     const hasVideo=board.dataset.videoBackground==='true';
     const hasImage=!hasVideo&&background.value==='photo';
     imageStatus.textContent=hasVideo?'Vídeo em uso nesta página':hasImage?photo.selectedOptions[0]?.textContent||'Imagem em uso':'Fundo de cor';
-    imageLaunch.textContent=hasImage||hasVideo?'Trocar por imagem':'Escolher imagem';
+    imageLaunch.textContent=hasImage?'Trocar imagem':hasVideo?'Trocar por imagem':'Escolher imagem';
     videoLaunch.textContent=hasVideo?'Trocar vídeo':'Escolher vídeo';
     videoStatus.hidden=!hasVideo;
     photoFraming.hidden=photoTone.hidden=!hasImage;
@@ -344,6 +388,12 @@ export function installMesaCompor(host,closeInspector) {
     applyColor.hidden=background.value==='color';
     applyPhoto.hidden=hasImage;
     referenceChoices.hidden=!hasImage;
+    const activeMedia = hasVideo?'video':hasImage?'image':'';
+    if(activeMedia!==previousMedia){
+      if(hasImage&&!referenceImages.open)photoFraming.open=true;
+      if(hasVideo)videoFraming.open=true;
+      previousMedia=activeMedia;
+    }
     const [width,height]=formatRatioFor(board.dataset.format||'horizontal');
     focus.style.setProperty('--mesa-framing-ratio',width/height);
     focalPreview.setAttribute('aria-label',(hasVideo?'Enquadramento do vídeo':'Enquadramento da imagem')+' — use as setas ou arraste');
@@ -372,14 +422,14 @@ export function installMesaCompor(host,closeInspector) {
   animate.setAttribute('aria-label','Animar texto');
   const motionActions = make('div','','mesa-text-motion');
   motionActions.append(animate,get('labMotionStatus'));
-  textPanel.append(motionActions);
+  textPanel.append(disclosure('Animação do texto',motionActions,'text'));
 
   const scroll = make('div','','mesa-compor-scroll');
   scroll.id = 'mesa-compor-content';
   scroll.dataset.mesaInspectorScroll = '';
   const studyActions = make('div','','mesa-compor-study-actions');
   studyActions.append(get('labTourStudioHelp'),get('labReset'),get('labUndoReset'));
-  const study = disclosure('Ações do estudo',studyActions);
+  const study = disclosure('Ações do estudo',studyActions,'page');
   surfacePanel.before(scroll);
   scroll.append(pageTools,textPanel,mediaPanel,videoPanel,surfacePanel,signaturePanel,study);
   const panels = {texto:textPanel,fundo:mediaPanel,video:videoPanel,m:mediaPanel,superficie:surfacePanel,construcao:surfacePanel,assinatura:signaturePanel};
@@ -399,7 +449,6 @@ export function installMesaCompor(host,closeInspector) {
     if (!panels[name]) return;
     const changed = currentModule!==name;
     if (changed) {
-      scroll.querySelectorAll('details.mesa-compor-adjust[open]').forEach(details=>{details.open=false;});
       currentModule = name;
       scroll.scrollTop = 0;
       (name==='video'?videoFraming:photoFraming).append(framingFields);

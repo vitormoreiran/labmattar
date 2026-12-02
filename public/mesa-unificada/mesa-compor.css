@@ -606,7 +606,7 @@ html body[data-mesa-compor] dialog :is(button,summary,input,select,textarea):foc
 }
 
 /* Workbench chrome only. The artboard keeps the composition's own tokens. */
-html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lm-lab-inspector,.lm-acervo-dialog,dialog) {
+body[data-mesa-compor] :is(.lm-lab-inspector,.lm-acervo-dialog,dialog,.lm-help-popover) {
   --paper:var(--mesa-control-fill); --ink:var(--mesa-control-text);
   --line:var(--mesa-control-line); --muted:var(--mesa-control-muted);
   color:var(--mesa-control-text);
@@ -646,24 +646,128 @@ html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] #laboratorio 
 html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] #laboratorio .lm-lab-inspector .lm-ctrl-choice :is(.lm-ctrl-name,.lm-ctrl-meta) {
   color:var(--mesa-control-text) !important;
 }
-html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lm-acervo-dialog,.lab-delivery-dialog,.lm-story-dialog)
-  :is(header,footer,button:not(:disabled),select,input:not([type=file],[type=checkbox],[type=radio]),textarea,
-    .lab-delivery-review,.lab-delivery-format,.lm-acervo-browser-tools,.lm-acervo-dialog-bottom,.lm-acervo-search-field,.lm-acervo-setup) {
-  color:var(--mesa-control-text); background:var(--mesa-control-fill); border-color:var(--mesa-control-line);
+body[data-mesa-compor] #laboratorio :is(#labDeliveryDialog,#labMotionLibrary,.lm-story-dialog) {
+  background:var(--mesa-control-fill); color:var(--mesa-control-text); border-color:var(--mesa-control-edge);
 }
-html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lm-acervo-dialog,.lab-delivery-dialog,.lm-story-dialog)
-  :is(button:enabled:hover,button[aria-pressed="true"],button[aria-current="true"]) {
-  background:var(--mesa-control-hover); border-color:var(--mesa-control-edge);
+body[data-mesa-compor] #laboratorio :is(#labDeliveryDialog,#labMotionLibrary,.lm-story-dialog)::backdrop { background:var(--mesa-overlay); }
+body[data-mesa-compor] #laboratorio #labDeliveryDialog :is(header,footer,#labDeliveryPages,.lab-delivery-review,.lab-delivery-page-number) {
+  background:var(--mesa-work-paper); border-color:var(--mesa-control-line);
 }
-html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lab-delivery-dialog,.lm-acervo-dialog)
-  :is(.detail,p,small,a,output,.lm-acervo-group-heading,.lm-acervo-location-label,.lm-acervo-footer) {
-  color:var(--mesa-control-muted);
+body[data-mesa-compor] #laboratorio #labDeliveryDialog :is(#labDeliveryTitle,#labDeliveryName,.lab-delivery-page-number) {
+  color:var(--mesa-control-text);
 }
-html[data-mesa-theme="dark"] body[data-mesa-compor] .lm-acervo-dialog :is(.lm-acervo-thumb,.lm-acervo-search-field) {
-  background:var(--mesa-work-stage); color:var(--mesa-control-muted);
+body[data-mesa-compor] #laboratorio #labDeliveryDialog :is(.detail,small,output) {
+  color:var(--mesa-control-muted); opacity:1;
 }
-html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lm-acervo-dialog,dialog)
-  :is(button,summary,input,select,textarea,a):focus-visible {
+body[data-mesa-compor] #laboratorio #labDeliveryDialog :is(.lab-delivery-formats button,#labDeliveryBack,#labDeliveryClose,#labPresentation,#labVideoCancel),
+body[data-mesa-compor] #laboratorio #labMotionLibraryItems button {
+  background:var(--mesa-control-fill); color:var(--mesa-control-text); border-color:var(--mesa-control-edge);
+}
+body[data-mesa-compor] #laboratorio #labDeliveryDialog .lab-delivery-formats button[aria-pressed="true"] {
+  background:var(--mesa-control-active); border-color:var(--mesa-control-accent);
+  box-shadow:inset 3px 0 var(--mesa-control-accent);
+}
+body[data-mesa-compor] #laboratorio #labDeliveryDialog :is(.lab-delivery-formats button[aria-pressed="false"],#labDeliveryBack,#labDeliveryClose,#labPresentation,#labVideoCancel):hover:enabled,
+body[data-mesa-compor] #laboratorio #labMotionLibraryItems button:hover:enabled {
+  background:var(--mesa-control-hover);
+}
+body[data-mesa-compor] #laboratorio #labDeliveryDialog .lab-delivery-actions button[id^="labExport"] {
+  background:var(--mesa-control-ink); color:var(--mesa-action-text); border-color:var(--mesa-control-ink);
+}
+body[data-mesa-compor] #laboratorio #labDeliveryDialog .lab-delivery-actions button[id^="labExport"]:hover:enabled { background:var(--mesa-action-hover); }
+body[data-mesa-compor] #laboratorio #labDeliveryDialog :is(input:not([type=range]),select) {
+  background:var(--mesa-field); color:var(--mesa-control-text); border-color:var(--mesa-control-edge);
+}
+body[data-mesa-compor] #laboratorio #labDeliveryDialog button:disabled {
+  background:var(--mesa-work-stage); color:var(--mesa-disabled); border-color:var(--mesa-control-line); opacity:1;
+}
+body[data-mesa-compor] #laboratorio #labDeliveryDialog [data-state="error"] { color:var(--mesa-danger); }
+body[data-mesa-compor] #laboratorio #labDeliveryDialog [data-state="success"] { color:var(--mesa-success); }
+body[data-mesa-compor] #laboratorio #labDeliveryDialog [data-state="warning"] { color:var(--mesa-warning); }
+body[data-mesa-compor] #laboratorio #labMotionLibraryItems video { background:var(--mesa-work-stage); }
+body[data-mesa-compor] #laboratorio :is(#labDeliveryDialog,#labMotionLibrary,.lm-story-dialog) :is(button,input,textarea,select,a):focus-visible {
   outline:2px solid var(--mesa-focus); outline-offset:2px;
 }
-html[data-mesa-theme="dark"] body[data-mesa-compor] dialog::backdrop { background:var(--mesa-overlay); }
+
+body.lm-studio-open[data-mesa-compor] #laboratorio :is(.lm-lab-inspector .lm-help-trigger,#labTourStudioHelp) {
+  color:var(--mesa-control-muted) !important; background:var(--mesa-control-fill) !important;
+  border-color:var(--mesa-control-edge) !important; opacity:1;
+}
+body.lm-studio-open[data-mesa-compor] #laboratorio :is(.lm-lab-inspector .lm-help-trigger,#labTourStudioHelp):is(:hover,[aria-expanded="true"]) {
+  color:var(--mesa-control-text) !important; background:var(--mesa-control-active) !important;
+}
+body[data-mesa-compor] #labTourStudioHelp > span { color:inherit; }
+body[data-mesa-compor] .lm-help-popover { background:var(--mesa-control-fill); border-color:var(--mesa-control-edge); }
+body[data-mesa-compor] .lm-help-popover :is(.lm-help-popover-effect,.lm-help-popover-rule,.lm-help-popover-rule strong,.lm-control-effect-text,.lm-lab-legend p,small) {
+  color:var(--mesa-control-muted); border-color:var(--mesa-control-line);
+}
+body[data-mesa-compor] #labPanel-assinatura :is(.lm-signature-preset,.lm-signature-map button) {
+  background:var(--mesa-control-fill); color:var(--mesa-control-text); border-color:var(--mesa-control-line);
+}
+body[data-mesa-compor] #labPanel-assinatura :is(.lm-signature-preset,.lm-signature-map button):hover:enabled { background:var(--mesa-control-hover); }
+body[data-mesa-compor] #labPanel-assinatura :is(.lm-signature-preset,.lm-signature-map button)[aria-pressed="true"] {
+  background:var(--mesa-control-active); border-color:var(--mesa-control-accent);
+}
+body[data-mesa-compor] #labPanel-assinatura .lm-signature-map { background:var(--mesa-work-stage); border-color:var(--mesa-control-line); }
+body[data-mesa-compor] #labPanel-assinatura .lm-signature-mini { background:var(--mesa-field); border-color:var(--mesa-control-edge); }
+body[data-mesa-compor] #labPanel-assinatura .lm-signature-mini i { background:var(--mesa-control-text); }
+body[data-mesa-compor] #labPanel-assinatura :is(.lm-signature-preset-status,.lm-signature-system-note,button[data-empty="true"] strong) {
+  color:var(--mesa-control-muted); opacity:1;
+}
+
+/* The media picker shares the Mesa's surfaces in either appearance. */
+body[data-mesa-compor] #labAcervoDialog { background:var(--mesa-overlay); }
+body[data-mesa-compor] #labAcervoDialog :is(.lm-acervo-dialog,.lm-acervo-dialog-heading,.lm-acervo-browser-tools,.lm-acervo-dialog-bottom) {
+  color:var(--mesa-control-text) !important;
+  background:var(--mesa-control-fill) !important;
+  border-color:var(--mesa-control-line) !important;
+}
+body[data-mesa-compor] #labAcervoDialog .lm-acervo-dialog { border-color:var(--mesa-control-edge) !important; }
+body[data-mesa-compor] #labAcervoDialog :is(.lm-acervo-browser,#labAcervoItems,.lm-acervo-thumb) {
+  background:var(--mesa-work-stage) !important;
+}
+body[data-mesa-compor] #labAcervoDialog :is(.lm-acervo-dialog h3,.lm-acervo-location strong,.lm-acervo-item-meta strong,.lm-acervo-folder-name) {
+  color:var(--mesa-control-text) !important;
+}
+body[data-mesa-compor] #labAcervoDialog :is(.lm-acervo-kicker,.lm-acervo-dialog-heading p,.lm-acervo-location-label,.lm-acervo-group-heading,
+  .lm-acervo-item-meta small,.lm-acervo-footer,.lm-acervo-status,.lm-acervo-source-text small,.lm-acervo-setup p,.lm-acervo-folder-icon,
+  .lm-acervo-folder-arrow,.lm-acervo-thumb-label,.lm-acervo-empty,.lm-acervo-filter-count,.lm-acervo-search-field svg) {
+  color:var(--mesa-control-muted) !important; opacity:1;
+}
+body[data-mesa-compor] #labAcervoDialog :is(.lm-acervo-item,.lm-acervo-file>.lm-acervo-item-meta,.lm-acervo-source,.lm-acervo-setup,.lm-acervo-filters) {
+  border-color:var(--mesa-control-line) !important;
+  background:var(--mesa-control-fill) !important;
+  color:var(--mesa-control-text) !important;
+}
+body[data-mesa-compor] #labAcervoDialog .lm-acervo-item .lm-acervo-thumb img { filter:none; }
+body[data-mesa-compor] #labAcervoDialog button:not(.lm-acervo-item) {
+  color:var(--mesa-control-text) !important;
+  background:var(--mesa-control-fill) !important;
+  border-color:var(--mesa-control-edge) !important;
+}
+body[data-mesa-compor] #labAcervoDialog button:hover:not(:disabled),
+body[data-mesa-compor] #labAcervoDialog .lm-acervo-file:hover:not(:disabled) > .lm-acervo-item-meta {
+  background:var(--mesa-control-hover) !important; border-color:var(--mesa-control-edge) !important;
+}
+body[data-mesa-compor] #labAcervoDialog button:is(:active,[aria-pressed="true"],[aria-current="true"]):not(:disabled),
+body[data-mesa-compor] #labAcervoDialog .lm-acervo-file:active:not(:disabled) > .lm-acervo-item-meta {
+  background:var(--mesa-control-active) !important; border-color:var(--mesa-control-accent) !important;
+}
+body[data-mesa-compor] #labAcervoDialog button:disabled { opacity:1; color:var(--mesa-disabled) !important; }
+body[data-mesa-compor] #labAcervoDialog .lm-acervo-search-field {
+  border-color:var(--mesa-control-edge) !important; background:var(--mesa-field) !important;
+}
+body[data-mesa-compor] #labAcervoDialog #labAcervoSearch {
+  color:var(--mesa-control-text) !important; background:transparent !important;
+  border:0 !important; outline:none !important; box-shadow:none !important;
+}
+body[data-mesa-compor] #labAcervoDialog #labAcervoSearch::placeholder { color:var(--mesa-control-muted); opacity:1; }
+body[data-mesa-compor] #labAcervoDialog .lm-acervo-search-field:focus-within {
+  outline:2px solid var(--mesa-focus); outline-offset:2px; box-shadow:none;
+}
+body[data-mesa-compor] #labAcervoDialog :is(button:not(:disabled),a[href]):focus-visible {
+  outline:2px solid var(--mesa-focus) !important; outline-offset:2px !important;
+}
+body[data-mesa-compor] #labAcervoDialog :is(.lm-acervo-portfolio-link,.lm-acervo-setup a) {
+  color:var(--mesa-control-text) !important;
+}

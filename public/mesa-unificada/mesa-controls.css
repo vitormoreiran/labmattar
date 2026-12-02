@@ -21,6 +21,7 @@
   --mesa-disabled:#817f77;
   --mesa-danger:#9d2721;
   --mesa-success:#365c48;
+  --mesa-warning:#855314;
   --mesa-action-text:#fff;
   --mesa-action-hover:#393936;
   --mesa-action-active:#080808;
@@ -51,6 +52,7 @@ html[data-mesa-theme="dark"]:has(body:is([data-mesa-controls],[data-mesa-compor]
   --mesa-disabled:#929088;
   --mesa-danger:#ff9990;
   --mesa-success:#acd6b8;
+  --mesa-warning:#f2c386;
   --mesa-action-text:#191817;
   --mesa-action-hover:#d7d0c7;
   --mesa-action-active:#bdb5ab;
@@ -76,7 +78,7 @@ html body[data-mesa-controls]:not([data-mesa-compor]) {
   font-size:14px; font-weight:300; line-height:1.25; text-align:center; text-decoration:none;
   text-transform:none; letter-spacing:0; box-shadow:none;
   cursor:pointer;
-  transition:background-color var(--mesa-control-ease),border-color var(--mesa-control-ease);
+  transition:border-color var(--mesa-control-ease);
 }
 [data-mesa-controls] :is(button:enabled,.index-action):hover {
   background-color:var(--button-hover,var(--mesa-control-hover));
@@ -110,10 +112,14 @@ body[data-mesa-controls] :is(input:not([type=file],[type=checkbox],[type=radio],
   padding:8px 10px; min-width:0; max-width:100%;
 }
 [data-mesa-controls] :is(input[type=checkbox],input[type=radio]) { accent-color:var(--mesa-control-ink); }
+body:is([data-mesa-controls],[data-mesa-compor]) :is(input,textarea)::placeholder {
+  color:var(--mesa-control-muted); opacity:1;
+}
 [data-mesa-controls] textarea { resize:vertical; }
 [data-mesa-controls] :is(output,[role=status],.muted) { color:var(--mesa-control-muted); }
 [data-mesa-controls] :is([role=alert],[data-state=error],.error) { color:var(--mesa-danger); }
 [data-mesa-controls] [data-state=success] { color:var(--mesa-success); }
+[data-mesa-controls] [data-state=warning] { color:var(--mesa-warning); }
 [data-mesa-controls] [aria-busy=true] { cursor:progress; }
 
 [data-mesa-controls] :is(.view-switch,.viewport-switch,.mesa-team-modes) {

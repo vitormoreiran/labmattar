@@ -2,6 +2,24 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+async function assertTextContrast(locator,pseudo=null){
+  const {label,ratio}=await locator.evaluate((element,pseudo)=>{
+    const view=element.ownerDocument.defaultView;
+    const style=view.getComputedStyle(element,pseudo);
+    const rgb=value=>value.match(/[\d.]+/g).map(Number);
+    const luminance=([red,green,blue])=>[red,green,blue].reduce((sum,value,index)=>{
+      const channel=value/255;
+      return sum+[.2126,.7152,.0722][index]*(channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4);
+    },0);
+    let surface=element;
+    while(surface&&rgb(view.getComputedStyle(surface).backgroundColor)[3]===0)surface=surface.parentElement;
+    const foreground=luminance(rgb(style.color));
+    const background=luminance(rgb(view.getComputedStyle(surface).backgroundColor));
+    return {label:element.textContent.trim()||element.placeholder||element.id,ratio:(Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05)};
+  },pseudo);
+  assert.ok(ratio>=4.5,`${label} has ${ratio.toFixed(2)}:1 contrast`);
+}
+
 async function downloadFrom(page,editor,id,extension){
   const [download]=await Promise.all([
     page.waitForEvent('download',{timeout:90000}),
@@ -73,11 +91,34 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     assert.equal(await button(editor,'Animar texto').isVisible(),true);
     const inspectorWidth=(await inspector.boundingBox()).width;
     const mediaDialog=editor.locator('#labAcervoDialog');
+    await page.route('**/acervo/index.json',route=>route.fulfill({json:{
+      rootId:'13SMGPjdZF3jxEmM4OmWi0T1OoBPCNJqW',projects:[{id:'contraste-teste',name:'Pasta de teste'}],
+    }}));
+    await page.route('**/acervo/projects/contraste-teste.json',route=>route.fulfill({json:{
+      projectId:'contraste-teste',entries:[{id:'foto-teste',parent:'contraste-teste',name:'01.jpg',kind:'image',mime:'image/jpeg'}],
+    }}));
+    await page.route('**/api/acervo/public-thumb?*',route=>route.fulfill({
+      status:302,headers:{location:'/mesa-editor/modelos/leitura-1.webp'},
+    }));
+    await page.getByLabel('Aparência',{exact:true}).selectOption('dark');
+    await editor.locator('html[data-mesa-theme="dark"]').waitFor({state:'attached'});
     await button(editor,'Imagem').click();
     assert.equal(await button(editor,'Animar texto').isVisible(),false);
     assert.ok(Math.abs((await inspector.boundingBox()).width-inspectorWidth)<2);
     await button(editor,'Escolher imagem').click();
     await mediaDialog.waitFor();
+    const folder=mediaDialog.locator('.lm-acervo-folder').first();
+    await assertTextContrast(folder.locator('.lm-acervo-folder-name'));
+    await folder.click();
+    const file=mediaDialog.locator('.lm-acervo-file').first();
+    const search=mediaDialog.locator('#labAcervoSearch');
+    await assertTextContrast(search,'::placeholder');
+    await search.press('Tab');
+    assert.ok(await file.evaluate(element=>element.matches(':focus-visible')));
+    assert.equal(await file.evaluate(element=>getComputedStyle(element).outlineStyle),'solid');
+    await assertTextContrast(file.locator('strong'));
+    await file.hover();
+    await assertTextContrast(file.locator('small'));
     await button(editor,'Fechar seletor de arquivos').click();
     await mediaDialog.waitFor({state:'hidden'});
     await button(editor,'Vídeo').click();
@@ -141,6 +182,9 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await button(lab,'Exportar').click();
     const delivery=editor.locator('#labDeliveryDialog');
     await delivery.waitFor();
+    await assertTextContrast(delivery.locator('#labDeliveryPages .lab-delivery-page-number').first());
+    await assertTextContrast(delivery.locator('[data-delivery-format="pdf"] .detail'));
+    await assertTextContrast(delivery.locator('#labExportPdf'));
     const report=()=>delivery.evaluate(()=>window.LabPages.lastExport);
     const pdf=await downloadFrom(page,editor,'labExportPdf','pdf');
     assert.equal(pdf.toString('ascii',0,5),'%PDF-');

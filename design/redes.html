@@ -18,9 +18,23 @@ main{min-width:0}
 .rs-lead a,.rs-end a{color:inherit;text-underline-offset:4px}
 .rs-grid,.rs-profile-layout,.rs-vertical-grid,.rs-motion{display:grid;align-items:start;gap:clamp(28px,3vw,42px);margin-top:40px}
 .rs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.rs-profile-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(36px,6vw,90px)}
-.rs-notes{display:grid;gap:36px;max-width:42ch}
-.rs-notes h3,.rs-group h3{margin:0 0 12px}
+.rs-profile-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,64px);max-width:1100px}
+.rs-profile-reading{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:24px;margin-top:32px;max-width:1100px}
+.rs-profile-reading>.detail{max-width:36ch}
+.profile-preview{container-type:inline-size}
+.profile-tile{position:relative;container-type:inline-size}
+.profile-editorial .profile-piece{position:absolute;inset:9%;display:flex;flex-direction:column;justify-content:center;min-width:0;--lm-type-title-size:10cqw}
+.profile-editorial .profile-piece .type-title{margin:0;max-width:100%;overflow-wrap:normal}
+.profile-editorial .profile-piece-sign{position:absolute;bottom:0;right:0;width:36%;height:auto;max-height:14%;object-fit:contain;object-position:right bottom}
+.profile-paper .profile-piece-sign{width:16%}
+.profile-posts .profile-blue{background:#1F3554;color:#FFFFFF}
+.profile-posts .profile-red{background:#E22E24;color:#FFFFFF}
+.profile-red .profile-piece-sign{filter:brightness(0) invert(1)}
+.profile-posts .profile-paper{background:#F7F6F2;color:#181818}
+.profile-reel{position:absolute;top:6%;right:6%;display:flex;align-items:center;justify-content:center;width:17%;aspect-ratio:1;max-width:20px;pointer-events:none}
+.profile-reel svg{display:block;width:100%;height:100%}
+@media(max-width:700px){.rs-profile-reading{grid-template-columns:1fr;gap:14px}.rs-profile-layout{max-width:460px}}
+.rs-group h3{margin:0 0 12px}
 .rs-group{border-top:1px solid var(--line);margin-top:clamp(52px,6vw,90px);padding-top:28px}
 .rs-section figure{margin:0;min-width:0}
 .rs-section figcaption{display:block;margin:0;padding-top:clamp(20px,2vw,24px)}
@@ -49,21 +63,21 @@ main{min-width:0}
 .rs-end p{flex-basis:100%;max-width:65ch}
 .rs-footer{width:min(100% - 8vw,1350px);margin-inline:auto;padding:32px 0;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .profile-preview{min-width:0;background:#fff;border:1px solid var(--line);color:var(--ink)}
-.profile-top{padding:clamp(18px,3vw,36px)}
-.profile-brand{display:grid;grid-template-columns:clamp(65px,10vw,105px) minmax(0,1fr);align-items:center;gap:clamp(16px,2.5vw,32px)}
+.profile-top{padding:clamp(14px,4cqw,26px)}
+.profile-brand{display:grid;grid-template-columns:clamp(56px,17cqw,90px) minmax(0,1fr);align-items:center;gap:clamp(12px,4cqw,24px)}
 .profile-avatar{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--paper);border:1px solid var(--line);overflow:hidden}
 .profile-avatar img{width:68%;height:68%;object-fit:contain}
 .profile-intro p{margin-top:4px}.profile-handle{display:block;margin-bottom:8px}
-.profile-seasons{display:flex;gap:clamp(12px,2vw,25px);padding-top:24px}
+.profile-seasons{display:flex;gap:clamp(10px,4cqw,24px);padding-top:22px}
 .profile-highlight{display:flex;flex-direction:column;align-items:center;gap:7px;max-width:90px;text-align:center}
-.profile-highlight-image{display:block;width:clamp(50px,5vw,64px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:1px solid var(--line)}
+.profile-highlight-image{display:block;width:clamp(40px,12cqw,64px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:1px solid var(--line)}
 .profile-highlight-image img{width:100%;height:100%;object-fit:cover;display:block}
 .profile-tab{height:44px;display:flex;align-items:center;justify-content:center;gap:9px;border-top:1px solid var(--line)}
 .profile-grid-icon{display:grid;grid-template-columns:repeat(2,5px);gap:2px}
 .profile-grid-icon i{width:5px;height:5px;background:currentColor}
 .profile-posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 .profile-posts figure{aspect-ratio:4/5;overflow:hidden;background:var(--paper)}
-.profile-posts img{display:block;width:100%;height:100%;object-fit:cover}
+.profile-posts figure>img{display:block;width:100%;height:100%;object-fit:cover}
 @media(max-width:700px){.rs-profile-layout,.rs-grid,.rs-motion,.rs-vertical-grid{grid-template-columns:minmax(0,1fr);row-gap:40px}.rs-notes{max-width:100%}.rs-grid .rs-surface{max-width:440px}.rs-vertical-grid .rs-surface{width:min(100%,280px)}}
 </style>
 <script defer src="/manual-type-roles.js?v=20261102-normative"></script>
@@ -75,31 +89,37 @@ main{min-width:0}
 <h1 class="big"><span class="lm-cover-title-content">REDES<br><span class="perpetua">SOCIAIS</span></span></h1>
 <div class="intro"><p>Nas redes, a identidade se reconhece pelo modo de apresentar cada projeto. Imagem, texto e movimento não precisam aparecer juntos: cada recurso entra quando contribui para a leitura.</p></div>
 </div></section>
-<section class="chapter lm-manual-section rs-section" id="caso"><div class="inner"><h2 class="lm-manual-section-title">O PERFIL COMO <span class="perpetua">ARQUIVO</span></h2><p class="copy rs-lead">As obras têm visualidades próprias. Reunir publicações por projeto cria temporadas que se acumulam no perfil, sem impor um mosaico, uma paleta fotográfica ou uma quantidade fixa de posts.</p><span class="rs-anchor" id="fundamento"></span><div class="rs-profile-layout"><figure><div class="profile-preview" aria-label="Simulação de um perfil Instagram com temporadas acumuladas">
-<div class="profile-top">
-<div class="profile-brand"><div class="profile-avatar"><img src="/identidade/M.svg" alt="M, símbolo oficial do LABMATTAR"></div><div class="profile-intro"><span class="profile-handle body">labmattar</span><p class="body">Simone Mattar · Gastroperformance</p><p class="body">Projetos, experiências e processos.</p></div></div>
-<div class="profile-seasons">
-<div class="profile-highlight"><span class="profile-highlight-image"><img src="/redes-cpc/BOXDOSENTIR-61.jpg" alt=""></span><span class="detail">Cada Corpo</span></div>
-<div class="profile-highlight"><span class="profile-highlight-image"><img src="/redes-acervo/poiesis-34.jpg" alt=""></span><span class="detail">Poiesis</span></div>
-<div class="profile-highlight"><span class="profile-highlight-image"><img src="/redes-acervo/aleteia-08.jpg" alt=""></span><span class="detail">Aleteia</span></div>
-</div>
-</div>
+<section class="chapter lm-manual-section rs-section" id="caso"><div class="inner">
+<span class="rs-anchor" id="fundamento"></span>
+<h2 class="lm-manual-section-title">O PERFIL COMO <span class="perpetua">ARQUIVO</span></h2>
+<p class="copy rs-lead">Reunir publicações por projeto, respeitando a visualidade de cada obra. Registros, composições editoriais e comunicações institucionais convivem no perfil. O M identifica a autoria no avatar; não precisa assinar todas as imagens.</p>
+<div class="rs-profile-layout"><figure class="rs-profile-study"><div class="profile-preview" data-profile-state="anterior" aria-label="ANTES DE ALETEIA">
+<div class="profile-top"><div class="profile-brand"><div class="profile-avatar"><img src="/identidade/M.svg" alt="M, símbolo oficial do LABMATTAR"></div><div class="profile-intro"><span class="profile-handle body">labmattar</span><p class="body">Simone Mattar · Gastroperformance</p><p class="body">Projetos, experiências e processos.</p></div></div>
+<div class="profile-seasons"><div class="profile-highlight"><span class="profile-highlight-image"><img src="/redes-cpc/BOXDOSENTIR-61.jpg" alt="" loading="lazy"></span><span class="detail">Cada Corpo</span></div><div class="profile-highlight"><span class="profile-highlight-image"><img src="/redes-acervo/poiesis-34.jpg" alt="" loading="lazy"></span><span class="detail">Poiesis</span></div></div></div>
 <div class="profile-tab"><span class="profile-grid-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="detail">PUBLICAÇÕES</span></div>
-<div class="profile-posts" aria-label="Publicações organizadas da mais recente à mais antiga">
-<figure><img src="/redes-acervo/aleteia-18.jpg" alt="Aleteia: detalhe do projeto" loading="lazy"></figure>
-<figure><img src="/redes-acervo/aleteia-14.jpg" alt="Aleteia: segundo registro" loading="lazy"></figure>
-<figure><img src="/redes-acervo/aleteia-08.jpg" alt="Aleteia: registro da temporada" loading="lazy"></figure>
-<figure><img src="/redes-acervo/poiesis-37.jpg" alt="Poiesis: registro da performance" loading="lazy"></figure>
-<figure><img src="/redes-acervo/poiesis-36.jpg" alt="Poiesis: mesa e público" loading="lazy"></figure>
-<figure><img src="/redes-acervo/poiesis-34.jpg" alt="Poiesis: vista da experiência" loading="lazy"></figure>
-<figure><img src="/redes-cpc/BOXDOSENTIR-179.jpg" alt="Cada Corpo Abre um Mundo: detalhe" loading="lazy"></figure>
-<figure><img src="/redes-cpc/BOXDOSENTIR-99.jpg" alt="Cada Corpo Abre um Mundo: dispositivo impresso" loading="lazy"></figure>
-<figure><img src="/redes-cpc/BOXDOSENTIR-181.jpg" alt="Cada Corpo Abre um Mundo: matéria" loading="lazy"></figure>
-<figure><img src="/redes-cpc/BOXDOSENTIR-174.jpg" alt="Cada Corpo Abre um Mundo: gesto" loading="lazy"></figure>
-<figure><img src="/redes-cpc/BOXDOSENTIR-147.jpg" alt="Cada Corpo Abre um Mundo: ação" loading="lazy"></figure>
-<figure><img src="/redes-cpc/BOXDOSENTIR-61.jpg" alt="Cada Corpo Abre um Mundo: situação" loading="lazy"></figure>
-</div>
-</div><figcaption><p class="detail">ESTUDO EDITORIAL · NÃO É A CONTA PUBLICADA</p></figcaption></figure><div class="rs-notes"><div><h3 class="lm-motion-subtitle">Temporadas</h3><p class="copy">Aleteia, Poiesis e Cada Corpo Abre um Mundo exemplificam a continuidade de projetos distintos. Organizar a leitura do mais recente ao mais antigo.</p></div><div><h3 class="lm-motion-subtitle">Edição das imagens</h3><p class="copy">Alternar contexto, gesto, matéria e detalhe, preservando a visualidade de cada obra. Evitar filtros que uniformizem os projetos.</p></div><div><h3 class="lm-motion-subtitle">Identificação</h3><p class="copy">O M identifica o perfil. Nome, descrição, legenda e crédito completam a informação, sem repetir a marca sobre cada fotografia.</p></div></div></div></div></section>
+<div class="profile-posts" aria-label="Nove publicações mais recentes neste recorte de estudo"><figure class="profile-tile" data-profile-post="p-registro-3"><img src="/redes-acervo/poiesis-37.jpg" alt="Poiesis: registro da performance — capa de reel em estudo" loading="lazy"><span class="profile-reel" aria-label="Capa de reel em estudo"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="3" fill="#181818"/><path d="M6 4.5L11.5 8 6 11.5Z" fill="#fff"/></svg></span></figure>
+<figure class="profile-tile" data-profile-post="p-registro-2"><img src="/redes-acervo/poiesis-36.jpg" alt="Poiesis: mesa e público" loading="lazy"></figure>
+<figure class="profile-tile" data-profile-post="p-registro-1"><img src="/redes-acervo/poiesis-34.jpg" alt="Poiesis: vista da experiência" loading="lazy"></figure>
+<figure class="profile-tile profile-editorial profile-blue" data-profile-post="p-abertura" aria-label="Poiesis: abertura editorial em azul"><div class="profile-piece"><p class="type-title"><span class="perpetua">POIESIS</span></p></div></figure>
+<figure class="profile-tile profile-editorial profile-red" data-profile-post="institucional" aria-label="Comunicação institucional: gastroperformance"><div class="profile-piece"><p class="type-title">GASTRO<br><span class="perpetua">PERFORMANCE</span></p><img class="profile-piece-sign" src="/identidade/mattar.svg" alt="MATTAR" loading="lazy"></div></figure>
+<figure class="profile-tile" data-profile-post="c-registro-4"><img src="/redes-cpc/BOXDOSENTIR-179.jpg" alt="Cada Corpo Abre um Mundo: detalhe" loading="lazy"></figure>
+<figure class="profile-tile" data-profile-post="c-registro-3"><img src="/redes-cpc/BOXDOSENTIR-99.jpg" alt="Cada Corpo Abre um Mundo: dispositivo impresso" loading="lazy"></figure>
+<figure class="profile-tile" data-profile-post="c-registro-2"><img src="/redes-cpc/BOXDOSENTIR-181.jpg" alt="Cada Corpo Abre um Mundo: matéria" loading="lazy"></figure>
+<figure class="profile-tile" data-profile-post="c-registro-1"><img src="/redes-cpc/BOXDOSENTIR-174.jpg" alt="Cada Corpo Abre um Mundo: gesto" loading="lazy"></figure></div></div><figcaption><p class="detail">ANTES DE ALETEIA</p></figcaption></figure><figure class="rs-profile-study"><div class="profile-preview" data-profile-state="atual" aria-label="COM ALETEIA">
+<div class="profile-top"><div class="profile-brand"><div class="profile-avatar"><img src="/identidade/M.svg" alt="M, símbolo oficial do LABMATTAR"></div><div class="profile-intro"><span class="profile-handle body">labmattar</span><p class="body">Simone Mattar · Gastroperformance</p><p class="body">Projetos, experiências e processos.</p></div></div>
+<div class="profile-seasons"><div class="profile-highlight"><span class="profile-highlight-image"><img src="/redes-acervo/aleteia-08.jpg" alt="" loading="lazy"></span><span class="detail">Aleteia</span></div><div class="profile-highlight"><span class="profile-highlight-image"><img src="/redes-acervo/poiesis-34.jpg" alt="" loading="lazy"></span><span class="detail">Poiesis</span></div><div class="profile-highlight"><span class="profile-highlight-image"><img src="/redes-cpc/BOXDOSENTIR-61.jpg" alt="" loading="lazy"></span><span class="detail">Cada Corpo</span></div></div></div>
+<div class="profile-tab"><span class="profile-grid-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="detail">PUBLICAÇÕES</span></div>
+<div class="profile-posts" aria-label="Nove publicações mais recentes neste recorte de estudo"><figure class="profile-tile" data-profile-post="a-registro-3"><img src="/redes-acervo/aleteia-18.jpg" alt="Aleteia: detalhe do projeto" loading="lazy"></figure>
+<figure class="profile-tile" data-profile-post="a-registro-2"><img src="/redes-acervo/aleteia-14.jpg" alt="Aleteia: capa de reel em estudo" loading="lazy"><span class="profile-reel" aria-label="Capa de reel em estudo"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="3" fill="#181818"/><path d="M6 4.5L11.5 8 6 11.5Z" fill="#fff"/></svg></span></figure>
+<figure class="profile-tile" data-profile-post="a-registro-1"><img src="/redes-acervo/aleteia-08.jpg" alt="Aleteia: registro" loading="lazy"></figure>
+<figure class="profile-tile profile-editorial profile-paper" data-profile-post="a-abertura" aria-label="Aleteia: abertura editorial"><div class="profile-piece"><p class="type-title"><span class="perpetua">ALETEIA</span></p><img class="profile-piece-sign" src="/identidade/M.svg" alt="Símbolo M" loading="lazy"></div></figure>
+<figure class="profile-tile" data-profile-post="p-registro-3"><img src="/redes-acervo/poiesis-37.jpg" alt="Poiesis: registro da performance — capa de reel em estudo" loading="lazy"><span class="profile-reel" aria-label="Capa de reel em estudo"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="3" fill="#181818"/><path d="M6 4.5L11.5 8 6 11.5Z" fill="#fff"/></svg></span></figure>
+<figure class="profile-tile" data-profile-post="p-registro-2"><img src="/redes-acervo/poiesis-36.jpg" alt="Poiesis: mesa e público" loading="lazy"></figure>
+<figure class="profile-tile" data-profile-post="p-registro-1"><img src="/redes-acervo/poiesis-34.jpg" alt="Poiesis: vista da experiência" loading="lazy"></figure>
+<figure class="profile-tile profile-editorial profile-blue" data-profile-post="p-abertura" aria-label="Poiesis: abertura editorial em azul"><div class="profile-piece"><p class="type-title"><span class="perpetua">POIESIS</span></p></div></figure>
+<figure class="profile-tile profile-editorial profile-red" data-profile-post="institucional" aria-label="Comunicação institucional: gastroperformance"><div class="profile-piece"><p class="type-title">GASTRO<br><span class="perpetua">PERFORMANCE</span></p><img class="profile-piece-sign" src="/identidade/mattar.svg" alt="MATTAR" loading="lazy"></div></figure></div></div><figcaption><p class="detail">COM ALETEIA</p></figcaption></figure></div>
+<div class="rs-profile-reading"><p class="copy">A entrada de quatro publicações desloca os registros anteriores sem alterar o acervo. A sequência acompanha a trajetória de cada projeto, sem depender de linhas completas, alternância gráfica ou número fixo de posts.</p><p class="detail">DOIS MOMENTOS ILUSTRATIVOS DO MESMO PERFIL. RECORTES DAS NOVE PUBLICAÇÕES MAIS RECENTES; NÃO REPRESENTAM A CONTA PUBLICADA.</p></div>
+</div></section>
 <section class="chapter lm-manual-section rs-section" id="aplicacoes"><div class="inner"><h2 class="lm-manual-section-title">PUBLICAÇÕES</h2><p class="copy rs-lead">A intervenção gráfica responde ao conteúdo. Preservar, identificar ou compor são escolhas de edição, não estilos que precisam se alternar no feed. Aplicar as regras de <a href="/composicao.html">Composição</a>.</p><span class="rs-anchor" id="presenca"></span><div class="rs-grid edition-rows"><figure><div class="rs-surface"><img class="rs-photo" src="/redes-cpc/BOXDOSENTIR-147.jpg" alt="Registro sem intervenção gráfica" loading="lazy" data-social-slot="P01"></div><figcaption><h3 class="lm-motion-subtitle">Preservar</h3><p class="copy">Título, contexto e crédito ficam na legenda.</p></figcaption></figure><figure><div class="rs-surface"><img class="rs-photo" src="/redes-cpc/BOXDOSENTIR-147.jpg" alt="A mesma fotografia com identificação" loading="lazy" data-social-slot="P01"><div class="rs-label"><p class="detail">CADA CORPO ABRE UM MUNDO</p></div></div><figcaption><h3 class="lm-motion-subtitle">Identificar</h3><p class="copy">A informação ocupa um campo neutro de leitura.</p></figcaption></figure><figure><div class="rs-surface graphic-only rs-red"><div class="rs-copy"><p class="detail">LABMATTAR / GASTROPERFORMANCE</p><p class="type-mark title">CADA CORPO<br>ABRE UM<br><span class="perpetua">MUNDO</span></p><img class="rs-sign" src="/identidade/mattar.svg" alt="MATTAR, logotipo oficial"></div></div><figcaption><h3 class="lm-motion-subtitle">Compor</h3><p class="copy">A abertura tipográfica usa o campo cromático e a assinatura original.</p></figcaption></figure></div><p class="detail rs-format">4:5 / 1080 × 1350 PX</p></div></section>
 <section class="chapter lm-manual-section rs-section" id="carrossel"><div class="inner"><h2 class="lm-manual-section-title">CARROSSEL</h2><p class="copy rs-lead">Cada página acrescenta informação. Alternar abertura, contexto e aproximação ou utilizar uma sequência inteiramente fotográfica. Conservar proporção, régua e assinatura, sem repetir a capa a cada quadro.</p><div class="rs-grid rs-carousel"><figure><div class="rs-surface graphic-only rs-blue"><div class="rs-copy"><p class="detail">LABMATTAR / GASTROPERFORMANCE</p><p class="type-mark title">CADA CORPO<br>ABRE UM<br><span class="perpetua">MUNDO</span></p><img class="rs-sign" src="/identidade/M.svg" alt="M, símbolo oficial"></div></div><figcaption><p class="detail">ABERTURA</p></figcaption></figure><figure><div class="rs-surface"><img class="rs-photo" src="/redes-cpc/BOXDOSENTIR-61.jpg" alt="Registro de contexto" loading="lazy" data-social-slot="C01"></div><figcaption><p class="detail">CONTEXTO</p></figcaption></figure><figure><div class="rs-surface"><img class="rs-photo" src="/redes-cpc/BOXDOSENTIR-181.jpg" alt="Registro de matéria" loading="lazy" data-social-slot="C02"></div><figcaption><p class="detail">APROXIMAÇÃO</p></figcaption></figure></div><p class="detail rs-format">3 PÁGINAS DE ESTUDO · 4:5</p></div></section>
 <section class="chapter lm-manual-section rs-section" id="formatos"><div class="inner"><h2 class="lm-manual-section-title">STORIES <span class="perpetua">E REELS</span></h2><p class="copy rs-lead">A superfície vertical exige recomposição. Manter gestos, rostos, títulos e informações essenciais livres das interfaces da plataforma.</p><div class="rs-vertical-grid"><figure><div class="rs-surface rs-story"><img class="rs-photo" src="/redes-cpc/BOXDOSENTIR-174.jpg" alt="Registro fotográfico vertical" loading="lazy" data-social-slot="S01"></div><figcaption><h3 class="lm-motion-subtitle">Registro</h3><p class="copy">Preservar o enquadramento vertical.</p></figcaption></figure><figure><div class="rs-surface rs-story"><img class="rs-photo" src="/redes-cpc/BOXDOSENTIR-61.jpg" alt="Fotografia de estudo com título vertical" loading="lazy" data-social-slot="S02"><div class="rs-veil"></div><div class="rs-copy"><p class="detail">LABMATTAR / GASTROPERFORMANCE</p><p class="type-mark title">CADA CORPO<br>ABRE UM<br><span class="perpetua">MUNDO</span></p><img class="rs-sign" src="/identidade/M.svg" alt="M, símbolo oficial"></div></div><figcaption><h3 class="lm-motion-subtitle">Story editorial</h3><p class="copy">Tratamento inicial de 40%, ajustado à fotografia e à leitura.</p></figcaption></figure></div><p class="detail rs-format">9:16 / 1080 × 1920 PX</p><div class="rs-group"><h3 class="lm-motion-subtitle">Reels</h3><p class="copy rs-lead">O registro conduz a edição. A Matriz Vetorial pode conectar momentos ou encerrar o vídeo, sem vinheta obrigatória. Estes são movimentos originais de referência, não reels finalizados.</p><div class="rs-motion motion-examples"><figure><div class="rs-motion-frame"><video controls muted loop playsinline preload="metadata" poster="/motion/posters/m-form.png" aria-label="Transformação do M"><source src="/motion/videos/m-form.mp4" type="video/mp4"></video></div><figcaption><p class="detail">TRANSFORMAÇÃO</p></figcaption></figure><figure><div class="rs-motion-frame"><video controls muted loop playsinline preload="metadata" poster="/motion/posters/perfil-corte.png" aria-label="Transição da Matriz Vetorial"><source src="/motion/videos/perfil-corte.mp4" type="video/mp4"></video></div><figcaption><p class="detail">TRANSIÇÃO</p></figcaption></figure></div></div><div class="rs-end" id="criterios"><p class="copy">Antes de publicar, conferir recorte, legibilidade, contraste, paleta, assinatura e créditos no celular. Usar os quatro tratamentos: Título, Subtítulo, Corpo e Detalhe. Como referência, contraste de 4,5:1 para texto comum e 3:1 para texto grande.</p><a href="/motion.html">Motion ↗</a><a href="/tipografia.html">Tipografia ↗</a><a href="/cores.html">Cores ↗</a></div></div></section>

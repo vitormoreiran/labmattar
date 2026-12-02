@@ -382,7 +382,7 @@ try {
     assert.equal(await socialPage.locator('main > section.lm-manual-cover').count(),1,'Social page has canonical cover');
     assert.equal(await socialPage.locator('.lm-site-nav a[data-area="redes"][aria-current="page"]').count(),1,'Social nav active');
     assert.equal(await socialPage.locator('main>section.chapter').count(),5,'Cover and four application-led sections');
-    assert.equal(await socialPage.locator('.profile-posts img').count(),12,'Continuous profile has twelve photographs');
+    assert.equal(await socialPage.locator('.profile-posts > figure').count(),18,'Two nine-post snapshots demonstrate chronological continuity');
     assert.equal(await socialPage.locator('.motion-examples video').count(),2,'Two examples from the motion system');
     assert.equal(await socialPage.locator('main a[href="/motion.html"]').count(),1,'Editorial link to the motion chapter');
     assert.equal(await socialPage.locator('#lmSeasonPlanner').count(),0,'Retired planner stays absent');

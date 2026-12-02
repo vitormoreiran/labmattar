@@ -247,7 +247,7 @@ try {
             if(cs.display==='none'||cs.visibility==='hidden'||rect.width===0||rect.height===0||parseFloat(cs.fontSize)===0)continue;
             const role=e.getAttribute('data-lm-text-role');
             const artboard=e.closest('.lm-case-frame');
-            const width=artboard?.getBoundingClientRect().width;
+            const width=artboard?artboard.getBoundingClientRect().width-parseFloat(getComputedStyle(artboard).borderLeftWidth)-parseFloat(getComputedStyle(artboard).borderRightWidth)-parseFloat(getComputedStyle(artboard).paddingLeft)-parseFloat(getComputedStyle(artboard).paddingRight):undefined;
             const vertical=artboard?.classList.contains('is-mobile');
             const cover=e.closest('.lm-lab-tool-preview'),coverWidth=cover?.getBoundingClientRect().width;
             const sizes=coverWidth?
@@ -381,7 +381,7 @@ try {
     await socialPage.waitForFunction(()=>document.body.dataset.lmTypographyReady==='true',{timeout:15000});
     assert.equal(await socialPage.locator('main > section.lm-manual-cover').count(),1,'Social page has canonical cover');
     assert.equal(await socialPage.locator('.lm-site-nav a[data-area="redes"][aria-current="page"]').count(),1,'Social nav active');
-    assert.equal(await socialPage.locator('main>section.chapter').count(),7,'Cover and six editorial sections');
+    assert.equal(await socialPage.locator('main>section.chapter').count(),5,'Cover and four application-led sections');
     assert.equal(await socialPage.locator('.profile-posts img').count(),12,'Continuous profile has twelve photographs');
     assert.equal(await socialPage.locator('.motion-examples video').count(),2,'Two examples from the motion system');
     assert.equal(await socialPage.locator('main a[href="/motion.html"]').count(),1,'Editorial link to the motion chapter');

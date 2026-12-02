@@ -309,9 +309,7 @@ export function installMesaCompor(host,closeInspector) {
   const backgroundField = background.closest('.lm-lab-field');
   const backgroundChoices = backgroundField.querySelector('.lm-ctrl-choice-grid');
   const applyColor = backgroundChoices.querySelector('[data-value="color"]');
-  const applyPhoto = backgroundChoices.querySelector('[data-value="photo"]');
   applyColor.textContent = 'Trocar fundo por cor';
-  applyPhoto.textContent = 'Usar imagem de referência';
   library.hidden = true;
   backgroundField.hidden = true;
   lab.append(get('labAcervoDialog'));
@@ -344,12 +342,16 @@ export function installMesaCompor(host,closeInspector) {
   videoControls.hidden = true;
 
   const references = photo.closest('.lm-photo-library-field');
-  references.querySelector('.lm-lab-field-title').classList.add('mesa-compor-sr-only');
-  const referenceOptions = make('div','','lm-lab-fields');
-  const referenceImages = disclosure('Imagens do Laboratório',referenceOptions,'image');
-  const referenceChoices = make('div');
-  referenceChoices.append(references);
-  referenceOptions.append(applyPhoto,referenceChoices);
+  const referenceLabel = get('labPhotoTitle');
+  referenceLabel.textContent = 'Fotos disponíveis';
+  referenceLabel.classList.add('mesa-compor-sr-only');
+  const referenceImages = disclosure('Fotos disponíveis',references,'image');
+  let selectingReference = false;
+  references.addEventListener('click',event=>{
+    if(!event.target.closest('[data-lab-choice="photo"]'))return;
+    selectingReference = true;
+    host.setTimeout(()=>{selectingReference=false;},0);
+  },true);
   const colorField = get('labColor').closest('.lm-lab-field');
   get('labColorTitle').classList.add('mesa-compor-sr-only');
   const colorOptions = make('div','','lm-lab-fields');
@@ -390,12 +392,7 @@ export function installMesaCompor(host,closeInspector) {
   const videoFraming = disclosure('Enquadramento do vídeo',null,'video');
   const photoTone = disclosure('Tratamento da imagem',toneFields,'image');
   const videoTone = disclosure('Tratamento do vídeo',null,'video');
-  backdrop.append(photoFraming,photoTone,referenceImages);
-  photo.addEventListener('change',()=>{
-    if (inspector.dataset.workspaceContext !== 'edit' || background.value === 'photo') return;
-    background.value = 'photo';
-    background.dispatchEvent(new host.Event('change',{bubbles:true}));
-  });
+  backdrop.append(referenceImages,photoFraming,photoTone);
   const frameField = get('labBackgroundFrameField');
   frameField.querySelector('label').textContent = 'Tempo do quadro';
   const stillFrame = disclosure('Quadro para PNG e PDF',frameField,'video');
@@ -413,11 +410,13 @@ export function installMesaCompor(host,closeInspector) {
     videoFraming.hidden=videoTone.hidden=stillFrame.hidden=!hasVideo;
     legacy.hidden=legacyControls.hidden;
     applyColor.hidden=background.value==='color';
-    applyPhoto.hidden=hasImage;
-    referenceChoices.hidden=!hasImage;
+    for(const candidate of references.querySelectorAll('[data-lab-choice="photo"]')){
+      candidate.setAttribute('aria-pressed',String(hasImage&&candidate.dataset.value===photo.value));
+    }
     const activeMedia = hasVideo?'video':hasImage?'image':'';
     if(activeMedia!==previousMedia){
-      if(hasImage&&!referenceImages.open)photoFraming.open=true;
+      if(hasImage&&!selectingReference)photoFraming.open=true;
+      if(!hasImage&&currentModule==='fundo')referenceImages.open=true;
       if(hasVideo)videoFraming.open=true;
       previousMedia=activeMedia;
     }
@@ -532,6 +531,7 @@ export function installMesaCompor(host,closeInspector) {
         mediaFeedback.textContent = '';
         (name==='video'?videoGroup:imageGroup).append(mediaFeedback);
       }
+      if(name==='fundo'&&(background.value!=='photo'||board.dataset.videoBackground==='true'))referenceImages.open=true;
     }
     const pageModule = name==='construcao' ? 'superficie' : name;
     const scope = scopeOf(name);

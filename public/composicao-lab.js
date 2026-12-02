@@ -123,6 +123,41 @@
     "179":"/ambiente-editorial/media/BOXDOSENTIR-179.jpg",
     "151":"/ambiente-editorial/media/BOXDOSENTIR-151.jpg"
   };
+  const workspace=new URLSearchParams(location.search);
+  const mesaPhotoPicker=workspace.get('embedded')==='mesa'&&workspace.get('workspace')==='edit';
+  const photoChoices=document.querySelector('.lm-ctrl-photos');
+  const referencePhoto=photoChoices?.firstElementChild;
+  function registerPhotoChoice({photoKey,name,provider,original}){
+    const select=by('labPhoto');
+    if([...select.options].some(option=>option.value===photoKey))return;
+    const restoredName=/^Fotografia (?:local )?do projeto$/.test(name);
+    const label=mesaPhotoPicker&&restoredName?'Foto '+String(select.options.length-2).padStart(2,'0'):String(name||'Fotografia').slice(0,100);
+    select.add(new Option(mesaPhotoPicker?label:label+' / '+provider,photoKey));
+    if(!photoChoices)return;
+    const button=document.createElement('button');
+    button.type='button';button.className='lm-ctrl-choice';
+    button.dataset.labChoice='photo';button.dataset.value=photoKey;
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    const visual=document.createElement('span');
+    visual.className='lm-ctrl-visual';visual.setAttribute('aria-hidden','true');
+    const tile=document.createElement('span');tile.className='lm-ctrl-mini-photo';
+    const image=document.createElement('img');
+    image.alt='';image.loading='lazy';image.decoding='async';
+    const fallback=document.createElement('span');fallback.className='lm-ctrl-photo-fallback';
+    fallback.textContent='Sem prévia';fallback.hidden=true;
+    const thumbnail=provider==='public'?original.replace('/public-media?','/public-thumb?'):original;
+    image.addEventListener('error',()=>{
+      if(image.getAttribute('src')!==original){image.src=original;return;}
+      image.hidden=true;fallback.hidden=false;tile.classList.add('is-missing');
+    });
+    image.src=thumbnail;
+    tile.append(image,fallback);visual.append(tile);
+    const caption=document.createElement('span');
+    caption.className='lm-ctrl-name';caption.textContent=label;
+    button.append(visual,caption);
+    photoChoices.insertBefore(button,mesaPhotoPicker?referencePhoto:null);
+  }
   // Only same-origin media endpoints are accepted. Credentials never enter state.
   const externalMedia=new Map();
   function loadExternalMedia(){
@@ -136,28 +171,11 @@
           "/api/acervo/media?provider="+cached.provider+"&id="+encodeURIComponent(cached.id);
         photos[cached.photoKey]=url;
         externalMedia.set(cached.photoKey,{...cached,original:url});
-        const select=by("labPhoto");
-        select.add(new Option(cached.name+" / "+cached.provider,cached.photoKey));
+        registerPhotoChoice({...cached,original:url});
       }
     }catch{}
   }
   loadExternalMedia();
-  // Register the saved external option before the editor restores its state.
-  const cachedExternal=[...externalMedia.values()][0];
-  if(cachedExternal){
-    const button=document.createElement("button");
-    button.type="button";button.className="lm-ctrl-choice";
-    button.dataset.labChoice="photo";button.dataset.value=cachedExternal.photoKey;
-    const name=document.createElement("span");name.className="lm-ctrl-name";
-    name.textContent=String(cachedExternal.name).slice(0,100);
-    button.append(name);
-    button.addEventListener("click",()=>{
-      const select=by("labPhoto");
-      select.value=cachedExternal.photoKey;
-      select.dispatchEvent(new Event("change",{bubbles:true}));
-    });
-    document.querySelector(".lm-ctrl-photos")?.append(button);
-  }
   const formatNames={
     horizontal:"HORIZONTAL / 16:9",vertical:"VERTICAL / 9:16",
     quadrado:"QUADRADO / 1:1",editorial:"EDITORIAL / √2:1",a4:"A4 / 210 × 297 MM"
@@ -272,7 +290,9 @@
       markerActive?"Mesma fotografia, duas nitidezes. Os marcadores recortam a variante escolhida; o restante recebe a variante oposta.":
       state.mContent==="photo"?"A mesma fotografia ocupa o M e o fundo, sem preenchimentos sólidos.":"A fotografia permanece nítida, salvo ajuste pelos marcadores.":
       "Composição de cor: M sólido e marcadores cromáticos disponíveis.";
-    for(const key of ["photo","focusX","focusY"])by(fields[key]).disabled=!activeImage;
+    const canBrowsePhotos=mesaPhotoPicker||activeImage;
+    by('labPhoto').disabled=!canBrowsePhotos;
+    for(const key of ['focusX','focusY'])by(fields[key]).disabled=!activeImage;
     const fullM=mActive&&state.mPresentation==="completo";
     by("labMPresentationField").hidden=false;
     // Choosing Elemento or Completo also enables the M from "Sem M".
@@ -299,7 +319,8 @@
     // Progressive disclosure: only relevant controls occupy inspector space.
     // Markers are independent of the central M, except in Completo.
     setFieldVisible("labColor",state.background==="color");
-    for(const id of ["labPhoto","labFocalPreview","labFocusX","labFocusY","labPhotoContrast"])setFieldVisible(id,activeImage);
+    setFieldVisible('labPhoto',canBrowsePhotos);
+    for(const id of ["labFocalPreview","labFocusX","labFocusY","labPhotoContrast"])setFieldVisible(id,activeImage);
     setFieldVisible("labMScale",mActive);
     setFieldVisible("labMarker",!fullM);
     for(const key of numeric){
@@ -322,9 +343,10 @@
     document.querySelectorAll("[data-lab-choice]").forEach(button=>{
       const key=button.dataset.labChoice;
       const select=by(fields[key]);
+      const photoInUse=key!=='photo'||!mesaPhotoPicker||(state.background==='photo'&&board.dataset.videoBackground!=='true');
       button.setAttribute("aria-pressed",String(key==="mPresentation"
         ? mActive&&state.mPresentation===button.dataset.value
-        : String(state[key])===button.dataset.value));
+        : photoInUse&&String(state[key])===button.dataset.value));
       button.disabled=Boolean(select&&select.disabled);
     });
     for(const [key,id] of Object.entries(fields)){
@@ -544,21 +566,7 @@
     photos[data.photoKey]=data.original;
     externalMedia.set(data.photoKey,data);
     const input=by("labPhoto");
-    if(![...input.options].some(option=>option.value===data.photoKey))
-      input.add(new Option(data.name+" / "+data.provider,data.photoKey));
-    const name=escape=>String(escape).slice(0,100);
-    const buttons=document.querySelector(".lm-ctrl-photos");
-    if(buttons && !buttons.querySelector('[data-value="'+data.photoKey+'"]')){
-      const button=document.createElement("button");
-      button.type="button";button.className="lm-ctrl-choice";
-      button.dataset.labChoice="photo";button.dataset.value=data.photoKey;
-      const span=document.createElement("span");span.className="lm-ctrl-name";
-      span.textContent=name(data.name);button.append(span);
-      button.addEventListener("click",()=>{
-        input.value=data.photoKey;input.dispatchEvent(new Event("change",{bubbles:true}));
-      });
-      buttons.append(button);
-    }
+    registerPhotoChoice(data);
     if(data.provider!=="local"&&data.provider!=="mesa")try{sessionStorage.setItem("lm-acervo-selected",JSON.stringify({
       provider:data.provider,id:data.id,name:data.name,photoKey:data.photoKey,
       ...(data.projectId?{projectId:data.projectId}:{})
@@ -1073,7 +1081,14 @@
     setFocus(state.focusX+delta[0],state.focusY+delta[1]);
   });
   // One action model for the graphic controls and the original select fields.
-  document.querySelectorAll("[data-lab-choice]").forEach(button=>{
+  photoChoices?.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-lab-choice="photo"]');
+    const select=by('labPhoto');
+    if(!button||select.disabled||window.LabPages?.isBusy())return;
+    select.value=button.dataset.value;
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  document.querySelectorAll('[data-lab-choice]:not([data-lab-choice="photo"])').forEach(button=>{
     button.addEventListener("click",()=>{
       const key=button.dataset.labChoice;
       const select=by(fields[key]);
@@ -1610,6 +1625,7 @@
     const el=by(id);
     el.addEventListener(el.tagName==="TEXTAREA"||el.type==="range"||el.type==="text"?"input":"change",()=>{
       const previousFormat=state.format,previousWidth=state.textWidth,previousMScale=state.mScale,previousTitle=state.title,previousFonts=[...state.titleFonts];
+      if(id==='labPhoto'&&mesaPhotoPicker)by('labBackground').value='photo';
       readInputs();
       if(id==="labTitleInput")remapTitleFonts(previousTitle,state.title,previousFonts);
       if(id==="labType")state.titleFonts=[];

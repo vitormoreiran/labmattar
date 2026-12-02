@@ -113,6 +113,18 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await editor.locator('html[data-mesa-theme="dark"]').waitFor({state:'attached'});
     await enter('Fundo');
     await button(editor,'Imagem').click();
+    const photos=editor.getByRole('group',{name:'Fotos disponíveis',exact:true});
+    const firstPhoto=photos.locator('button').first();
+    const background=editor.locator('#labBackground');
+    assert.equal(await background.inputValue(),'color');
+    await firstPhoto.locator('img').evaluate(async image=>image.decode());
+    assert.equal(await firstPhoto.getAttribute('aria-pressed'),'false');
+    await firstPhoto.click();
+    assert.equal(await background.inputValue(),'photo');
+    assert.equal(await firstPhoto.getAttribute('aria-pressed'),'true');
+    await button(editor,'Cor').click();
+    await button(editor,'Trocar fundo por cor').click();
+    await button(editor,'Imagem').click();
     assert.equal(await button(editor,'Animar texto').isVisible(),false);
     assert.ok(Math.abs((await inspector.boundingBox()).width-inspectorWidth)<2);
     await button(editor,'Escolher imagem').click();

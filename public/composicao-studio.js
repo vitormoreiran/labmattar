@@ -143,8 +143,8 @@
     refreshPreviewControls();
     const workspace=lab.querySelector(".lm-lab-workspace");
     if(workspace){
-      if(compact){
-        const split=innerWidth>700||(innerWidth>=560&&innerWidth>innerHeight);
+      if(compact||mesa){
+        const split=!compact||innerWidth>700||(innerWidth>=560&&innerWidth>innerHeight);
         workspace.style.setProperty("display","grid","important");
         const side=mesa?'minmax(0,min(var(--mesa-inspector-width,342px),46%))':'minmax(280px,42%)';
         workspace.style.setProperty("grid-template-columns",split&&!stageOnly?'minmax(0,1fr) '+side:'minmax(0,1fr)',"important");

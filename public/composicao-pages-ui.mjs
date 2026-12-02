@@ -290,9 +290,10 @@ async function switchPage(index,{capture=true}={}){
 }
 function syncBackgroundVideoControls({force=false}={}){
   const video=pages[current]?.backgroundVideo||null;
+  const inMesa=document.body.hasAttribute('data-mesa-compor');
   const label=by('labBackgroundVideoStatus');
   const remove=by('labBackgroundVideoRemove');
-  if(label)label.textContent=video?'Vídeo de fundo · '+video.name+' · loop sem áudio':'';
+  if(label)label.textContent=video?(inMesa?video.name:'Vídeo de fundo · '+video.name+' · loop sem áudio'):'';
   if(remove)remove.hidden=!video;
   const field=by('labBackgroundFrameField');if(!field)return;
   field.hidden=!video;if(!video)return;
@@ -304,11 +305,11 @@ function syncBackgroundVideoControls({force=false}={}){
   const range=by('labBackgroundFrameRange'),limits=range.nextElementSibling;
   if(limits?.classList.contains('lm-ctrl-range-limits')){limits.firstElementChild.textContent='0 s';limits.lastElementChild.textContent=maximum.toLocaleString('pt-BR')+' s';}
   by('labBackgroundFrameCurrent').disabled=!known;by('labBackgroundFramePreview').disabled=!known;
-  by('labBackgroundFramePreview').textContent=backgroundStill?'REPRODUZIR VÍDEO':'VER QUADRO DE PNG/PDF';
+  by('labBackgroundFramePreview').textContent=inMesa?(backgroundStill?'Retomar reprodução':'Ver quadro'):(backgroundStill?'REPRODUZIR VÍDEO':'VER QUADRO DE PNG/PDF');
   by('labBackgroundFramePreview').setAttribute('aria-pressed',String(backgroundStill));
   by('labBackgroundFrameHint').textContent=known&&value>duration+1e-6?
     'O quadro salvo ultrapassa a duração atual do vídeo. Escolha outro quadro antes de exportar.':
-    (sections?'Quadro compartilhado pela seção. ':'')+'PNG e PDF usam '+value.toLocaleString('pt-BR',{maximumFractionDigits:2})+' s. HTML e MP4 mantêm o movimento.';
+    (inMesa?'PNG e PDF usam este quadro.':(sections?'Quadro compartilhado pela seção. ':'')+'PNG e PDF usam '+value.toLocaleString('pt-BR',{maximumFractionDigits:2})+' s. HTML e MP4 mantêm o movimento.');
 }
 let backgroundRenderRevision=0,backgroundStill=false,backgroundFrameAbort=null,backgroundFrameQueue=Promise.resolve(),backgroundSeekVersion=0;
 function backgroundPlayers(){return [...document.querySelectorAll('video.lm-lab-background-video')];}
@@ -982,3 +983,4 @@ async function init(){
   const modelId=new URLSearchParams(location.search).get('modelo');
   if(modelId)openStoryPreset(modelId).catch(error=>notify(error.message,true)).finally(()=>{const url=new URL(location.href);url.searchParams.delete('modelo');history.replaceState(null,'',url);});
 }
+

@@ -609,7 +609,10 @@
       (files.some(file=>file.type.startsWith("video/"))?"Vídeos locais permanecem neste navegador. ":""):
       "Nenhum arquivo foi adicionado. ";
     const result=message+failed.join(" ");
-    by("labAcervoCurrent").textContent=result;notify(result);
+    const localNotice=inserted&&files.some(file=>file.type.startsWith("video/"))?"Vídeos locais ficam neste navegador.":"";
+    by("labAcervoCurrent").textContent=document.body.hasAttribute('data-mesa-compor')?
+      [localNotice,...failed].filter(Boolean).join(" "):result;
+    notify(result);
     if(inserted&&!overlay.hidden)closeDialog();
   }
   function chooseLocal(kind="all"){

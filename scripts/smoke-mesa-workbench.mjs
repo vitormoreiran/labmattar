@@ -89,6 +89,13 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await button(lab,'Ajustar à área').click();
     assert.ok(Math.abs(await zoom()-fit)<.02);
     const inspectorGroup=label=>editor.locator('.mesa-compor-adjust > summary').filter({hasText:label});
+    const back=button(editor,'Visão da página');
+    const enter=async name=>{
+      if(await back.isVisible())await back.click();
+      await button(editor,name).click();
+    };
+    await enter('Texto');
+    await button(editor,'Bloco').click();
     await inspectorGroup('Animação do texto').click();
     assert.equal(await button(editor,'Animar texto').isVisible(),true);
     const inspectorWidth=(await inspector.boundingBox()).width;
@@ -104,6 +111,7 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     }));
     await page.getByLabel('Aparência',{exact:true}).selectOption('dark');
     await editor.locator('html[data-mesa-theme="dark"]').waitFor({state:'attached'});
+    await enter('Fundo');
     await button(editor,'Imagem').click();
     assert.equal(await button(editor,'Animar texto').isVisible(),false);
     assert.ok(Math.abs((await inspector.boundingBox()).width-inspectorWidth)<2);
@@ -130,9 +138,10 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await mediaDialog.waitFor();
     await button(editor,'Fechar seletor de arquivos').click();
     await mediaDialog.waitFor({state:'hidden'});
-    await button(editor,'Página').click();
+    await enter('Página');
     await editor.getByText('Proporção da página',{exact:true}).waitFor();
-    await button(editor,'Texto').click();
+    await enter('Texto');
+    await button(editor,'Título').click();
     assert.equal(await editor.locator('#labTitleInput').isVisible(),false);
     const title=editor.locator('#labRenderedTitle'), body=editor.locator('#labRenderedBody');
     await button(editor,'Editar título').click();
@@ -141,6 +150,7 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await title.press('End');
     await title.press('Enter');
     await page.keyboard.insertText('Segunda linha');
+    await button(editor,'Corpo').click();
     await button(editor,'Adicionar texto').click();
     assert.equal(await body.evaluate(el=>el===el.ownerDocument.activeElement),true);
     await body.fill('Parágrafo escrito na composição.');
@@ -148,7 +158,7 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     assert.equal(await body.isVisible(),false);
     await button(editor,'Mostrar texto').click();
     assert.equal(await body.textContent(),'Parágrafo escrito na composição.');
-    await inspectorGroup('Posição e largura').click();
+    await button(editor,'Bloco').click();
     const width=editor.locator('#labTextWidth');
     const widthBefore=await width.inputValue();
     await width.press('ArrowLeft');
@@ -167,11 +177,11 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     const marginBefore=await margin.inputValue();
     await margin.press('ArrowRight');
     assert.notEqual(await margin.inputValue(),marginBefore);
-    await button(editor,'Texto').click();
+    await enter('Texto');
     assert.equal(await width.isVisible(),true);
     await inspectorGroup('Cor do texto').click();
+    await button(editor,'Título').click();
     assert.equal(await editor.locator('#labTextWidth').isVisible(),false);
-    await inspectorGroup('Fonte e tamanho do título').click();
     await inspectorGroup('Fonte por palavra').click();
     await editor.locator('#labTitleWords button').first().waitFor();
     await button(lab,'Próxima página').click();
@@ -265,6 +275,7 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await button(lab,'Aumentar zoom').click();
     await button(lab,'Ajustar à área').click();
     await button(lab,'Inspetor').click();
+    await button(editor,'Texto').tap();
     await button(editor,'Editar título').waitFor();
     assert.equal(await editor.locator('#labTitleInput').isVisible(),false);
     assert.equal(await lab.locator('body').evaluate(body=>body.scrollWidth<=innerWidth),true);

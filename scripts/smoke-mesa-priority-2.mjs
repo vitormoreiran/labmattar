@@ -253,12 +253,14 @@ export async function testPDF(page,base,output){
     if(!await header.isVisible())await text(editor,'Cabeçalho e rodapé').click();
     await header.fill('LABMATTAR / ALETEIA');
     await label(editor,'Texto do rodapé').fill('Revisão editorial Aleteia');
+    await button(editor,'Visão da página').click();
     await button(editor,'Texto').click();
+    await button(editor,'Corpo').click();
     await editor.locator('summary').filter({hasText:'Campos desta página'}).click();
     await label(editor,model.field).fill(model.value);
     await button(editor,'Editar texto').click();
     await editor.locator('#labRenderedBody').fill(longCopy);
-    await button(editor,'Texto').focus();
+    await button(editor,'Corpo').focus();
     await text(art,model.value).waitFor();
     await text(art,'Revisão editorial Aleteia').waitFor();
     await text(art,longCopy).waitFor({state:'attached'});

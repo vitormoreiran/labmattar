@@ -42,55 +42,64 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-studio-launch :
   letter-spacing: 0 !important;
 }
 
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[data-workspace-context="edit"] > .lm-composition-module-index {
-  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
-  grid-row:3 !important;
-  grid-auto-rows: 44px !important;
-  gap: 3px !important;
-  padding: 0 12px !important;
-  margin: 0 !important;
-  width: 100% !important;
-  min-height: 44px !important;
-  height: 44px !important;
-  border: 0 !important;
-  border-bottom: 1px solid var(--mesa-control-line) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector > .lm-composition-module-index,
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector:not([data-workspace-context="edit"]) > .mesa-flow-context {
+  display:none !important;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-composition-module-index > button {
-  position: relative !important;
-  display: inline-flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  min-height: 44px !important;
-  height: 44px !important;
-  padding: 0 4px !important;
-  border: 0 !important;
-  border-radius: 4px 4px 0 0 !important;
-  background: transparent !important;
-  color: var(--mesa-control-muted) !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  text-transform: none !important;
-  letter-spacing: 0 !important;
-  white-space: nowrap !important;
-  text-decoration: none !important;
+.mesa-flow-context { grid-row:3; padding:6px 18px 10px; border-bottom:1px solid var(--mesa-control-line); }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-context h2 {
+  margin:0 !important; color:var(--mesa-control-text) !important;
+  font:300 22px/1.2 var(--mesa-sans) !important; text-transform:none !important; letter-spacing:0 !important;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-composition-module-index > button::before {
-  display: none !important;
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-back {
+  display:inline-flex; align-items:center; gap:8px; min-height:36px; margin:0 0 2px;
+  padding:4px 3px; color:var(--mesa-control-muted) !important; background:transparent !important;
+  border:0 !important; text-transform:none !important; letter-spacing:0 !important; text-decoration:none;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-composition-module-index > button[aria-pressed="true"] {
-  background: transparent !important;
-  color: var(--mesa-control-text) !important;
-  box-shadow: none !important;
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-back[hidden] { display:none !important; }
+.mesa-flow-back::before,.mesa-flow-item::after {
+  content:""; width:7px; height:7px; border:solid currentColor; border-width:1px 1px 0 0;
+  transform:rotate(45deg); display:block;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-composition-module-index > button[aria-pressed="true"]::after {
-  content:"";
-  position:absolute;
-  inset:auto 8px 0;
-  height:2px;
-  border-radius:2px;
-  background:var(--mesa-control-accent);
+.mesa-flow-back::before { transform:rotate(-135deg); margin-left:2px; }
+.mesa-flow-list { display:grid; gap:6px; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-item {
+  width:100%; min-width:0; min-height:62px; box-sizing:border-box; display:grid !important;
+  grid-template-columns:minmax(0,1fr) 12px; grid-template-rows:auto auto; column-gap:12px; row-gap:4px;
+  align-content:center; margin:0; text-align:start; padding:10px 12px;
+  color:var(--mesa-control-text) !important; background:var(--mesa-work-paper) !important;
+  border:1px solid var(--mesa-control-line) !important; border-radius:var(--mesa-control-radius);
+  text-transform:none !important; letter-spacing:0 !important;
+}
+.mesa-flow-label { font:300 16px/1.15 var(--mesa-sans) !important; grid-area:1/1; }
+.mesa-flow-summary { min-width:0; color:var(--mesa-control-muted); font:300 13px/1.3 var(--mesa-sans) !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; grid-area:2/1; }
+.mesa-flow-item :is(.mesa-flow-label,.mesa-flow-summary) { text-transform:none !important; letter-spacing:0 !important; }
+.mesa-flow-item::after { grid-area:1/2/span 2; align-self:center; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-item:hover { background:var(--mesa-control-hover) !important; }
+.mesa-flow-pane { display:grid; gap:12px; min-width:0; }
+.mesa-flow-switch {
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px; margin:0 0 16px; padding:3px;
+  border-radius:var(--mesa-control-radius); background:var(--mesa-work-stage);
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-switch button {
+  min-width:0; min-height:40px; margin:0; padding:5px 4px;
+  color:var(--mesa-control-muted) !important; background:transparent !important;
+  border:1px solid transparent !important; border-radius:var(--mesa-control-radius);
+  text-transform:none !important; letter-spacing:0 !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-switch button:hover { background:var(--mesa-control-hover) !important; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-switch button[aria-pressed="true"] {
+  background:var(--mesa-control-fill) !important; color:var(--mesa-control-text) !important;
+  border-color:var(--mesa-control-edge) !important; box-shadow:inset 0 -2px var(--mesa-control-accent);
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-primary {
+  min-height:44px !important; margin:0; color:var(--mesa-action-text) !important;
+  background:var(--mesa-control-ink) !important; border:1px solid transparent; border-radius:var(--mesa-control-radius);
+  font:300 15px/1.2 var(--mesa-sans); text-transform:none !important; letter-spacing:0 !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-primary:hover { background:var(--mesa-action-hover) !important; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-flow-back,.mesa-flow-item,.mesa-flow-switch button,.mesa-flow-primary):focus-visible {
+  outline:2px solid var(--mesa-focus) !important; outline-offset:-2px !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[data-workspace-context="edit"] {
   display:grid !important;
@@ -102,7 +111,7 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[d
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector > :is(.lm-inspector-head,.lm-lab-mini-actions),
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-composition-module-index > .lm-studio-secondary[hidden],
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector:not([data-workspace-context="edit"]) > .mesa-compor-scroll,
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector:not([data-mesa-module="fundo"],[data-mesa-module="video"]) > #labSectionScope {
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector:not([data-mesa-module="fundo"],[data-mesa-module="video"],[data-mesa-module="color"]) > #labSectionScope {
   display:none !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector > #labWorkflowContext:not([hidden]) {
@@ -141,13 +150,7 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-conten
   display:none !important;
 }
 
-.mesa-compor-page-tools {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:5px;
-  margin:0 0 14px;
-}
-html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-compor-page-tools,.mesa-compor-study-actions) > button {
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-actions > button {
   justify-content:flex-start !important;
   min-width:0 !important;
   min-height:40px !important;
@@ -162,12 +165,8 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-compor-pa
   text-transform:none !important;
   letter-spacing:0 !important;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-page-tools > button[aria-pressed="true"] {
-  background:var(--mesa-control-active) !important;
-  box-shadow:inset 2px 0 var(--mesa-control-accent) !important;
-}
 .mesa-compor-study-actions { display:grid; gap:6px; }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-compor-page-tools,.mesa-compor-study-actions) > button:not(:disabled):hover {
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-actions > button:not(:disabled):hover {
   background:var(--mesa-control-active) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-compor-sources button,.mesa-compor-adjust > summary):hover:not(:disabled) {
@@ -177,17 +176,6 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-compor-so
 html body[data-mesa-compor] main #laboratorio #labPanel-texto [hidden] { display:none !important; }
 /* Keep the editable body focused when all its text is replaced on a page with document fields. */
 body[data-mesa-compor] #labRenderedBody:not([hidden]):is(:focus,[data-mesa-copy-focus]) { display:block; }
-.mesa-text-writing {
-  display:grid; gap:9px; margin-bottom:14px;
-}
-.mesa-text-writing-actions { display:flex; flex-wrap:wrap; gap:6px; }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing button {
-  min-height:44px !important; padding:6px 9px !important; margin:0 !important;
-  color:var(--mesa-control-text) !important; background:var(--mesa-control-fill) !important;
-  border:1px solid var(--mesa-control-edge) !important; border-radius:var(--mesa-control-radius) !important;
-  font:inherit; text-transform:none !important; letter-spacing:0 !important;
-}
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing-actions > button { flex:1 1 auto; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-inspector-link {
   justify-self:start; min-height:36px !important; padding:3px 0 !important;
   border:0 !important; text-transform:none !important;
@@ -211,9 +199,6 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-conten
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-inspector-presets button[aria-pressed="true"] {
   background:var(--mesa-control-active) !important; border-color:var(--mesa-control-accent) !important;
-}
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-writing button:hover:not(:disabled) {
-  background:var(--mesa-control-hover) !important; color:var(--mesa-control-text) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-style {
   display:grid !important; gap:14px !important; margin:0 0 15px !important;
@@ -491,9 +476,7 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(button,summary,
   outline-offset: 2px !important;
 }
 @media (max-width: 1180px) {
-  html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[data-workspace-context="edit"] > .lm-composition-module-index {
-    margin-block: 1px !important;
-  }
+  .mesa-flow-context { padding-inline:12px; }
   html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[data-workspace-context="edit"] > #mesa-compor-content { padding-inline:12px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -611,9 +594,6 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-motion #
   html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-workspace .lm-lab-inspector {
     border-left:0 !important; border-top:1px solid var(--mesa-control-line) !important;
   }
-}
-html body[data-mesa-compor] #laboratorio .lm-composition-module-index > button[aria-pressed="true"] {
-  background:var(--mesa-control-active) !important;
 }
 html body[data-mesa-compor] #laboratorio .lm-lab-inspector :is(button,summary,label,input,select,textarea) {
   font-family:var(--mesa-sans);

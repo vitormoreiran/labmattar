@@ -1393,6 +1393,7 @@
     }
   ];
   let tourIndex=-1;
+  let tourTarget=null;
   let originalModule=null;
   let tourReturnFocus=null;
   let tourResizeFrame=0;
@@ -1435,7 +1436,7 @@
   };
   const showTourPosition=()=>{
     if(tourIndex<0)return;
-    const step=tourSteps[tourIndex],target=guidedTarget(step);
+    const target=tourTarget;
     if(!target)return;
     const rect=target.getBoundingClientRect();
     const margin=10;
@@ -1476,6 +1477,7 @@
   const closeTour=()=>{
     if(tourIndex<0)return;
     tourIndex=-1;
+    tourTarget=null;
     cancelAnimationFrame(tourResizeFrame);
     tour.hidden=true;
     tourBackdrop.hidden=true;
@@ -1486,6 +1488,7 @@
       if(restore&&restore.getAttribute("aria-pressed")!=="true")restore.click();
     }
     originalModule=null;
+    if(document.body.hasAttribute('data-mesa-compor'))document.dispatchEvent(new CustomEvent('labmattar:tour-close'));
     (tourReturnFocus||overviewTrigger)?.focus({preventScroll:true});
     tourReturnFocus=null;
   };
@@ -1506,7 +1509,9 @@
     tour.hidden=false;
     tourBackdrop.hidden=false;
     tourSpotlight.hidden=false;
-    const target=guidedTarget(step);
+    const destination={...step};
+    if(document.body.hasAttribute('data-mesa-compor'))document.dispatchEvent(new CustomEvent('labmattar:tour-target',{detail:destination}));
+    const target=tourTarget=guidedTarget(destination);
     if(target){
       const folded=target.closest("details.mesa-compor-adjust");
       if(folded)folded.open=true;

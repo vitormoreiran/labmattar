@@ -84,6 +84,9 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await button(editor,'Editar título').click();
     assert.equal(await title.evaluate(el=>el===el.ownerDocument.activeElement),true);
     await title.fill('Capa preservada');
+    await title.press('End');
+    await title.press('Enter');
+    await page.keyboard.insertText('Segunda linha');
     await button(editor,'Adicionar texto').click();
     assert.equal(await body.evaluate(el=>el===el.ownerDocument.activeElement),true);
     await body.fill('Parágrafo escrito na composição.');
@@ -102,7 +105,12 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await lab.getByText('Página 02 / 02',{exact:true}).waitFor();
     await button(lab,'Página anterior').click();
     await lab.getByText('Página 01 / 02',{exact:true}).waitFor();
-    assert.equal(await editor.locator('#labTitleInput').inputValue(),'Capa preservada');
+    const savedTitle='Capa preservada\nSegunda linha';
+    assert.equal(await editor.locator('#labTitleInput').inputValue(),savedTitle);
+    await button(editor,'Editar título').click();
+    await title.fill('Mudança cancelada');
+    await title.press('Escape');
+    assert.equal(await editor.locator('#labTitleInput').inputValue(),savedTitle);
     await button(lab,'Próxima página').click();
     await button(outline,'Adicionar página').click();
     await lab.getByText('Página 03 / 03',{exact:true}).waitFor();
@@ -134,7 +142,7 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     assert.ok(saved);
     const exported=JSON.parse(saved[1]);
     assert.deepEqual(exported.pages.map(item=>item.name),order);
-    assert.equal(exported.pages[0].composition.pages[0].text.title.value,'Capa preservada');
+    assert.equal(exported.pages[0].composition.pages[0].text.title.value,savedTitle);
     assert.equal(exported.pages[0].composition.pages[0].text.body.value,'Parágrafo escrito na composição.');
     await editor.locator('[data-delivery-format="png"]').click();
     const png=await downloadFrom(page,editor,'labExportPng','png');

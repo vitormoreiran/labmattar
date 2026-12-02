@@ -144,6 +144,44 @@ def apply_social_images(source):
     assert used==set(slots),f"Unused social media slots: {set(slots)-used}"
     return source
 
+
+def add_chapter_footer(source,filename,area):
+    from html import escape
+    chapter_names={"introducao":"INTRODUÇÃO","tipografia":"TIPOGRAFIA","cores":"CORES","simbolos":"SÍMBOLOS","motion":"MOTION","composicao":"COMPOSIÇÃO","redes":"REDES SOCIAIS","laboratorio":"LABORATÓRIO"}
+    if filename=="compor.html" or area not in chapter_names:
+        return source
+    before,sep,after=source.partition("</main>")
+    assert sep,filename+": missing main"
+    # Only the page-level footer, not sample/document footers inside main.
+    after=re.sub(r'^\s*<footer\b[^>]*>[\s\S]*?</footer>',"",after,count=1)
+    label=escape(chapter_names[area])
+    secondary='<a href="/identidade.html">ÍNDICE E REGRAS ↗</a>' if area=="introducao" else '<span>IDENTIDADE VISUAL / 2026</span>'
+    footer='<footer class="lm-manual-footer" aria-label="Rodapé do manual"><span>LABMATTAR / '+label+'</span>'+secondary+'</footer>'
+    return before+sep+"\n"+footer+"\n"+after
+
+def apply_intro_media(source):
+    from html import escape
+    item=json.loads(Path("design/introducao-midia.json").read_text(encoding="utf-8"))
+    url=item.get("source")
+    poster=item.get("poster")
+    def local_url(value,extensions):
+        return isinstance(value,str) and re.fullmatch(r'/[A-Za-z0-9_./%+-]+\.(?:'+extensions+r')',value,re.I) and not value.startswith('//') and '..' not in value.split('/')
+    if url:
+        assert local_url(url,"mp4|webm"),"Invalid introductory film source"
+        assert not poster or local_url(poster,"jpg|jpeg|png|webp|avif"),"Invalid introductory film poster"
+        from urllib.parse import unquote
+        assert Path("public"+unquote(url)).is_file(),"Missing introductory film file"
+        if poster:
+            assert Path("public"+unquote(poster)).is_file(),"Missing introductory film poster"
+        poster_attr=' poster="'+escape(poster,quote=True)+'"' if poster else ''
+        block='<div class="film-slot lm-intro-film" data-intro-video="ready"><video controls playsinline preload="metadata"'+poster_attr+' src="'+escape(url,quote=True)+'" aria-label="Apresentação audiovisual da identidade LABMATTAR"></video></div>'
+    else:
+        block='<div class="film-slot" data-intro-video="pending" aria-label="Apresentação audiovisual em preparação"><div class="film-middle"><span>APRESENTAÇÃO AUDIOVISUAL EM PREPARAÇÃO</span></div></div>'
+    needle='<div class="film-slot" aria-label="Apresentação audiovisual indisponível"><div class="film-middle"><span>VÍDEO INDISPONÍVEL.</span></div></div>'
+    assert source.count(needle)==1,"Missing introduction film slot"
+    source=source.replace(needle,block,1)
+    return source.replace("</head>",'<style>.lm-intro-film{padding:0}.lm-intro-film video{display:block;width:100%;height:100%;object-fit:contain}</style></head>',1)
+
 areas={"manual.html":"simbolos","tipografia.html":"tipografia","cores.html":"cores","composicao.html":"composicao","laboratorio.html":"laboratorio","compor.html":"laboratorio","redes.html":"redes"}
 if Path("public/inicio.html").exists():
  areas["inicio.html"]="introducao"
@@ -188,6 +226,7 @@ for filename,area in areas.items():
   s=re.sub(r'<a class="archive-card" href="/aplicacoes-validadas\.html">.*?</a>', '', s, flags=re.S)
   intro_style='<style>main[aria-label="00 / Introdução"] .hero{justify-content:center;gap:0}main[aria-label="00 / Introdução"] .hero-end{display:block;margin-top:clamp(24px,4vw,55px)}main[aria-label="00 / Introdução"] .hero-end p{max-width:57ch}</style>'
   s=s.replace('</head>',intro_style+'</head>',1)
+  s=apply_intro_media(s)
  # Replace any source-local menu by the one unified menu.
  s=re.sub(r'<nav class="lm-site-nav"[^>]*>.*?</nav>',"",s,flags=re.S)
  s=re.sub(r'<style id="lm-site-navigation-style">.*?</style>',"",s,flags=re.S)
@@ -221,5 +260,6 @@ for filename,area in areas.items():
  s=re.sub(r'<link\b(?=[^>]*\brel=["\'](?:shortcut\s+)?icon["\'])[^>]*>\s*',"",s,flags=re.I)
  s=s.replace("</head>",FAVICON+STYLE+"</head>",1)
  s=s.replace("<body>","<body>"+NAV.replace('data-area="'+area+'"','aria-current="page" data-area="'+area+'"'),1)
+ s=add_chapter_footer(s,filename,area)
  p.write_text(s,encoding="utf-8")
  print(filename, "global navigation OK")

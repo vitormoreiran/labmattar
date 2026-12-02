@@ -22,7 +22,8 @@ test('capítulos, capas e Matriz têm referências coerentes',()=>{
   assert.equal((cover.match(/<p\b/g)||[]).length,1,section.label+': opening must have only the introductory paragraph');
   assert.doesNotMatch(cover,/class="(?:eyebrow|detail)"/,section.label+': redundant metadata');
  }
- assert.match(read('design/laboratorio.html'),/href="\/motion\/matriz\/index.html" aria-label="Abrir Matriz Vetorial atual"/);
+ assert.ok(read('design/laboratorio.html').includes('href="https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio"'));
+ assert.ok(read('design/motion.html').includes('href="/motion/matriz/index.html"'));
  assert.doesNotMatch(read('design/laboratorio.html'),/href="\/editor\/" aria-label="Abrir Matriz Vetorial"/);
 });
 test('o pacote usa exatamente as duas fontes Light vigentes',()=>{

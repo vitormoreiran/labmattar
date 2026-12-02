@@ -146,20 +146,11 @@ try {
           } finally { await oldImagePage.close(); }
         }
         if(area==='laboratorio.html'){
-          assert.equal(await areaPage.locator('#labArtboard, #labStudioToggle').count(),0,
-            'The Laboratory index must not embed Compor');
-          assert.deepEqual(await areaPage.locator('main > section').evaluateAll(sections=>sections.map(section=>section.id)),
-            ['inicio','ferramentas','apresentacoes'],'The Laboratory opens with creation tools before presentations');
-          assert.equal(await areaPage.locator('.lm-lab-index-footer').count(),1,'The Laboratory has a chapter footer');
-          assert.equal(await areaPage.locator('.lm-lab-tool').count(),3,
-            'The Laboratory index must show the Matrix, Compor and Cartão MATTAR');
-          assert.equal(await areaPage.locator('a.lm-lab-tool[href="/motion/matriz/index.html"]').count(),1,
-            'Matrix preview must open the current spatial Matrix');
-          assert.equal(await areaPage.locator('a.lm-lab-tool[href="/montar.html"]').count(),1,
-            'Compor preview must open the separate composition editor');
-          assert.equal(await areaPage.locator('a.lm-lab-tool[href="/assinatura-email.html?origem=laboratorio"]').count(),1,
-            'Cartão MATTAR preview must open the personalized signature tool');
+          assert.equal(await areaPage.locator('#labArtboard, #labStudioToggle,.lm-lab-tool,.lm-lab-presentation').count(),0,'Laboratory is a single gateway, not a parallel workspace');
+          assert.deepEqual(await areaPage.locator('main > section').evaluateAll(sections=>sections.map(section=>section.id)),['inicio','ferramentas']);
+          assert.equal(await areaPage.locator('main a[href="https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio"]').count(),1,'Access to the separately maintained Mesa Unificada preview');
         }
+        assert.equal(await areaPage.locator('body > footer.lm-manual-footer').count(),1,'One shared chapter footer: '+area);
         await areaPage.evaluate(()=>document.fonts.ready);
         await areaPage.waitForFunction(()=>document.body.dataset.lmTypographyReady==='true',{timeout:15000});
         const cover=areaPage.locator('main > section.lm-manual-cover');
@@ -308,7 +299,7 @@ try {
         report.typeAudit??=[];
         report.typeAudit.push({area,viewportWidth,count:audit.count,counts:audit.counts});
         const headings=areaPage.locator('main h1.lm-manual-page-title, main h2.lm-manual-section-title');
-        const expected={'manual.html':5,'motion.html':6,'tipografia.html':5,'cores.html':5,'composicao.html':7,'laboratorio.html':3};
+        const expected={'manual.html':5,'motion.html':6,'tipografia.html':5,'cores.html':5,'composicao.html':7,'laboratorio.html':2};
         assert.equal(await headings.count(),expected[area],'All structural headings identified in '+area);
         const styles=await headings.evaluateAll(els=>els.map(el=>{
           const css=getComputedStyle(el),rect=el.getBoundingClientRect();
@@ -347,6 +338,8 @@ try {
       const response=await introPage.goto(new URL('/inicio.html#sistemas',url).href,{waitUntil:'networkidle',timeout:60000});
       assert.equal(response.status(),200,'Introduction HTTP 200');
       assert.equal(await introPage.locator('.lm-site-nav').count(),1,'One shared chapter menu');
+      assert.equal(await introPage.locator('body > footer.lm-manual-footer').count(),1);
+      assert.equal(await introPage.locator('#apresentacao [data-intro-video]').count(),1);
       assert.equal(await introPage.locator('.lm-site-nav [data-area="introducao"][aria-current="page"]').count(),1,'Entire introduction is chapter 00');
       assert.equal(await introPage.locator('.lm-site-nav [aria-current="page"]').count(),1);
       assert.deepEqual(await introPage.locator('#sistemas .entry').evaluateAll(entries=>entries.map(entry=>[

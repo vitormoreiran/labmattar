@@ -62,7 +62,9 @@
       "editor": "/compor.html?studio=1#laboratorio",
       "matrixEditor": "/motion/matriz/index.html",
       "number": "07",
-      "legacyEditor": "/editor/"
+      "legacyEditor": "/editor/",
+      "workspacePreview": "https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio",
+      "workspaceStatus": "preview"
     }
   ],
   "typography": {

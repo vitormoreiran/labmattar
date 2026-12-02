@@ -37,8 +37,8 @@ if rules:
 
 # Approved concise copy. Change only editorial text; preserve SVGs and controls.
 copy = {
-    'principio': 'Um símbolo estruturante, um logotipo oficial e nove vasos.',
-    'vasos': 'Os nove vasos integram a identidade e têm a mesma importância. Nenhum é principal.',
+    'principio': 'Um símbolo estruturante, um logotipo oficial e nove recipientes.',
+    'vasos': 'Os nove recipientes integram a identidade e têm a mesma importância. Nenhum é principal.',
 }
 for section_id, text in copy.items():
     pattern = r'(<section\b[^>]*id="'+section_id+r'"[^>]*>.*?<p class="copy">).*?(</p>)'
@@ -79,7 +79,7 @@ html = re.sub(r'\n*</main>', '\n'+application+'\n</main>', html, count=1)
 # A static, nine-object viewer lives in Symbols, not in the Motion chapter.
 three_dimensional = '''<section class="chapter lm-3d-section" id="tridimensional"><div class="inner">
 <h2 class="title lm-manual-section-title"><span class="line">VARIAÇÕES</span><span class="line perpetua">TRIDIMENSIONAIS</span></h2>
-<p class="copy lm-3d-intro">Os nove vasos também podem ser apresentados em volume. Selecione cada forma para observar sua tridimensionalidade. Os vasos continuam sendo elementos gráficos do sistema, não assinaturas autônomas.</p>
+<p class="copy lm-3d-intro">Os nove recipientes também podem ser apresentados em volume. Selecione cada forma para observar sua tridimensionalidade. Os recipientes continuam sendo elementos gráficos do sistema, não assinaturas autônomas.</p>
 <div class="lm-3d-stage" id="lm-vasos3d" data-asset-root="/motion/matriz/models/dense" data-active="1" data-ready="false">
 <div class="lm-3d-canvas-wrap"><img class="lm-3d-fallback" src="/identidade/vaso_01.svg" alt="" aria-hidden="true"/><canvas aria-label="Modelo tridimensional do vaso selecionado; arraste para girar"></canvas></div>
 <div class="lm-3d-panel"><p class="detail">SELECIONE O VASO</p>
@@ -122,7 +122,7 @@ html = html.replace('<span class="detail">01—09 / VASOS</span>', '')
 html = html.replace('<p class="detail">SISTEMA VETORIAL<br/>ASSINATURA / M / VASOS</p>', '')
 html = html.replace('<p class="detail">VETOR / VOLUME<br/>ASSINATURA / APLICAÇÃO</p>', '', 1)
 # The normative opening contains only the title and introduction.
-summary = '<p class="copy">Um símbolo estruturante, um logotipo oficial e nove vasos.</p>'
+summary = '<p class="copy">Um símbolo estruturante, um logotipo oficial e nove recipientes.</p>'
 html = html.replace('<p class="detail" aria-hidden="true"></p>', '', 1)
 assert '<div class="bottomline">'+summary+'</div>' in html, 'Missing canonical cover introduction'
 

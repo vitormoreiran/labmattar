@@ -88,3 +88,7 @@ Qualquer mudança futura de grade, espaçamento, bandas verticais ou breakpoints
 ## 7. Extensão / Redes Sociais
 
 O capítulo 06 reutiliza a mesma geometria de capas e seções, os únicos quatro tratamentos Título/Subtítulo/Corpo/Detalhe e os SVGs oficiais. As demonstrações internas são superfícies contextuais, não uma nova escala de identidade. O feed é uma simulação editorial; nenhuma assinatura, cor, ícone ou motion é compulsório em cada publicação. Em caso de dúvida, preservar o documento visual original.
+
+## Fechamento transversal (02/12/2026)
+
+Os oito capítulos compartilham um único rodapé de página (`lm-manual-footer`), inserido na integração. Rodapés internos de exemplos e documentos permanecem independentes. A Introdução preserva o link para o índice. O capítulo 07 apresenta e acessa a Mesa Unificada, mantida em projeto separado; as rotas legadas e o acervo permanecem preservados. O endereço definitivo da Mesa deverá ser confirmado antes da publicação oficial.

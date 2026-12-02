@@ -1,10 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {createHash} from 'node:crypto';
 import {STORY_PRESETS} from '../public/lab-story-presets.mjs';
 const source=new URL('../public/',import.meta.url);
-test('overview apresenta os três projetos com acesso separado para assistir e editar',async()=>{
+test('Laboratório aponta para a Mesa Unificada e preserva os arquivos de apresentação',async()=>{
  const html=await fs.readFile(new URL('../design/laboratorio.html',import.meta.url),'utf8');
- assert(html.includes('id="apresentacoes"'));assert.equal((html.match(/class="lm-lab-presentation"/g)||[]).length,3);assert.equal((html.match(/class="lm-lab-tool"/g)||[]).length,3);
- for(const preset of STORY_PRESETS){assert(html.includes('href="/apresentacoes/'+preset.id+'/"'));assert(html.includes('/montar.html?modelo='+preset.id));await fs.access(new URL('presentation-models/covers/'+preset.id+'.webp',source));}
+ assert(html.includes('href="https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio"'));
+ assert.equal((html.match(/class="lm-lab-presentation"/g)||[]).length,0);
+ assert.equal((html.match(/class="lm-lab-tool"/g)||[]).length,0);
+ for(const preset of STORY_PRESETS){await fs.access(new URL('apresentacoes/'+preset.id+'/index.html',source));await fs.access(new URL('presentation-models/covers/'+preset.id+'.webp',source));}
 });
 test('apresentações prontas preservam projetos completos e todos os arquivos de mídia',async()=>{
  const counts=[];for(const preset of STORY_PRESETS){

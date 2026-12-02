@@ -34,7 +34,7 @@ try{
     assert.equal(mediaSlots.length,16,'All curatorial fields are present');
     assert.equal(await page.locator('.profile-posts .rs-mask-element').count(),1,'Feed reuses an actual composition study');
     assert.equal(await page.locator('main .eyebrow,.timeline,.rationale-grid,.principles').count(),0);
-    assert.equal(await page.locator('footer.rs-footer').count(),1);
+    assert.equal(await page.locator('body > footer.lm-manual-footer').count(),1);
     assert.equal(await page.locator('#lmSeasonPlanner').count(),0);
     const body=(await page.locator('main').textContent()).toLocaleLowerCase('pt-BR');
     assert.ok(body.includes('cada corpo abre um mundo'));

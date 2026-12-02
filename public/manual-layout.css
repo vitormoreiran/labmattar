@@ -393,3 +393,24 @@ html body main section.page .section-head > p:nth-child(2){
   --lm-layout-cover-pad-top:42px;
   --lm-layout-cover-pad-bottom:30px;
 }}
+
+/* Consistent chapter close. This is not the footer inside any composition. */
+html body > footer.lm-manual-footer{
+ box-sizing:border-box!important;
+ display:flex!important;
+ flex-wrap:wrap;
+ justify-content:space-between!important;
+ align-items:flex-end!important;
+ gap:16px 32px!important;
+ width:min(calc(100% - 2 * var(--lm-layout-gutter)),var(--lm-layout-frame))!important;
+ max-width:var(--lm-layout-frame)!important;
+ min-height:0!important;
+ margin:0 auto!important;
+ padding:32px 0 44px!important;
+ border:0!important;
+ border-top:1px solid #c9c8c2!important;
+ background:transparent!important;
+ color:#181818!important;
+}
+html body > footer.lm-manual-footer a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:700px){html body > footer.lm-manual-footer{align-items:flex-start!important;padding:24px 0 32px!important}}

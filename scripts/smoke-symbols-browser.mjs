@@ -83,19 +83,25 @@ try {
             'Composição must link to the Laboratory');
           assert.equal(await areaPage.locator('#construcao .lm-case-facts article').count(),0,
             'Construction guidance belongs in Compor, not in a fixed explanatory grid');
-          assert.equal(await areaPage.locator('#regras-de-composicao .rule-row').count(),9,
-            'V4 includes its nine illustrated composition rules');
-          assert.equal(await areaPage.locator('.expand-example').count(),26,
-            'All V4 studies can be enlarged');
-          if(viewportWidth===1440){
-            const guides=areaPage.locator('#guides');
-            await areaPage.locator('#guide-off').click();
-            assert.equal(await guides.isVisible(),false);
-            await areaPage.locator('#guide-on').click();
-            assert.equal(await guides.isVisible(),true);
-          }
+          assert.deepEqual(await areaPage.locator('main .lm-manual-section').evaluateAll(sections=>sections.map(section=>section.id)),
+            ['estrutura','espacamento','m-composicao','construcao','formatos','aplicacao'],
+            'Composition integrates six editorial sections');
+          assert.equal(await areaPage.locator('main .lm-manual-cover .eyebrow, main .lm-manual-cover .intro > p.detail').count(),0,
+            'Composition opening keeps only title and introduction');
+          assert.equal(await areaPage.locator('#estrutura .board').count(),2,
+            'Compare the completed surface with its structural guides');
+          assert.equal(await areaPage.locator('#estrutura .board .guide-layer').count(),1,
+            'One static proof shows the editorial grid');
+          assert.ok(await areaPage.locator('#estrutura .board .guide-layer').isVisible(),
+            'Static structural guides must be visible');
+          assert.equal(await areaPage.locator('#guide-off,#guide-on,.lm-case-controls').count(),0,
+            'Retired demonstration controls stay absent');
+          assert.equal(await areaPage.locator('.expand-example').count(),6,
+            'The six detailed editorial and document studies can be enlarged');
+          const captions=await areaPage.locator('main figure > figcaption.editorial-caption').count();
+          assert.equal(captions,43,'All captioned composition studies use the shared editorial treatment');
           if([1440,390].includes(viewportWidth)){
-            const study=areaPage.locator('#relacoes-imagem .spec-example').first();
+            const study=areaPage.locator('#construcao .spec-example').first();
             const aspect=await study.locator('.spec').evaluate(el=>getComputedStyle(el).aspectRatio);
             const expand=study.locator('.expand-example');
             await expand.click();
@@ -201,9 +207,9 @@ try {
           'Chapter section uses the exact same editorial left axis: '+area+'/'+viewportWidth+
           ' internal='+internalX+' cover='+placement.title.left);
         if(area==='composicao.html'){
-          for(const selector of ['#construcao .lm-case-intro h2','#regras-de-composicao h2','#aplicacao h2']){
+          for(const selector of ['#construcao h2','#estrutura h2','#aplicacao h2']){
             const x=await areaPage.locator(selector).evaluate(el=>el.getBoundingClientRect().left);
-            assert.ok(Math.abs(x-placement.kicker.left)<=2,'Composition internal section shares ruler: '+selector+'/'+viewportWidth);
+            assert.ok(Math.abs(x-placement.title.left)<=2,'Composition internal section shares ruler: '+selector+'/'+viewportWidth);
           }
         }
 
@@ -297,7 +303,7 @@ try {
         report.typeAudit??=[];
         report.typeAudit.push({area,viewportWidth,count:audit.count,counts:audit.counts});
         const headings=areaPage.locator('main h1.lm-manual-page-title, main h2.lm-manual-section-title');
-        const expected={'manual.html':5,'motion.html':6,'tipografia.html':5,'cores.html':5,'composicao.html':15,'laboratorio.html':3};
+        const expected={'manual.html':5,'motion.html':6,'tipografia.html':5,'cores.html':5,'composicao.html':7,'laboratorio.html':3};
         assert.equal(await headings.count(),expected[area],'All structural headings identified in '+area);
         const styles=await headings.evaluateAll(els=>els.map(el=>{
           const css=getComputedStyle(el),rect=el.getBoundingClientRect();

@@ -160,7 +160,7 @@ body.chapter-editor[data-mesa-refined] #editor :is(.contact-fields-group,.contac
 body.chapter-editor[data-mesa-refined] #editor :is(.contact-fields-group,.contact-entry,.section-spacing,.block-card)>summary:hover {
   background:var(--mesa-control-hover);
 }
-body.chapter-editor[data-mesa-refined] #editor label { font-size:14px; }
+html body.chapter-editor[data-mesa-refined] #editor label { font-size:14px; text-transform:none; letter-spacing:0; }
 html body.chapter-editor[data-mesa-refined] #editor :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select) {
   border:1px solid var(--mesa-control-edge); border-radius:var(--mesa-control-radius); font-size:15px;
 }
@@ -243,6 +243,7 @@ body[data-mesa-area=portfolio] #cover { margin-block:8px; }
 body[data-mesa-area=portfolio] dialog { padding:16px; }
 body[data-mesa-area=portfolio] #site-preview-dialog { padding:0; }
 body[data-mesa-area=portfolio] dialog :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) {
+  border-radius:var(--mesa-control-radius);
   background:var(--mesa-field) !important; border-color:var(--mesa-control-edge) !important; color:var(--mesa-control-text) !important;
 }
 body[data-mesa-area=portfolio] :is(.coverOption,.coverChoice,.sequenceImages label,#work-creation .work-fields details) { border-radius:var(--mesa-control-radius); }

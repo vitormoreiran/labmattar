@@ -443,7 +443,15 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-motion #
   min-height:40px !important; border:0 !important; padding:0 9px !important;
   background:var(--mesa-control-hover) !important; border-radius:var(--mesa-control-radius) !important;
 }
-body[data-mesa-compor] .mesa-text-motion #labMotionPlayText { display:inline !important; text-transform:none !important; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-motion #labMotionPlayText {
+  display:inline !important; text-transform:none !important;
+}
+@media (max-width:1180px) {
+  /* The compact preview already centers the fitted page with its top margin. */
+  html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-stage {
+    align-items:start !important;
+  }
+}
 @media (max-width:700px) {
   body[data-mesa-compor] .mesa-pane-resize { display:none; }
   html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-workspace .lm-lab-inspector {

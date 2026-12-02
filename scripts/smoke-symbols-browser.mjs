@@ -381,9 +381,10 @@ try {
     await socialPage.waitForFunction(()=>document.body.dataset.lmTypographyReady==='true',{timeout:15000});
     assert.equal(await socialPage.locator('main > section.lm-manual-cover').count(),1,'Social page has canonical cover');
     assert.equal(await socialPage.locator('.lm-site-nav a[data-area="redes"][aria-current="page"]').count(),1,'Social nav active');
-    assert.equal(await socialPage.locator('main>section.chapter').count(),5,'Cover and four application-led sections');
-    assert.equal(await socialPage.locator('.profile-posts > figure').count(),18,'Two nine-post snapshots demonstrate chronological continuity');
-    assert.equal(await socialPage.locator('.motion-examples video').count(),2,'Two examples from the motion system');
+    assert.equal(await socialPage.locator('main>section.chapter').count(),6,'Cover and five application-led sections');
+    assert.equal(await socialPage.locator('.profile-preview').count(),1,'One profile study');
+    assert.equal(await socialPage.locator('.profile-posts > figure').count(),12,'The final profile groups twelve illustrative publications');
+    assert.equal(await socialPage.locator('.rs-reel-motion video').count(),1,'Original motion applied within a vertical study');
     assert.equal(await socialPage.locator('main a[href="/motion.html"]').count(),1,'Editorial link to the motion chapter');
     assert.equal(await socialPage.locator('#lmSeasonPlanner').count(),0,'Retired planner stays absent');
     const content=(await socialPage.locator('main').textContent()).toLocaleLowerCase('pt-BR');

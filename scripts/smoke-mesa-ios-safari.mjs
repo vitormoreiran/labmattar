@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
-import {execFile} from 'node:child_process';
 import {setTimeout} from 'node:timers/promises';
-import {promisify} from 'node:util';
 
 const preview='https://labmattar-mesa-previa.vitormoreiran.workers.dev';
-const wd='http://127.0.0.1:4444';
+const wd='http://127.0.0.1:4723';
 
 async function request(path,method='GET',body){
-  const response=await fetch(wd+path,{method,signal:AbortSignal.timeout(60000),
+  const response=await fetch(wd+path,{method,signal:AbortSignal.timeout(path==='/session'?180000:60000),
     ...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
   const value=(await response.json()).value;
   if(!response.ok)throw Error(path+': '+(value?.message||response.status));
@@ -25,7 +23,9 @@ async function until(check,message,timeout=30000){
 }
 
 const {sessionId,capabilities}=await request('/session','POST',{capabilities:{alwaysMatch:{
-  browserName:'Safari',platformName:'iOS','safari:useSimulator':true,'safari:deviceUDID':process.env.MESA_IOS_UDID,
+  browserName:'Safari',platformName:'iOS','appium:automationName':'XCUITest',
+  'appium:udid':process.env.MESA_IOS_UDID,'appium:safariInitialUrl':preview,
+  'appium:autoAcceptAlerts':true,'appium:wdaLaunchTimeout':120000,
 }}});
 assert.match(capabilities.platformName,/^ios$/i);
 console.log('Safari do simulador: '+JSON.stringify({platformName:capabilities.platformName,browserVersion:capabilities.browserVersion,device:capabilities['safari:deviceName']}));
@@ -34,13 +34,15 @@ const js=(script,args=[])=>send('/execute/sync','POST',{script,args});
 const element=selector=>send('/element','POST',{using:'css selector',value:selector});
 const intoDesk=async()=>send('/frame','POST',{id:await element('iframe[title="Laboratório de Composição"]')});
 const top=()=>send('/frame','POST',{id:null});
-const position=(point,duration)=>({type:'pointerMove',origin:'viewport',duration,...point});
-const press={type:'pointerDown',button:0}, release={type:'pointerUp',button:0};
-const pause=duration=>({type:'pause',duration});
-const touch=actions=>send('/actions','POST',{actions:[{type:'pointer',id:'finger',parameters:{pointerType:'touch'},actions}]});
-const nativeTouch=Boolean(process.env.MESA_IDB_TOUCH);
-const run=promisify(execFile);
-const deviceInput=(action,...args)=>run('idb',['ui',action,...args.map(String),'--udid',process.env.MESA_IOS_UDID],{timeout:20000});
+async function deviceInput(action,args){
+  const id=await send('/context');
+  try {
+    await send('/context','POST',{name:'NATIVE_APP'});
+    await js('mobile: '+action,[args]);
+  } finally {
+    await send('/context','POST',{name:id});
+  }
+}
 let offset={x:0,y:0};
 
 async function calibrateDeviceTouch(){
@@ -60,7 +62,7 @@ async function calibrateDeviceTouch(){
     watch(window,0,0);
   `);
   const probe={x:205,y:320};
-  await deviceInput('tap',probe.x,probe.y);
+  await deviceInput('tap',probe);
   const hit=await until(()=>js('return window.mesaCalibration'),'O gesto nativo não chegou à página do Safari.',5000);
   offset={x:Math.round(probe.x-hit.x),y:Math.round(probe.y-hit.y)};
   console.log('Origem do Safari na tela do simulador:',offset);
@@ -68,10 +70,6 @@ async function calibrateDeviceTouch(){
 }
 
 async function activateControl(selector){
-  if(!nativeTouch){
-    await js('document.querySelector(arguments[0]).click()',[selector]);
-    return;
-  }
   await top();
   const point=await js(`
     const frame=document.querySelector('iframe[title="Laboratório de Composição"]');
@@ -79,7 +77,7 @@ async function activateControl(selector){
     const target=frame.contentDocument.querySelector(arguments[0]).getBoundingClientRect();
     return {x:Math.round(box.left+target.left+target.width/2),y:Math.round(box.top+target.top+target.height/2)};
   `,[selector]);
-  await deviceInput('tap',point.x+offset.x,point.y+offset.y);
+  await deviceInput('tap',{x:point.x+offset.x,y:point.y+offset.y});
   await intoDesk();
 }
 
@@ -93,7 +91,7 @@ try{
   await intoDesk();
   await until(()=>js("return document.querySelector('#projectTitle')?.textContent.toLowerCase()==='aleteia' && document.querySelectorAll('#gallery [data-page]').length>=32"),
     'A apresentação da Aleteia não terminou de abrir.');
-  if(nativeTouch)await calibrateDeviceTouch();
+  await calibrateDeviceTouch();
   await activateControl('#montar-stage-outline');
   await until(()=>js("return document.body.hasAttribute('data-montar-outline-open')"),'O painel Páginas não abriu no Safari.');
   await js("document.querySelector('[data-outline-view=\"list\"]').click()");
@@ -146,16 +144,10 @@ try{
   assert.ok(points.to.y>points.from.y,JSON.stringify(points));
   console.log('Gesto de arraste:',points);
   assert.equal(points.hit,true,'A alça precisa estar visível no ponto de toque.');
-  if(nativeTouch){
-    await deviceInput('swipe',points.from.x+offset.x,points.from.y+offset.y,
-      points.to.x+offset.x,points.to.y+offset.y,'--duration','0.65','--delta','5');
-  }else{
-    await touch([
-      position(points.from,0),press,pause(150),
-      position({x:points.from.x,y:points.from.y+8},100),position(points.to,520),
-      pause(150),release,pause(450),
-    ]);
-  }
+  await deviceInput('dragFromToForDuration',{
+    fromX:points.from.x+offset.x,fromY:points.from.y+offset.y,
+    toX:points.to.x+offset.x,toY:points.to.y+offset.y,duration:0.5,
+  });
   const trace=()=>js('return window.mesaTouchProof');
   try {
     await until(async()=>(await trace()).some(event=>event[0]==='pointerup'&&event[1]==='touch'),

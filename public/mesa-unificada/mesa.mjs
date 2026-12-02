@@ -235,10 +235,11 @@ const draftPreviewObserver=new IntersectionObserver(entries=>{
     draftPreviewObserver.unobserve(target);
     draftPreviewQueue=draftPreviewQueue.then(async()=>{
       if(!target.isConnected||target.closest('[hidden]'))return;
-      const draft=draftPreviewRecords.get(target);
+      const {draft,featured}=draftPreviewRecords.get(target);
+      const large=featured&&target.clientWidth>640;
       const version=draft.etag??draft.updatedAt;
       let cached=draftPreviewCache.get(draft.id);
-      if(!cached||cached.version!==version){
+      if(!cached||cached.version!==version||(large&&!cached.large)){
         const project=draft.document??(await libraryGet(draft.id,{trackVersion:false}))?.document;
         const first=project?.pages[0];
         if(!first)throw Error('Rascunho sem páginas.');
@@ -248,7 +249,7 @@ const draftPreviewObserver=new IntersectionObserver(entries=>{
         });
         const engine=await draftEngine;
         await engine.load(project);
-        cached={version,image:await engine.thumbnail(first.id)};
+        cached={version,large,image:await engine.thumbnail(first.id,large)};
         draftPreviewCache.delete(draft.id);
         if(draftPreviewCache.size>=40)draftPreviewCache.delete(draftPreviewCache.keys().next().value);
         draftPreviewCache.set(draft.id,cached);
@@ -265,10 +266,10 @@ const draftPreviewObserver=new IntersectionObserver(entries=>{
   }
 },{rootMargin:'180px 0px'});
 
-function draftVisual(draft) {
+function draftVisual(draft,{featured=false}={}) {
   const visual=node('span','Carregando prévia…','draft-visual');
   visual.setAttribute('aria-hidden','true');
-  draftPreviewRecords.set(visual,draft);
+  draftPreviewRecords.set(visual,{draft,featured});
   draftPreviewObserver.observe(visual);
   return visual;
 }
@@ -285,7 +286,7 @@ function showHomeDrafts(drafts,error) {
     get('home-aleteia-resume').href='#montar/rascunho/'+featured.id;
     get('home-aleteia-action').textContent=featured.source?.projectId==='aleteia'?'Retomar apresentação':'Retomar edição';
     get('home-aleteia-meta').textContent=featured.shared?'Rascunho compartilhado':'Rascunho neste navegador';
-    get('home-current-image').replaceChildren(draftVisual(featured));
+    get('home-current-image').replaceChildren(draftVisual(featured,{featured:true}));
     const work=get('home-current-work');
     work.hidden=!featured.source;
     if(featured.source)work.href='#portfolio/'+encodeURIComponent(featured.source.projectId);

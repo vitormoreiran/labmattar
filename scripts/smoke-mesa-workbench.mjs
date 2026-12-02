@@ -122,6 +122,7 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await folder.click();
     const file=mediaDialog.locator('.lm-acervo-file').first();
     const search=mediaDialog.locator('#labAcervoSearch');
+    await file.waitFor();
     await assertTextContrast(search,'::placeholder');
     await search.press('Tab');
     assert.ok(await file.evaluate(element=>element.matches(':focus-visible')));

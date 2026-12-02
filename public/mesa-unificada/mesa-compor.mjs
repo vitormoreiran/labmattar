@@ -23,6 +23,18 @@ export function installMesaCompor(host,closeInspector) {
     control.addEventListener('click',click);
     return control;
   }
+  function navigateOptions(row, previous, next, activate=false) {
+    row.addEventListener('keydown',event=>{
+      const choices = Array.from(row.children);
+      const current = choices.indexOf(event.target);
+      if(current<0||![previous,next,'Home','End'].includes(event.key))return;
+      event.preventDefault();
+      const offset = event.key===previous?-1:1;
+      const target = event.key==='Home'?choices[0]:event.key==='End'?choices.at(-1):choices[(current+offset+choices.length)%choices.length];
+      target.focus();
+      if(activate)target.click();
+    });
+  }
   function switcher(label, choices, select) {
     const row = make('div','','mesa-flow-switch');
     row.setAttribute('role','group');
@@ -32,6 +44,7 @@ export function installMesaCompor(host,closeInspector) {
       item.dataset.choice = value;
       row.append(item);
     }
+    navigateOptions(row,'ArrowLeft','ArrowRight',true);
     return row;
   }
   function markChoice(row,value) {
@@ -72,6 +85,7 @@ export function installMesaCompor(host,closeInspector) {
     pageButtons.set(name,control);
     pageTools.append(control);
   }
+  navigateOptions(pageTools,'ArrowLeft','ArrowRight',true);
   menu.append(nativeModule('assinatura'),nativeModule('m'));
   more.hidden = true;
   const surfacePanel = get('labPanel-pagina');
@@ -442,6 +456,7 @@ export function installMesaCompor(host,closeInspector) {
   const overview = make('section','','lm-composition-module');
   overview.id = 'mesa-page-overview';
   const overviewRows = make('div','','mesa-flow-list');
+  navigateOptions(overviewRows,'ArrowUp','ArrowDown');
   const overviewItems = new Map();
   function overviewItem(key,label,destination) {
     const description = make('span','','mesa-flow-summary');

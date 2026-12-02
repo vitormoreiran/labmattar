@@ -343,6 +343,14 @@ export function installMesaCompor(host,closeInspector) {
   }
   library.classList.add('mesa-compor-media-settings');
   doc.body.dataset.mesaCompor = '';
+  const themeRoot = document.documentElement;
+  const syncTheme = () => {
+    doc.documentElement.dataset.mesaTheme = themeRoot.dataset.mesaTheme || 'light';
+  };
+  const themeObserver = new MutationObserver(syncTheme);
+  themeObserver.observe(themeRoot, { attributeFilter:['data-mesa-theme'] });
+  host.addEventListener('pagehide', () => themeObserver.disconnect(), { once:true });
+  syncTheme();
   const splitter=make('div','','mesa-pane-resize');
   splitter.tabIndex=0;
   splitter.setAttribute('role','separator');

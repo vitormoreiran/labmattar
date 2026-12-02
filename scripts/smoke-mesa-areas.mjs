@@ -24,6 +24,14 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     await page.getByRole('link',{name:/^Modelos do Acervo/}).click();
     const acervo=frame(page,'Acervo de modelos');
     await heading(acervo,'Acervo').waitFor();
+    const appearance=page.getByLabel('Aparência',{exact:true});
+    await appearance.selectOption('dark');
+    await acervo.locator('html[data-mesa-theme="dark"]').waitFor({state:'attached'});
+    await page.reload();
+    await acervo.locator('html[data-mesa-theme="dark"]').waitFor({state:'attached'});
+    assert.equal(await appearance.inputValue(),'dark');
+    await appearance.selectOption('light');
+    await acervo.locator('html[data-mesa-theme="light"]').waitFor({state:'attached'});
     await acervo.getByText('Escolha um modelo de página ou documento e abra uma cópia editável em Montar.',{exact:true}).waitFor();
     await button(acervo,'Proposta').click();
     assert.equal(await button(acervo,'Proposta').getAttribute('aria-pressed'),'true');

@@ -42,7 +42,12 @@ body[data-mesa-tool="apresentacao"] > .topbar {
   position:relative; inset:auto; height:auto; min-height:60px;
   display:grid; grid-template-columns:minmax(0,1fr) auto;
   gap:16px; padding:7px 18px; z-index:24;
+  background:var(--tool-paper);
 }
+body[data-mesa-tool="apresentacao"] :is(#presentationPreview > header,#presentationStatus) {
+  background:var(--tool-paper); border-color:var(--line);
+}
+body[data-mesa-tool="apresentacao"] :is(#presentationFrame,.montar-review-preview) { color-scheme:light; }
 body[data-mesa-tool="apresentacao"] #projectTitle {
   font-size:clamp(17px,1.55vw,24px); font-weight:300; margin:0; line-height:1.12;
   min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;

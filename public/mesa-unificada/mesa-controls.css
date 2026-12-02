@@ -21,6 +21,10 @@
   --mesa-disabled:#817f77;
   --mesa-danger:#9d2721;
   --mesa-success:#365c48;
+  --mesa-action-text:#fff;
+  --mesa-action-hover:#393936;
+  --mesa-action-active:#080808;
+  --mesa-overlay:#18181845;
   --mesa-control-radius:3px;
   --mesa-control-size:40px;
   --mesa-compact-size:36px;
@@ -29,7 +33,29 @@
   --mesa-gutter:32px;
   --mesa-content:1360px;
 }
-html:has(body[data-mesa-controls]) { color-scheme:light; background:var(--mesa-work-paper); }
+html:has(body:is([data-mesa-controls],[data-mesa-compor])) { color-scheme:light; background:var(--mesa-work-paper); }
+html[data-mesa-theme="dark"]:has(body:is([data-mesa-controls],[data-mesa-compor])) {
+  color-scheme:dark;
+  --mesa-work-paper:#191817;
+  --mesa-control-fill:#22211f;
+  --mesa-field:#2a2826;
+  --mesa-work-stage:#141312;
+  --mesa-control-hover:#302d2a;
+  --mesa-control-active:#3e302d;
+  --mesa-control-text:#f0ede8;
+  --mesa-control-muted:#c0bbb3;
+  --mesa-control-line:#41403b;
+  --mesa-control-edge:#8e8880;
+  --mesa-control-accent:#ff665c;
+  --mesa-focus:#9bb8ea;
+  --mesa-disabled:#929088;
+  --mesa-danger:#ff9990;
+  --mesa-success:#acd6b8;
+  --mesa-action-text:#191817;
+  --mesa-action-hover:#d7d0c7;
+  --mesa-action-active:#bdb5ab;
+  --mesa-overlay:#080807b0;
+}
 html body[data-mesa-controls]:not([data-mesa-compor]) {
   font:300 14px/1.45 var(--mesa-sans);
   font-synthesis:none;
@@ -60,7 +86,7 @@ html body[data-mesa-controls]:not([data-mesa-compor]) {
 }
 [data-mesa-controls] :is(.primary,.model-primary,.configure-action,#start-draft) {
   --button-fill:var(--mesa-control-ink); --button-border:var(--mesa-control-ink);
-  --button-text:white; --button-hover:#393936; --button-active:#080808;
+  --button-text:var(--mesa-action-text); --button-hover:var(--mesa-action-hover); --button-active:var(--mesa-action-active);
 }
 [data-mesa-controls] :is(#close-outline,#closeInspector,#mesa-editor-review) {
   --button-fill:transparent; --button-border:transparent;
@@ -146,7 +172,7 @@ body[data-mesa-controls] dialog {
   border:1px solid var(--mesa-control-edge); border-radius:var(--mesa-control-radius);
   background:var(--mesa-control-fill); color:var(--mesa-control-text); box-shadow:none;
 }
-body[data-mesa-controls] dialog::backdrop { background:#18181845; backdrop-filter:none; }
+body[data-mesa-controls] dialog::backdrop { background:var(--mesa-overlay); backdrop-filter:none; }
 .mesa-pane-resize { position:absolute; inset:0 0 0 auto; z-index:4; width:9px; cursor:col-resize; touch-action:none; }
 .mesa-pane-resize:is(:hover,:focus-visible,:active)::after {
   content:""; position:absolute; inset:0 3px; background:var(--mesa-focus);

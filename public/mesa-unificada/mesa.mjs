@@ -17,6 +17,13 @@ const tools = {
   convite:{src:'/mesa-editor/site-chapter.html?chapter=convite',title:'Editor de Apresentação por convite'},
 };
 const frames = new Map();
+const themeRoot = document.documentElement;
+new MutationObserver(() => {
+  for (const frame of frames.values()) {
+    const doc = frame.contentDocument;
+    if (doc?.body?.hasAttribute('data-mesa-controls')) doc.documentElement.dataset.mesaTheme = themeRoot.dataset.mesaTheme;
+  }
+}).observe(themeRoot, { attributeFilter:['data-mesa-theme'] });
 let compositionReady = false, portfolioReady = false;
 let pendingImage, pendingModel, pendingCreation, pendingDraft, pendingPortfolio, pendingWork;
 let portfolioProjects = [], catalogLoad;
@@ -108,7 +115,9 @@ function installEditorBar(doc,screen) {
 function styleTool(frame,screen) {
   const tool = tools[screen];
   const doc = frame.contentDocument;
-  if (!doc?.body || new URL(doc.URL).origin !== location.origin || doc.body.dataset.mesaControls!==undefined) return;
+  if (!doc?.body || new URL(doc.URL).origin !== location.origin) return;
+  doc.documentElement.dataset.mesaTheme = themeRoot.dataset.mesaTheme;
+  if (doc.body.dataset.mesaControls!==undefined) return;
   if (tool.style) doc.body.dataset.mesaTool = tool.style;
   doc.body.dataset.mesaControls = '';
   const area=screen==='obra'?'portfolio':chapterReviewTargets[screen]?'site':null;

@@ -12,7 +12,7 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.lab-tool-navig
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #labOpenDelivery {
   background: var(--mesa-control-ink) !important;
   border-color: transparent !important;
-  color: white !important;
+  color: var(--mesa-action-text) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #labOpenDelivery::after {
   content: none !important;
@@ -304,11 +304,11 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-source
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-sources button:first-child {
   background: var(--mesa-control-ink) !important;
-  color: #fff !important;
+  color: var(--mesa-action-text) !important;
   border-color: transparent !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-sources button:first-child:hover:not(:disabled) {
-  background: #39352e !important;
+  background: var(--mesa-action-hover) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-video {
   margin: 0;
@@ -474,3 +474,66 @@ html body[data-mesa-compor] dialog {
 html body[data-mesa-compor] dialog :is(button,summary,input,select,textarea):focus-visible {
   outline:2px solid var(--mesa-focus); outline-offset:2px;
 }
+
+/* Workbench chrome only. The artboard keeps the composition's own tokens. */
+html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lm-lab-inspector,.lm-acervo-dialog,dialog) {
+  --paper:var(--mesa-control-fill); --ink:var(--mesa-control-text);
+  --line:var(--mesa-control-line); --muted:var(--mesa-control-muted);
+  color:var(--mesa-control-text);
+}
+html[data-mesa-theme="dark"] body[data-mesa-compor] .lm-lab-inspector {
+  --studio-ink:var(--mesa-control-text); --studio-muted:var(--mesa-control-muted);
+  --studio-line:var(--mesa-control-line); --studio-surface:var(--mesa-control-fill);
+  --studio-control:var(--mesa-control-hover);
+  --ctrl-ink:var(--mesa-control-text); --ctrl-sub:var(--mesa-control-muted);
+  --ctrl-border:var(--mesa-control-line); --ctrl-muted:var(--mesa-control-hover);
+  --ctrl-white:var(--mesa-field);
+}
+html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] #laboratorio .lm-lab-inspector :is(button,summary,label,input,select,textarea) {
+  color:var(--mesa-control-text);
+}
+html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector :is(.lm-lab-field-title,legend) {
+  color:var(--mesa-control-text) !important;
+}
+html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-ctrl-choice-grid {
+  background:var(--mesa-work-paper) !important;
+}
+html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-motion #labMotionPlay:enabled {
+  color:var(--mesa-control-text) !important;
+}
+html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-motion #labMotionPlay:disabled {
+  color:var(--mesa-disabled) !important;
+}
+html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] #laboratorio .lm-lab-inspector :is(input:not([type=color],[type=range]),textarea,select,.lm-ctrl-choice) {
+  background:var(--mesa-field) !important;
+  border-color:var(--mesa-control-edge) !important;
+  color:var(--mesa-control-text) !important;
+}
+html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] #laboratorio .lm-lab-inspector .lm-ctrl-choice[aria-pressed="true"] {
+  background:var(--mesa-control-active) !important;
+  border-color:var(--mesa-control-accent) !important;
+}
+html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] #laboratorio .lm-lab-inspector .lm-ctrl-choice :is(.lm-ctrl-name,.lm-ctrl-meta) {
+  color:var(--mesa-control-text) !important;
+}
+html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lm-acervo-dialog,.lab-delivery-dialog,.lm-story-dialog)
+  :is(header,footer,button:not(:disabled),select,input:not([type=file],[type=checkbox],[type=radio]),textarea,
+    .lab-delivery-review,.lab-delivery-format,.lm-acervo-browser-tools,.lm-acervo-dialog-bottom,.lm-acervo-search-field,.lm-acervo-setup) {
+  color:var(--mesa-control-text); background:var(--mesa-control-fill); border-color:var(--mesa-control-line);
+}
+html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lm-acervo-dialog,.lab-delivery-dialog,.lm-story-dialog)
+  :is(button:enabled:hover,button[aria-pressed="true"],button[aria-current="true"]) {
+  background:var(--mesa-control-hover); border-color:var(--mesa-control-edge);
+}
+html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lab-delivery-dialog,.lm-acervo-dialog)
+  :is(.detail,p,small,a,output,.lm-acervo-group-heading,.lm-acervo-location-label,.lm-acervo-footer) {
+  color:var(--mesa-control-muted);
+}
+html[data-mesa-theme="dark"] body[data-mesa-compor] .lm-acervo-dialog :is(.lm-acervo-thumb,.lm-acervo-search-field) {
+  background:var(--mesa-work-stage); color:var(--mesa-control-muted);
+}
+html[data-mesa-theme="dark"] body[data-mesa-compor] :is(.lm-acervo-dialog,dialog)
+  :is(button,summary,input,select,textarea,a):focus-visible {
+  outline:2px solid var(--mesa-focus); outline-offset:2px;
+}
+html[data-mesa-theme="dark"] body[data-mesa-compor] dialog::backdrop { background:var(--mesa-overlay); }

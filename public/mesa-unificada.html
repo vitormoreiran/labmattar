@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#f7f6f2">
   <title>Mesa Unificada · LABMATTAR</title>
+  <script src="/mesa-unificada/mesa-appearance.js"></script>
   <link rel="icon" href="/identidade/M.svg">
   <link rel="stylesheet" href="/manual-headings.css">
   <link rel="stylesheet" href="/mesa-unificada/mesa.css">
@@ -25,7 +26,16 @@
         <a href="#site">Site</a>
         <a href="#portfolio">Portfólio</a>
       </nav>
-      <div class="mesa-account-controls"><span class="mesa-env">Prévia</span><button type="button" id="mesa-account" aria-haspopup="dialog">Conta</button></div>
+      <div class="mesa-preferences">
+        <div class="mesa-appearance"><label for="mesa-appearance">Aparência</label>
+          <select id="mesa-appearance">
+            <option value="system">Sistema</option>
+            <option value="light">Claro</option>
+            <option value="dark">Noturno</option>
+          </select>
+        </div>
+        <div class="mesa-account-controls"><span class="mesa-env">Prévia</span><button type="button" id="mesa-account" aria-haspopup="dialog">Conta</button></div>
+      </div>
     </div>
   </header>
   <main class="mesa-main">

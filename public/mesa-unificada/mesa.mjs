@@ -2,6 +2,7 @@ import { findModel } from '/mesa-editor/modelos-data.mjs';
 import { libraryAccount, libraryArchived, libraryChange, libraryGet, libraryHistory, libraryImportLocal, libraryList } from '/lab-project-library.mjs';
 import { installMesaTeam, makeDialog } from './team.mjs';
 import { assetURL } from '/mesa-editor/acervo-reference.mjs';
+import { formatRatioFor } from '/composicao-document.mjs';
 import { createThumbnailEngine } from './mesa-thumbnail.mjs';
 
 const get = id => document.getElementById(id);
@@ -228,6 +229,26 @@ function draftCaption(draft){
 
 const draftPreviewRecords=new WeakMap();
 const draftPreviewCache=new Map();
+const draftFormatLabels={horizontal:'16:9 horizontal',vertical:'9:16 vertical',quadrado:'1:1 quadrado',editorial:'Editorial √2:1',a4:'A4 vertical'};
+
+function describeDraftFormat(project) {
+  const pages=project?.pages;
+  const format=pages?.[0]?.composition?.pages?.[0]?.surface?.format;
+  if(!Object.hasOwn(draftFormatLabels,format))return null;
+  const mixed=pages.some(page=>page.composition?.pages?.[0]?.surface?.format!==format);
+  return {format,mixed};
+}
+
+function showDraftFormat(visual,description) {
+  const {formatCaption}=draftPreviewRecords.get(visual);
+  if(!formatCaption||!description)return;
+  const {format,mixed}=description;
+  visual.dataset.format=format;
+  formatCaption.style.setProperty('--draft-format-ratio',formatRatioFor(format).join(' / '));
+  formatCaption.textContent=mixed?'Capa '+draftFormatLabels[format]+' · Formatos mistos':draftFormatLabels[format];
+  formatCaption.hidden=false;
+}
+
 let draftEngine, draftPreviewQueue=Promise.resolve();
 const draftPreviewObserver=new IntersectionObserver(entries=>{
   for (const {target,isIntersecting} of entries) {
@@ -235,25 +256,28 @@ const draftPreviewObserver=new IntersectionObserver(entries=>{
     draftPreviewObserver.unobserve(target);
     draftPreviewQueue=draftPreviewQueue.then(async()=>{
       if(!target.isConnected||target.closest('[hidden]'))return;
-      const {draft,featured}=draftPreviewRecords.get(target);
-      const large=featured&&target.clientWidth>640;
+      const {draft,featured,formatCaption}=draftPreviewRecords.get(target);
+      const large=(featured||formatCaption)&&target.clientWidth>640;
       const version=draft.etag??draft.updatedAt;
       let cached=draftPreviewCache.get(draft.id);
       if(!cached||cached.version!==version||(large&&!cached.large)){
         const project=draft.document??(await libraryGet(draft.id,{trackVersion:false}))?.document;
         const first=project?.pages[0];
         if(!first)throw Error('Rascunho sem páginas.');
+        const format=describeDraftFormat(project);
+        showDraftFormat(target,format);
         draftEngine??=createThumbnailEngine('mesa-draft-engine').catch(error=>{
           draftEngine=null;
           throw error;
         });
         const engine=await draftEngine;
         await engine.load(project);
-        cached={version,large,image:await engine.thumbnail(first.id,large)};
+        cached={version,large,format,image:await engine.thumbnail(first.id,large)};
         draftPreviewCache.delete(draft.id);
         if(draftPreviewCache.size>=40)draftPreviewCache.delete(draftPreviewCache.keys().next().value);
         draftPreviewCache.set(draft.id,cached);
-      }
+      }else showDraftFormat(target,cached.format);
+      if(!target.isConnected)return;
       const image=node('img');
       image.alt='';
       image.src=cached.image;
@@ -266,10 +290,11 @@ const draftPreviewObserver=new IntersectionObserver(entries=>{
   }
 },{rootMargin:'180px 0px'});
 
-function draftVisual(draft,{featured=false}={}) {
+function draftVisual(draft,{featured=false,formatCaption=null}={}) {
   const visual=node('span','Carregando prévia…','draft-visual');
   visual.setAttribute('aria-hidden','true');
-  draftPreviewRecords.set(visual,{draft,featured});
+  draftPreviewRecords.set(visual,{draft,featured,formatCaption});
+  if(formatCaption)showDraftFormat(visual,describeDraftFormat(draft.document));
   draftPreviewObserver.observe(visual);
   return visual;
 }
@@ -311,15 +336,26 @@ function showHomeDrafts(drafts,error) {
 
 function fillDraftRows(id,records,empty,local=false){
   const rows=records.map(draft=>{
-    const row=node('article','','mesa-draft-row'),title=node('div');
-    title.append(node('strong',draft.name),node('small',draftCaption(draft)));
-    if(local||draft.archivedAt)row.append(title);
-    else{
-      const link=node('a','','creation-row');
+    const row=node('article','','mesa-draft-row');
+    const name=node('strong',draft.name),caption=node('small',draftCaption(draft));
+    if(local||draft.archivedAt){
+      const title=node('div');
+      title.append(name,caption);row.append(title);
+    }else{
+      const link=node('a','','draft-card');
       link.href='#montar/rascunho/'+draft.id;
-      const visual=node('span','','home-draft-visual');
-      visual.append(draftVisual(draft));
-      link.append(visual,title);row.append(link);
+      const preview=node('span','','draft-card-preview');
+      const formatCaption=node('span','','draft-card-format');
+      formatCaption.hidden=true;
+      preview.append(draftVisual(draft,{formatCaption}));
+      const copy=node('span','','draft-card-copy');
+      const details=node('span','','draft-card-details');
+      details.append(formatCaption,caption);
+      const arrow=node('span','','mesa-icon');
+      arrow.dataset.icon='next';
+      arrow.setAttribute('aria-hidden','true');
+      copy.append(name,details,arrow);
+      link.append(preview,copy);row.append(link);
     }
     if(draft.shared||local){
       const manage=actionButton(local?'Copiar para o espaço':'Gerenciar',async()=>{

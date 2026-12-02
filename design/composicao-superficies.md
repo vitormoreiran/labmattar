@@ -22,6 +22,12 @@ Esta é a referência de manutenção da identidade, não um conjunto de exemplo
 
 **Critério de manutenção:** uma correção só é oficial quando preservar a identidade visível, passar a validação estrutural e os testes de navegador do Laboratório, inclusive nos quatro formatos e na prévia móvel. As alterações são feitas sobre a fonte real em `design/` ou `public/`, nunca somente sobre uma cópia compilada.
 
+## Fechamento editorial de Composição (02/12/2026)
+
+A página pública `design/composicao.html` apresenta seis seções: Estrutura; Organização da leitura; M na composição; Imagem, cor e camadas; Enquadramentos e conjuntos de imagem; Adaptação e aplicações. As provas são estáticas, com as ampliações dos estudos documentais preservadas. A ferramenta de produção permanece no Laboratório.
+
+A curadoria é registrada em `design/composicao-imagens.json`, com 21 campos de imagem, compilados pelo processo existente de integração. A fonte A é compartilhada entre as comparações; B01–B15 identificam fotografias independentes, mas relacionadas ao mesmo projeto; C01–C05 identificam páginas completas de aplicações. As referências existentes permanecem provisórias até a seleção final. Alterar caminho, foco e descrição no registro, sem editar a geometria, as máscaras ou a tipografia. Ao substituir uma aplicação, conferir também sua legenda e os créditos. A curadoria e a revisão visual no tamanho final são necessárias antes de aprovar o capítulo.
+
 ## Interface do Laboratório
 
 O inspetor é uma ferramenta de edição, não uma repetição do manual.

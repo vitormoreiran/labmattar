@@ -62,6 +62,52 @@ html body > nav.lm-site-nav a:focus-visible { outline:1px solid currentColor; ou
   html body > nav.lm-site-nav .lm-nav-list a { transition:none; }
 }
 </style>'''
+
+def apply_composition_images(source):
+    from html import escape, unescape
+    data=json.loads(Path("design/composicao-imagens.json").read_text(encoding="utf-8"))
+    slots=data["slots"]
+    used=set()
+    def attr(tag, name, value):
+        value=escape(str(value),quote=True)
+        pattern=r'\b'+re.escape(name)+r'="[^"]*"'
+        if re.search(pattern,tag):
+            return re.sub(pattern,lambda _:name+'="'+value+'"',tag,count=1)
+        return tag[:-1]+' '+name+'="'+value+'">'
+    def render(match):
+        tag,key=match.group(0),match.group(1)
+        assert key in slots,f"Unknown composition image slot: {key}"
+        entry=slots[key]
+        used.add(key)
+        url=entry["source"]
+        assert re.fullmatch(r'/[A-Za-z0-9_./%+-]+\.(?:jpg|jpeg|png|webp|avif)',url,re.I) and '..' not in url.split('/') and not url.startswith('//'),f"Invalid local image source: {key}"
+        focus=entry.get("focus",[50,50])
+        assert len(focus)==2 and all(isinstance(n,(int,float)) and 0<=n<=100 for n in focus),f"Invalid image focus: {key}"
+        position=f"{focus[0]}% {focus[1]}%"
+        if tag.startswith("<a "):
+            return attr(tag,"href",url)
+        if tag.startswith("<img "):
+            tag=attr(tag,"src",url)
+            if not re.search(r'\balt=""',tag):
+                tag=attr(tag,"alt",entry["alt"])
+            declaration=f"object-position:{position}"
+        else:
+            tag=attr(tag,"aria-label",entry["alt"])
+            declaration=f"background-image:url('{url}');background-position:{position}"
+        style=re.search(r'\bstyle="([^"]*)"',tag)
+        prior=unescape(style.group(1)).rstrip(";") if style else ""
+        if style:
+            prior=re.sub(r"(?:^|;)\s*(?:background-image|background-position|object-position):[^;]*","",prior).strip(";")
+            tag=tag[:style.start()]+tag[style.end():]
+        return attr(tag,"style",(prior+";" if prior else "")+declaration)
+    source=re.sub(r'<(?:img|a|div)\b[^>]*\bdata-comp-slot="([^"]+)"[^>]*>',render,source)
+    assert used==set(slots),f"Composition image slots not in page: {set(slots)-used}"
+    def caption(match):
+        key=match.group(2)
+        assert key in slots and slots[key].get("caption"),f"Missing application caption: {key}"
+        return match.group(1)+escape(slots[key]["caption"])+"</p>"
+    return re.sub(r'(<p\b[^>]*\bdata-comp-caption="([^"]+)"[^>]*>)[\s\S]*?</p>',caption,source)
+
 areas={"manual.html":"simbolos","tipografia.html":"tipografia","cores.html":"cores","composicao.html":"composicao","laboratorio.html":"laboratorio","compor.html":"laboratorio","redes.html":"redes"}
 if Path("public/inicio.html").exists():
  areas["inicio.html"]="introducao"
@@ -75,6 +121,8 @@ for filename,area in areas.items():
  p=Path("public")/filename
  assert p.exists(),filename
  s=p.read_text(encoding="utf-8")
+ if area=="composicao" and filename=="composicao.html":
+  s=apply_composition_images(s)
  # Remove reviewed redundancies from the authored source rather than hiding
  # them with review-only CSS.
  if area=="introducao":

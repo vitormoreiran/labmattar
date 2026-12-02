@@ -84,7 +84,7 @@ try {
           assert.equal(await areaPage.locator('#construcao .lm-case-facts article').count(),0,
             'Construction guidance belongs in Compor, not in a fixed explanatory grid');
           assert.deepEqual(await areaPage.locator('main .lm-manual-section').evaluateAll(sections=>sections.map(section=>section.id)),
-            ['estrutura','espacamento','m-composicao','construcao','formatos','aplicacao'],
+            ['estrutura','espacamento','m-composicao','construcao','enquadramento','formatos'],
             'Composition integrates six editorial sections');
           assert.equal(await areaPage.locator('main .lm-manual-cover .eyebrow, main .lm-manual-cover .intro > p.detail').count(),0,
             'Composition opening keeps only title and introduction');
@@ -100,8 +100,12 @@ try {
             'The six detailed editorial and document studies can be enlarged');
           const captions=await areaPage.locator('main figure > figcaption.editorial-caption').count();
           assert.equal(captions,43,'All captioned composition studies use the shared editorial treatment');
+          const comparisonSources=await areaPage.locator('img[data-comp-slot="A"]').evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src')));
+          assert.ok(comparisonSources.length>=15 && new Set(comparisonSources).size===1,'All comparative photographs use one source');
+          const imageSlots=await areaPage.locator('[data-comp-slot]').evaluateAll(nodes=>[...new Set(nodes.map(node=>node.dataset.compSlot))]);
+          assert.equal(imageSlots.length,21,'Every editorial image slot is present');
           if([1440,390].includes(viewportWidth)){
-            const study=areaPage.locator('#construcao .spec-example').first();
+            const study=areaPage.locator('#relacoes-imagem .spec-example').first();
             const aspect=await study.locator('.spec').evaluate(el=>getComputedStyle(el).aspectRatio);
             const expand=study.locator('.expand-example');
             await expand.click();
@@ -208,7 +212,7 @@ try {
           'Chapter section uses the exact same editorial left axis: '+area+'/'+viewportWidth+
           ' internal='+internalX+' cover='+placement.title.left);
         if(area==='composicao.html'){
-          for(const selector of ['#construcao h2','#estrutura h2','#aplicacao h2']){
+          for(const selector of ['#construcao h2','#estrutura h2','#enquadramento h2','#formatos h2']){
             const x=await areaPage.locator(selector).evaluate(el=>el.getBoundingClientRect().left);
             assert.ok(Math.abs(x-placement.title.left)<=2,'Composition internal section shares ruler: '+selector+'/'+viewportWidth);
           }

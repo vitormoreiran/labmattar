@@ -6,6 +6,16 @@ body[data-mesa-controls] #mesa-account { display:block; max-width:min(155px,100%
 .mesa-team-dialog h2,.mesa-team-dialog h3 { margin:0; font-weight:300; }
 .mesa-team-dialog h2 { font-size:1.4rem; }
 .mesa-team-dialog h3 { font-size:1.1rem; }
+.mesa-montar-exit { width:min(480px,calc(100% - 28px)); }
+.mesa-montar-exit #mesa-montar-exit-title {
+  font:300 22px/1.2 var(--mesa-sans) !important; letter-spacing:0 !important; text-transform:none !important;
+}
+.mesa-montar-exit .mesa-team-body > p { margin:0; color:var(--mesa-control-muted); overflow-wrap:anywhere; }
+.mesa-montar-exit-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+@media(max-width:520px){
+  .mesa-montar-exit-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .mesa-montar-exit-actions > .primary { grid-column:1/-1; }
+}
 .mesa-team-body { display:grid; gap:14px; padding:18px 20px; }
 .mesa-team-dialog form { display:grid; justify-items:start; gap:12px; }
 .mesa-team-field { display:grid; gap:4px; min-width:0; width:100%; }

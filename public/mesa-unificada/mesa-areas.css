@@ -120,7 +120,7 @@ html body :is(.home-task small,.creation-row small,.create-entry small,.chapters
 .home-chapter { margin-top:24px; }
 
 /* Montar */
-.create-entry { display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:12px; }
+.create-entry { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 body[data-mesa-controls] #mesa-montar .create-entry > .index-action {
   min-height:80px; padding:14px 17px; justify-content:space-between; text-align:left;
 }

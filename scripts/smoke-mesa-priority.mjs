@@ -113,6 +113,8 @@ async function testDraftConflict(owner,editor,base,stamp){
     await button(editor,'Editar título').click();
     await editor.locator('#labRenderedTitle').fill(title);
     await button(editor,'Título').focus();
+    await text(desk(page),'Arquivo').click();
+    await button(desk(page),'Salvar alterações').click();
     return (await response).status();
   }
   assert.equal(await saveCover(owner,ownerTitle),200);
@@ -123,6 +125,7 @@ async function testDraftConflict(owner,editor,base,stamp){
   await text(desk(editor),'Arquivo').click();
   const latest=editor.waitForResponse(res=>new URL(res.url()).pathname===`/mesa-api/drafts/${id}`&&res.request().method()==='GET');
   await button(desk(editor),'Reabrir versão do espaço').click();
+  await button(dialog(editor,'Salvar alterações?'),'Sair sem salvar').click();
   assert.equal((await latest).status(),200);
   await saved(editor).waitFor({state:'attached'});
   assert.equal(await cover(editor).inputValue(),ownerTitle);

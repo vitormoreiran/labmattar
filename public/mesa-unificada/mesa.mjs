@@ -35,16 +35,17 @@ const projectCategory = get('mesa-project-category');
 const chapterReviewTargets = {gastro:'gastro',capitulo:'chapter',convite:'invitation-copy',contato:'contact'};
 const draftForm = get('mesa-create-draft'), draftName = get('draft-name');
 const references = new Set(['aleteia','poiesis','cada-corpo-abre-um-mundo']);
-let starterKind;
 const draftManager=makeDialog('mesa-draft-manager-title','Gerenciar rascunho');
 const draftDate=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'});
+let shownHash=location.hash, navigating=false, exitDecision;
+const openDesk=()=>frames.get('montar')?.contentWindow?.LabDesk;
 
 function route() {
   const [place,arg,id] = location.hash.slice(1).split('/');
   switch (place) {
     case 'acervo': return {area:'acervo',screen:'acervo'};
     case 'montar':
-      if(arg==='nova')return {area:'montar',screen:'nova',kind:id==='pagina'?'page':'presentation'};
+      if(arg==='nova'&&id!=='pagina')return {area:'montar',screen:'nova'};
       if(arg==='editar')return {area:'montar',screen:'montar'};
       if(arg==='rascunho' && /^project-[a-z0-9-]+$/i.test(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-draft',id}};
       if(arg==='referencia' && references.has(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-reference',id}};
@@ -215,6 +216,53 @@ function node(tag,text,className) {
   if (className) element.className = className;
   return element;
 }
+
+window.confirmMontarExit=function confirmMontarExit(){
+  const desk=openDesk();
+  if(!desk?.ready)return Promise.resolve(true);
+  if(exitDecision)return exitDecision;
+  exitDecision=(async()=>{
+    if(!await desk.prepareLeave())return true;
+    const prompt=makeDialog('mesa-montar-exit-title','Salvar alterações?');
+    prompt.dialog.classList.add('mesa-montar-exit');
+    const actions=node('div','','mesa-montar-exit-actions');
+    const stay=actionButton('Continuar editando',()=>prompt.dialog.close());
+    const discard=actionButton('Sair sem salvar',()=>finish(false));
+    const save=actionButton('Salvar e sair',()=>finish(true));
+    save.classList.add('primary');
+    const controls=[stay,discard,save,prompt.dialog.querySelector('header button')];
+    let busy=false;
+    async function finish(keep){
+      if(busy)return;
+      busy=true;
+      for(const control of controls)control.disabled=true;
+      prompt.status.textContent=keep?'Salvando alterações…':'Restaurando a versão salva…';
+      try{
+        if(keep)await desk.saveChanges();
+        else await desk.discardChanges();
+        prompt.dialog.close('exit');
+      }catch(error){
+        prompt.status.textContent=error.message;
+        for(const control of controls)control.disabled=false;
+        busy=false;
+        stay.focus();
+      }
+    }
+    actions.append(stay,discard,save);
+    prompt.body.append(node('p',desk.snapshot().document.name),actions);
+    prompt.dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+    return await new Promise(resolve=>{
+      prompt.dialog.addEventListener('close',()=>{
+        const confirmed=prompt.dialog.returnValue==='exit';
+        prompt.dialog.remove();
+        resolve(confirmed);
+      },{once:true});
+      prompt.dialog.showModal();
+      stay.focus();
+    });
+  })().finally(()=>{exitDecision=undefined;});
+  return exitDecision;
+};
 
 function actionButton(label,handler){
   const action=node('button',label,'index-action');
@@ -509,11 +557,8 @@ function forwardCreation() {
   pendingCreation = undefined;
 }
 
-function drawStarter(kind) {
-  if(starterKind!==kind){draftForm.reset();get('draft-feedback').textContent='';}
-  starterKind=kind;
-  get('creation-title').textContent=kind==='page'?'Nova página':'Nova apresentação';
-  const names=kind==='page'?['Página']:['Capa','Introdução'];
+function drawStarter() {
+  const names=['Capa','Introdução'];
   get('starter-sequence').replaceChildren(...names.map((name,index)=>{
     const card=node('div','','starter-page');
     const title=node('strong',index?'Introdução':draftName.value.trim()||'Título do projeto');
@@ -534,8 +579,8 @@ function forwardDraft() {
   if(!compositionReady||!pendingDraft||pendingDraft.sent)return;
   pendingDraft.sent=true;
   clearTimeout(pendingDraft.timer);
-  const {request,name,kind}=pendingDraft;
-  post('montar',{type:'mesa:new-draft',request,name,kind});
+  const {request,name}=pendingDraft;
+  post('montar',{type:'mesa:new-draft',request,name});
 }
 function finishDraft(error,id) {
   if(!pendingDraft)return;
@@ -555,7 +600,7 @@ draftForm.addEventListener('submit',event=>{
   event.preventDefault();
   const name=draftName.value.trim();
   if(!name||pendingDraft)return;
-  pendingDraft={name,kind:starterKind,request:crypto.randomUUID(),timer:setTimeout(()=>finishDraft('Montar demorou para abrir. Tente novamente.'),45_000)};
+  pendingDraft={name,request:crypto.randomUUID(),timer:setTimeout(()=>finishDraft('Montar demorou para abrir. Tente novamente.'),45_000)};
   draftName.disabled=get('start-draft').disabled=true;
   get('draft-feedback').textContent='Criando rascunho…';
   prepareDraftFrame();
@@ -581,7 +626,8 @@ function setContext(screen,action) {
 function render(event) {
   draftPreviewObserver.disconnect();
   const previousFocus = document.activeElement;
-  const {area,screen,action,kind} = route();
+  shownHash=location.hash;
+  const {area,screen,action} = route();
   if (tools[screen]) {
     frameFor(screen);
     document.body.dataset.workspace = screen;
@@ -589,7 +635,7 @@ function render(event) {
   for (const [name,section] of Object.entries(screens)) section.hidden = name!==screen;
   for (const [name,frame] of frames) frame.hidden = name!==screen;
   if ((pendingDraft||pendingWork) && screen!=='montar') prepareDraftFrame();
-  if (screen==='nova') drawStarter(kind);
+  if (screen==='nova') drawStarter();
   for (const link of document.querySelectorAll('.mesa-nav a')) {
     if (link.hash==='#'+area) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
@@ -624,7 +670,10 @@ function finishModel(error,id) {
   post('acervo',{type:'mesa:model-result',request,error});
   if (location.hash!=='#montar/editar') return;
   if (error) location.hash = 'acervo';
-  else if (/^project-[a-z0-9-]+$/i.test(id || '')) history.replaceState(null,'','#montar/rascunho/'+id);
+  else if (/^project-[a-z0-9-]+$/i.test(id || '')) {
+    shownHash='#montar/rascunho/'+id;
+    history.replaceState(null,'',shownHash);
+  }
 }
 
 function forwardModel() {
@@ -702,7 +751,41 @@ window.addEventListener('message',event=>{
   }
 });
 
-window.addEventListener('hashchange',render);
+function reportMontarExitError(error){
+  const status=frames.get('montar')?.contentDocument?.getElementById('saveState');
+  if(status)status.textContent=error.message;
+}
+document.addEventListener('click',event=>{
+  if(document.body.dataset.workspace!=='montar'||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const link=event.target.closest('a[href]');
+  if(!link||(link.target&&link.target!=='_self'))return;
+  const url=new URL(link.href);
+  if(url.origin!==location.origin||url.pathname!==location.pathname||url.search!==location.search||!url.hash||url.hash===location.hash)return;
+  event.preventDefault();
+  window.confirmMontarExit().then(allowed=>{if(allowed)location.hash=url.hash;}).catch(reportMontarExitError);
+});
+window.addEventListener('hashchange',async event=>{
+  if(navigating)return;
+  if(document.body.dataset.workspace==='montar'&&shownHash!==location.hash){
+    navigating=true;
+    try{
+      if(!await window.confirmMontarExit()){
+        history.replaceState(history.state,'',shownHash||location.pathname);
+        return;
+      }
+    }catch(error){
+      history.replaceState(history.state,'',shownHash||location.pathname);
+      reportMontarExitError(error);
+      return;
+    }finally{navigating=false;}
+  }
+  render(event);
+});
+window.addEventListener('beforeunload',event=>{
+  if(document.body.dataset.workspace==='montar'&&openDesk()?.hasUnsavedChanges()){
+    event.preventDefault();event.returnValue='';
+  }
+});
 installMesaTeam();
 const top = document.querySelector('.mesa-top');
 const topSize=new ResizeObserver(()=>document.documentElement.style.setProperty('--mesa-top-height',top.offsetHeight+'px'));

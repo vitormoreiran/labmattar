@@ -15,6 +15,7 @@ const expandedPreview = get('model-preview-dialog');
 const previous = get('model-prev'), next = get('model-next');
 const options = new Map();
 let selected = models[0], pageIndex = 0, pending;
+const previewURL = (model,page) => '/mesa-editor/modelos/'+model.id+'-'+page+'.webp?format='+model.format+'&rev=20261202';
 
 function element(tag,text,className) {
   const node = document.createElement(tag);
@@ -30,7 +31,7 @@ function showPage(index) {
   const {width,height} = dimensionsFor(selected.format,1920);
   previewImage.width = width;
   previewImage.height = height;
-  previewImage.src = '/mesa-editor/modelos/'+selected.id+'-'+(index+1)+'.webp?format='+selected.format;
+  previewImage.src = previewURL(selected,index+1);
   get('model-page').textContent = page.name;
   get('model-page-count').textContent = (index+1)+' / '+selected.pages.length;
   previous.disabled = index === 0;
@@ -80,7 +81,7 @@ if (window.top === window) {
       visual.toggleAttribute('data-stack',sheets>1);
       for(let page=sheets;page>=1;page--){
         const image=element('img');
-        image.src='/mesa-editor/modelos/'+model.id+'-'+page+'.webp?format='+model.format;
+        image.src=previewURL(model,page);
         image.alt='';
         visual.append(image);
       }

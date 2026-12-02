@@ -25,10 +25,12 @@ export function createModelProject(model, name, {state,photoCatalog}, {blank=fal
     const layout=blank?{margin:9,width:100,position:50,scale:84}:{...model.layout,...page.layout};
     const body=blank?'':page.body || '';
     const bodyFields=blank?undefined:page.fields;
+    const image=blank?undefined:page.image;
     return createPage({
       id:'page-'+crypto.randomUUID(),name:page.name,photoCatalog,maxEdge:1920,
       state:{
         ...base,color:blank?'black':page.color||'neutral',inkColor:blank?'white':page.ink||'black',
+        ...(image&&{background:'photo',photo:image.id,photoContrast:image.contrast,focusY:image.focusY}),
         margin:layout.margin,textWidth:layout.width,textPositionY:layout.position,titleScale:layout.scale,
         type:blank?'perpetua':page.titleFonts?'alternada':'perpetua',titleFonts:blank?[]:page.titleFonts||[],
         title:blank?name:page.title,body,bodyFields,bodyMode:body||bodyFields?.length?'visivel':'oculto',

@@ -71,7 +71,7 @@ export async function testMesaMatrixTransfer(browser,base){
     assert.equal(await clip.getAttribute('src'),'/mesa-media/'+key);
     await button(lab,'Página anterior').click();
     assert.match(await editor.locator('#labRenderedTitle').textContent(),/experiência/i);
-    assert.equal(await clip.count(),0);
+    await clip.waitFor({state:'detached'});
     await button(lab,'Próxima página').click();
     await clip.waitFor();
     await lab.locator('.montar-files summary').click();

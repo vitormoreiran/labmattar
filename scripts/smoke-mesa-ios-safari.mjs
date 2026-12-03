@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import {setTimeout} from 'node:timers/promises';
+import {testCardOnIPhone} from './smoke-mesa-ios-card.mjs';
 
 const preview='https://labmattar-mesa-previa.vitormoreiran.workers.dev';
 const wd='http://127.0.0.1:4723';
+const cardOnly=process.argv.includes('--cartao');
 
 async function request(path,method='GET',body){
-  const response=await fetch(wd+path,{method,signal:AbortSignal.timeout(path==='/session'?180000:60000),
+  const response=await fetch(wd+path,{method,signal:AbortSignal.timeout(path==='/session'?480000:60000),
     ...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
   const value=(await response.json()).value;
   if(!response.ok)throw Error(path+': '+(value?.message||response.status));
@@ -26,7 +28,8 @@ const {sessionId,capabilities}=await request('/session','POST',{capabilities:{al
   browserName:'Safari',platformName:'iOS','appium:automationName':'XCUITest',
   'appium:udid':process.env.MESA_IOS_UDID,'appium:safariInitialUrl':preview,
   'appium:isHeadless':true,'appium:noReset':true,
-  'appium:autoAcceptAlerts':true,'appium:wdaLaunchTimeout':120000,
+  'appium:autoAcceptAlerts':!cardOnly,'appium:wdaLaunchTimeout':360000,'appium:showXcodeLog':true,
+  ...(cardOnly?{'appium:connectHardwareKeyboard':false,'appium:forceSimulatorSoftwareKeyboardPresence':true}:{}),
 }}});
 assert.match(capabilities.platformName,/^ios$/i);
 console.log('Safari do simulador: '+JSON.stringify({platformName:capabilities.platformName,browserVersion:capabilities.browserVersion,device:capabilities['safari:deviceName']}));
@@ -39,7 +42,7 @@ async function deviceInput(action,args){
   const id=await send('/context');
   try {
     await send('/context','POST',{name:'NATIVE_APP'});
-    await js('mobile: '+action,[args]);
+    return await js('mobile: '+action,args?[args]:[]);
   } finally {
     await send('/context','POST',{name:id});
   }
@@ -82,7 +85,7 @@ async function activateControl(selector){
   await intoDesk();
 }
 
-try{
+async function testDeskOnIPhone(){
   await send('/url','POST',{url:preview+'/mesa-unificada#montar/referencia/aleteia'});
   await until(()=>js("return !!document.querySelector('iframe[title=\"Laboratório de Composição\"]')?.contentDocument?.querySelector('#montar-stage-outline[aria-expanded=\"false\"]')"),
     'A lista de páginas da Aleteia não ficou disponível no iPhone.');
@@ -167,6 +170,11 @@ try{
   await until(()=>js("return document.activeElement.id==='montar-stage-outline' && document.activeElement.getAttribute('aria-expanded')==='false'"),
     'O foco do Safari não voltou ao botão Páginas.');
   console.log('Safari no iPhone: arraste por toque em duas páginas da Aleteia e retorno do foco ao fechar Páginas.');
+}
+
+try{
+  if(cardOnly)await testCardOnIPhone({send,js,until,deviceInput,preview});
+  else await testDeskOnIPhone();
 }finally{
   await send('','DELETE');
 }

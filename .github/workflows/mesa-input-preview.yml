@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/mesa-input-preview.yml'
       - 'scripts/smoke-mesa-ios-safari.mjs'
+      - 'scripts/smoke-mesa-ios-card.mjs'
       - 'scripts/smoke-mesa-keyboard.mjs'
       - 'public/lab-desk.mjs'
       - 'public/mesa-unificada/mesa-compor.mjs'
@@ -55,7 +56,7 @@ jobs:
   safari-iphone:
     if: github.ref == 'refs/heads/preview/mesa-unificada'
     runs-on: macos-15
-    timeout-minutes: 22
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,8 +79,8 @@ jobs:
           echo "Iniciando o simulador $udid."
           xcrun simctl bootstatus "$udid" -b
           echo "MESA_IOS_UDID=$udid" >> "$GITHUB_ENV"
-      - name: Conferir toque e foco no Safari do iOS
-        timeout-minutes: 9
+      - name: Instalar o Appium e iniciar a automação do Safari
+        timeout-minutes: 7
         run: |
           export APPIUM_HOME="$RUNNER_TEMP/mesa-appium"
           npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/mesa-appium-bin" appium@2.19.0
@@ -92,4 +93,21 @@ jobs:
             if [ "$attempt" = 30 ]; then tail -100 "$log"; exit 1; fi
             sleep 1
           done
+      - name: Testar teclado do iOS e download do Cartão MATTAR
+        timeout-minutes: 16
+        run: |
+          mkdir -p "$RUNNER_TEMP/mesa-ios-card"
+          MESA_IOS_EVIDENCE="$RUNNER_TEMP/mesa-ios-card" node scripts/smoke-mesa-ios-safari.mjs --cartao || { tail -100 "$RUNNER_TEMP/mesa-appium.log"; exit 1; }
+      - name: Guardar evidências do Cartão no iPhone
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mesa-cartao-safari-iphone
+          path: ${{ runner.temp }}/mesa-ios-card
+          if-no-files-found: ignore
+      - name: Conferir toque e foco no Safari do iOS
+        if: ${{ !cancelled() }}
+        timeout-minutes: 9
+        run: |
+          log="$RUNNER_TEMP/mesa-appium.log"
           node scripts/smoke-mesa-ios-safari.mjs || { tail -100 "$log"; exit 1; }

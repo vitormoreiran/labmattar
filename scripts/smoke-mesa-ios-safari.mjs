@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {request as httpRequest} from 'node:http';
 import {setTimeout} from 'node:timers/promises';
 import {testCardOnIPhone} from './smoke-mesa-ios-card.mjs';
 
@@ -7,11 +8,21 @@ const wd='http://127.0.0.1:4723';
 const cardOnly=process.argv.includes('--cartao');
 
 async function request(path,method='GET',body){
-  const response=await fetch(wd+path,{method,signal:AbortSignal.timeout(path==='/session'?480000:60000),
-    ...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
-  const value=(await response.json()).value;
-  if(!response.ok)throw Error(path+': '+(value?.message||response.status));
-  return value;
+  const payload=body&&JSON.stringify(body);
+  return new Promise((resolve,reject)=>{
+    const http=httpRequest(wd+path,{method,signal:AbortSignal.timeout(path==='/session'?720000:60000),
+      ...(payload?{headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(payload)}}:{})},async response=>{
+      try{
+        let json='';
+        for await(const chunk of response)json+=chunk;
+        const {value}=JSON.parse(json);
+        if(response.statusCode>=400)throw Error(path+': '+(value?.message||response.statusCode));
+        resolve(value);
+      }catch(error){reject(error);}
+    });
+    http.on('error',reject);
+    http.end(payload);
+  });
 }
 
 async function until(check,message,timeout=30000){
@@ -27,8 +38,9 @@ async function until(check,message,timeout=30000){
 const {sessionId,capabilities}=await request('/session','POST',{capabilities:{alwaysMatch:{
   browserName:'Safari',platformName:'iOS','appium:automationName':'XCUITest',
   'appium:udid':process.env.MESA_IOS_UDID,'appium:safariInitialUrl':preview,
-  'appium:isHeadless':true,'appium:noReset':true,
-  'appium:autoAcceptAlerts':!cardOnly,'appium:wdaLaunchTimeout':360000,'appium:showXcodeLog':true,
+  'appium:isHeadless':!cardOnly,'appium:noReset':true,
+  'appium:autoAcceptAlerts':!cardOnly,'appium:wdaLaunchTimeout':480000,'appium:wdaStartupRetries':1,'appium:showXcodeLog':true,
+  'appium:webviewConnectTimeout':90000,'appium:webviewConnectRetries':60,
   ...(cardOnly?{'appium:connectHardwareKeyboard':false,'appium:forceSimulatorSoftwareKeyboardPresence':true}:{}),
 }}});
 assert.match(capabilities.platformName,/^ios$/i);

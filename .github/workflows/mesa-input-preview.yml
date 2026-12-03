@@ -94,10 +94,15 @@ jobs:
             sleep 1
           done
       - name: Testar teclado do iOS e download do Cartão MATTAR
-        timeout-minutes: 16
+        timeout-minutes: 20
         run: |
+          set -o pipefail
           mkdir -p "$RUNNER_TEMP/mesa-ios-card"
-          MESA_IOS_EVIDENCE="$RUNNER_TEMP/mesa-ios-card" node scripts/smoke-mesa-ios-safari.mjs --cartao || { tail -100 "$RUNNER_TEMP/mesa-appium.log"; exit 1; }
+          xcrun simctl openurl "$MESA_IOS_UDID" "https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#montar/cartao"
+          if ! MESA_IOS_EVIDENCE="$RUNNER_TEMP/mesa-ios-card" node scripts/smoke-mesa-ios-safari.mjs --cartao 2>&1 | tee "$RUNNER_TEMP/mesa-ios-card/teste.log"; then
+            tail -100 "$RUNNER_TEMP/mesa-appium.log"
+            exit 1
+          fi
       - name: Guardar evidências do Cartão no iPhone
         if: always()
         uses: actions/upload-artifact@v4
@@ -106,7 +111,6 @@ jobs:
           path: ${{ runner.temp }}/mesa-ios-card
           if-no-files-found: ignore
       - name: Conferir toque e foco no Safari do iOS
-        if: ${{ !cancelled() }}
         timeout-minutes: 9
         run: |
           log="$RUNNER_TEMP/mesa-appium.log"

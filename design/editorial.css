@@ -54,3 +54,9 @@ body:has(.lm-root){margin:0;background:#f7f6f2}
 .lm-root .lm-site-nav a[aria-current=page]{border-color:var(--lm-ink)}
 .lm-root .lm-site-nav a:hover{text-decoration:underline;text-underline-offset:5px}
 @media(max-width:600px){.lm-root .lm-site-nav{justify-content:space-between;gap:9px;font-size:10px}}
+
+.lm-startup{min-height:100dvh}
+.lm-startup section{width:min(100%,480px);margin:auto;padding:28px 0}
+.lm-startup h1{margin:0;font-size:clamp(30px,5vw,54px);font-weight:300;line-height:1.08;text-transform:uppercase}
+.lm-startup p{margin:14px 0 0;color:var(--lm-muted);font-size:16px}
+.lm-startup button{min-height:44px;margin-top:20px}

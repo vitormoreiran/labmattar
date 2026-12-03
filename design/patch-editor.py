@@ -13,7 +13,7 @@ content = content.replace(
 )
 content = content.replace(
     'export default function Home() {',
-    'export default function Home() {\n  const [editorial,setEditorial]=useState(true);',
+    'export default function Home() {\n  const [editorial,setEditorial]=useState(true);\n  const [startupFailed,setStartupFailed]=useState(false);',
     1,
 )
 
@@ -23,6 +23,8 @@ begin = '''  return <>{editorial ? <EditorialAssembly
     time={time}
     totalDuration={totalDuration}
     ready={geometryReady}
+    startupFailed={startupFailed}
+    retryStartup={()=>window.location.reload()}
     playing={playing}
     loop={loop}
     inputRef={input}
@@ -75,21 +77,56 @@ content = content.replace(
     1,
 )
 
-# Identity-first: load the actual M and nine vessels, not the previous eight generic presets.
-# Only skip an existing project when it is the old bundled sample; preserve custom saved work.
+# Keep the editorial shell in its loading state until real geometry is available.
+startup = '''  useEffect(()=>{let active=true;(async()=>{try{
+    await loadMorphEngine();
+    const raw=localStorage.getItem(PROJECT_KEY);
+    if(raw){
+      const saved=JSON.parse(raw);'''
+assert startup in content
+content = content.replace(startup, '''  useEffect(()=>{
+    let active=true;
+    const controller=new AbortController();
+    const timer=window.setTimeout(()=>{
+      controller.abort();
+      if(active)setStartupFailed(true);
+    },25000);
+    (async()=>{try{
+    let raw:string|null=null,saved;
+    try{
+      raw=localStorage.getItem(PROJECT_KEY);
+      saved=raw?JSON.parse(raw):null;
+    }catch{/* a entrada inválida fica disponível no navegador */}
+    if(saved){''', 1)
+content = content.replace(
+    '        const savedDurations=',
+    '''        await loadMorphEngine();
+        if(!active||controller.signal.aborted)return;
+        const savedDurations=''', 1,
+)
+content = content.replace('setTime(0);return;\n      }', 'setTime(0);setHydrated(true);return;\n      }', 1)
+# Seed with the actual M and nine vessels while preserving existing projects.
 content = content.replace(
     'if(Array.isArray(saved.assets)&&saved.assets.length>=2){',
-    'if(Array.isArray(saved.assets)&&saved.assets.length>=2 && !saved.assets.every((a:VectorAsset)=>/^Estado [0-9]+$/.test(a.name))){',
+    'if(Array.isArray(saved.assets)&&saved.assets.length>=2'
+    ' && saved.assets.every((a:VectorAsset)=>typeof a?.name==="string" && typeof a.viewBox==="string" && Array.isArray(a.contours) && a.contours.length && a.contours.every(path=>typeof path==="string"))'
+    ' && !saved.assets.every((a:VectorAsset)=>/^Estado [0-9]+$/.test(a.name))){',
     1,
 )
 old_start = content.index('    let legacySaved:Record<string,unknown>|null=null;')
 old_end = content.index('    if(active){',old_start)
 replacement = """    const names=["M.svg",...Array.from({length:9},(_,i)=>`vaso_${String(i+1).padStart(2,"0")}.svg`)];
-    const cleanAssets:VectorAsset[]=await Promise.all(names.map(async name=>{
-      const response=await fetch(`/identidade/${name}`);
-      if(!response.ok)throw new Error(`Vetor oficial ausente: ${name}`);
-      return parseSvg(await response.text(),name==="M.svg"?"M":`Vaso ${name.slice(5,7)}`);
-    }));
+    const [files]=await Promise.all([
+      Promise.all(names.map(async name=>{
+        const response=await fetch(`/identidade/${name}`,{signal:controller.signal});
+        if(!response.ok)throw new Error(`Vetor oficial indisponível: ${name}`);
+        return {markup:await response.text(),name:name==="M.svg"?"M":`Vaso ${name.slice(5,7)}`};
+      })),
+      loadMorphEngine(),
+    ]);
+    if(!active||controller.signal.aborted)return;
+    const cleanAssets=await Promise.all(files.map(({markup,name})=>parseSvg(markup,name)));
+    if(!active||controller.signal.aborted)return;
     const durationsNext=Array.from({length:cleanAssets.length-1},()=>2.5);
     const densityNext=500,scaleModeNext:"bounds"="bounds",paddingNext=14;
     const easingsNext=durationsNext.map(()=>"smooth" as EaseName);
@@ -99,6 +136,27 @@ replacement = """    const names=["M.svg",...Array.from({length:9},(_,i)=>`vaso_
     const exportQualityNext:ExportQuality="maximum",exportSvgLoopNext=false,roundnessNext=55;
 """
 content = content[:old_start]+replacement+content[old_end:]
+# A failed request must not enable the motor with provisional states.
+end_of_startup = '  }catch{/* mantém o projeto padrão */}finally{if(active)setHydrated(true)}})();return()=>{active=false}},[]);'
+assert end_of_startup in content
+content = content.replace(end_of_startup, '''    setHydrated(true);
+    }catch{
+      if(active)setStartupFailed(true);
+    }finally{
+      window.clearTimeout(timer);
+      controller.abort();
+    }})();
+    return ()=>{
+      active=false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  },[]);''', 1)
+# Cache only a fresh starter, and keep a stored draft intact when recovery is needed.
+cache_start = content.index('      localStorage.setItem(PROJECT_KEY,JSON.stringify({assets:cleanAssets')
+cache_end = content.index('\n', cache_start)
+cache_line = content[cache_start:cache_end].strip()
+content = content[:cache_start] + '      if(raw===null){try{' + cache_line + '}catch{/* armazenamento indisponível */}}' + content[cache_end:]
 # The timeline must not simply skip to a static frame when a vessel is selected.
 content = content.replace(
     '    go={goState}',
@@ -118,7 +176,8 @@ content = content.replace(
     1,
 )
 # Avoid resetting to a vector display that omits the active morph during the transition.
-assert 'const cleanAssets:VectorAsset[]=await Promise.all(names.map' in content
+assert 'const cleanAssets=await Promise.all(files.map' in content
+assert 'setTime(0);setHydrated(true);return;' in content
 
 
 # Topology correction for compound SVG paths and unmatched holes.

@@ -17,12 +17,26 @@ async function download(button){
  assert.equal(await file.failure(),null);
  return readFile(await file.path(),'utf8');
 }
+let releaseVector;
 try {
+ if(mesa){
+   const blocked=new Promise(resolve=>{releaseVector=resolve;});
+   await page.route('**/identidade/vaso_09.svg',async route=>{
+     await blocked;
+     await route.fulfill({status:503});
+   },{times:1});
+ }
  const response=await page.goto(report.url,{waitUntil:'networkidle'});
  assert.equal(response.status(),200);
  if(mesa){
    await page.getByRole('link',{name:/Matriz Vetorial/}).click();
    await page.waitForURL(url=>url.hash==='#montar/matriz');
+   await matrix.getByText('Carregando os vetores da Matriz…',{exact:true}).waitFor();
+   assert.equal(await matrix.locator('.lm-state').count(),0);
+   releaseVector();
+   await matrix.getByRole('alert').getByText('Não foi possível carregar a Matriz Vetorial.',{exact:true}).waitFor();
+   assert.equal(await matrix.locator('.lm-state').count(),0);
+   await matrix.getByRole('button',{name:'Tentar novamente',exact:true}).click();
  }
  await matrix.locator('.lm-root[aria-busy="false"]').waitFor({timeout:60000});
  if(mesa){
@@ -86,6 +100,7 @@ try {
  await page.screenshot({path:'symbols-proof/editor-built-failure.png'}).catch(()=>{});
  throw error;
 } finally {
+ releaseVector?.();
  await writeFile('symbols-proof/editor-built-report.json',JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));await browser.close();
 }

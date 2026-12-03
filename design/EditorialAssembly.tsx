@@ -6,6 +6,7 @@ type StateItem={name:string;viewBox:string;contours:string[]};
 type Props={
   assets:StateItem[];selected:number;time:number;totalDuration:number;
   playing:boolean;ready:boolean;loop:boolean;
+  startupFailed:boolean;retryStartup:()=>void;
   render:ReactNode;
   go:(index:number)=>void;seek:(time:number)=>void;
   play:()=>void;previous:()=>void;next:()=>void;
@@ -20,6 +21,14 @@ export default function EditorialAssembly(p:Props){
   const [mode,setMode]=useState<"observar"|"montar"|"corresponder">("observar");
   const [expanded,setExpanded]=useState(false);
   const current=p.assets[p.selected];
+  if(!p.ready)return <main className="lm-root lm-startup" aria-busy={!p.startupFailed}>
+    <section aria-labelledby="lm-startup-title">
+      <h1 id="lm-startup-title">Matriz Vetorial</h1>
+      {p.startupFailed
+        ? <><p role="alert">Não foi possível carregar a Matriz Vetorial.</p><button type="button" className="lm-chip" onClick={p.retryStartup}>Tentar novamente</button></>
+        : <p role="status">Carregando os vetores da Matriz…</p>}
+    </section>
+  </main>;
   return <main className="lm-root" aria-busy={!p.ready}>
     <nav className="lm-site-nav" aria-label="Sistemas da identidade LABMATTAR"><a href="/manual.html" aria-current="page">01 / SÍMBOLOS</a><a href="/tipografia.html">02 / TIPOGRAFIA</a><a href="/cores.html">03 / CORES</a><a href="/composicao.html">04 / COMPOSIÇÃO</a></nav>
     <header className="lm-mast"><a href="/manual.html" className="lm-wordmark">LABMATTAR</a><div className="lm-topright">SISTEMA VETORIAL<span>IDENTIDADE / 2026</span></div></header>

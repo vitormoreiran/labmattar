@@ -15,6 +15,10 @@ export function portfolioVideoURL(key) {
   return typeof key==='string'&&portfolioVideo.test(key)?'/mesa-video/'+key:null;
 }
 
+export function libraryVideoURL(key) {
+  return typeof key==='string'&&/^acervo\/[a-f0-9]{64}\.mp4$/.test(key)?assetURL(key):null;
+}
+
 export function mesaPhotoKey(uri) {
   if (typeof uri !== 'string' || !uri.startsWith(prefix)) return null;
   const key = uri.slice(prefix.length);

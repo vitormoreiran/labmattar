@@ -1,5 +1,6 @@
-import {assetURL,mesaPhotoKey} from './mesa-editor/acervo-reference.mjs';
+import {assetURL,libraryVideoURL,mesaPhotoKey} from './mesa-editor/acervo-reference.mjs';
 import {pickMesaMedia} from './mesa-editor/acervo.mjs';
+import {createClip} from './lab-sequence.mjs';
 import {findModel} from './mesa-editor/modelos-data.mjs';
 import {createModelProject} from './mesa-editor/modelos-projeto.mjs';
 import {checkProjectBytes} from './lab-project-lifecycle.mjs';
@@ -662,8 +663,12 @@ function connectMesaLibrary(){
   choose.type='button';choose.textContent='Imagem de fundo';
   const button=document.createElement('button');
   button.type='button';button.id='montar-apply-portfolio';button.textContent='Aplicar imagem do Portfólio';button.hidden=true;
+  const matrixButton=document.createElement('button');
+  matrixButton.type='button';
+  matrixButton.textContent='Inserir animação da Matriz';
+  matrixButton.hidden=true;
   const pageMenu=$('montar-more-options');
-  pageMenu.append($('duplicate'),$('back'),$('forward'),$('undo'),choose,button,$('newSection'),sectionEdit,$('remove'));
+  pageMenu.append($('duplicate'),$('back'),$('forward'),$('undo'),choose,button,matrixButton,$('newSection'),sectionEdit,$('remove'));
   const more=pageMenu.closest('details');
   for(const menu of [files,more]){
     menu.addEventListener('toggle',()=>{if(menu.open)(menu===files?more:files).open=false;});
@@ -678,7 +683,38 @@ function connectMesaLibrary(){
   host.document.addEventListener('pointerdown',closeMenus);
   setMode('desk');
   render();
-  let importedImage;
+  let importedImage,pendingMatrixKey;
+  matrixButton.onclick=()=>run(async()=>{
+    const key=pendingMatrixKey;
+    if(!key||matrixButton.disabled)return;
+    if(!/^project-[a-z0-9-]+$/i.test(currentKey))throw Error('Abra um rascunho editável para inserir a animação.');
+    const draft=currentKey,pageId=selectedId;
+    matrixButton.disabled=true;
+    try{
+      const response=await fetch(libraryVideoURL(key),{method:'HEAD'});
+      if(!response.ok||response.headers.get('content-type')!=='video/mp4')throw Error('A animação está indisponível neste espaço. Volte à Matriz e envie novamente.');
+      await flushText();
+      await native(async()=>{
+        if(currentKey!==draft||selectedId!==pageId)throw Error('A página mudou. Selecione o destino e insira a animação novamente.');
+        const next=api.snapshot().document;
+        const page=next.pages.find(item=>item.id===pageId);
+        if(!page)throw Error('A página selecionada não está disponível.');
+        const clips=page.clips??=[];
+        if(clips.length>=8)throw Error('A página já tem oito vídeos. Escolha outra página.');
+        if(!clips.some(clip=>clip.provider==='mesa-library'&&clip.fileId===key)){
+          const clip=createClip({kind:'video',provider:'mesa-library',id:key,name:'Animação da Matriz',mimeType:'video/mp4'},'clip-'+crypto.randomUUID());
+          Object.assign(clip,{x:54,y:14,width:40,aspect:1});
+          clips.push(clip);
+          await apply(next,pageId);
+        }
+      });
+      if(key===pendingMatrixKey){
+        pendingMatrixKey=undefined;matrixButton.hidden=true;
+        window.parent.postMessage({type:'mesa:matrix-video-used',key},location.origin);
+      }
+      toast('Animação inserida na página. Salve as alterações para manter o vídeo.');
+    }finally{matrixButton.disabled=false;}
+  });
   async function applyToPage(uri,name){
     const photoKey=mesaPhotoKey(uri);
     if(!photoKey)throw Error('Referência de imagem inválida.');
@@ -707,6 +743,13 @@ function connectMesaLibrary(){
   });
   window.addEventListener('message',async event=>{
     if(event.origin!==location.origin||event.source!==window.parent)return;
+    if(event.data?.type==='mesa:matrix-video-ready'){
+      const key=event.data.key;
+      if(!libraryVideoURL(key)||pendingMatrixKey===key)return;
+      pendingMatrixKey=key;matrixButton.hidden=false;
+      toast('Escolha a página e use Inserir animação da Matriz em Mais ações.');
+      return;
+    }
     if(event.data?.type==='mesa:new-draft'){
       const {name,request}=event.data;
       let error;

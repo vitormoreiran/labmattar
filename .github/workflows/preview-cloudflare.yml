@@ -70,6 +70,7 @@ on:
       - 'scripts/mesa-cada-corpo-publicado.json'
       - 'scripts/mesa-capitulo-4-previa.html'
       - 'scripts/smoke-mesa-video.mjs'
+      - 'scripts/smoke-mesa-matrix-transfer.mjs'
       - 'scripts/smoke-mesa-workbench.mjs'
       - 'scripts/smoke-mesa-areas.mjs'
       - 'scripts/smoke-mesa-priority.mjs'
@@ -360,6 +361,10 @@ jobs:
         env:
           MESA_URL: https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#montar
         run: node scripts/smoke-matrix-browser.mjs
+      - name: Validar animação da Matriz no Montar com a Aleteia
+        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        timeout-minutes: 7
+        run: node scripts/smoke-mesa-matrix-transfer.mjs
       - name: Validar edição, convites e documentos A4 da Aleteia
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         timeout-minutes: 8

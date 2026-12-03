@@ -1,7 +1,7 @@
 import { findModel } from '/mesa-editor/modelos-data.mjs';
 import { libraryAccount, libraryArchived, libraryChange, libraryGet, libraryHistory, libraryImportLocal, libraryList } from '/lab-project-library.mjs';
 import { installMesaTeam, makeDialog } from './team.mjs';
-import { assetURL } from '/mesa-editor/acervo-reference.mjs';
+import { assetURL, libraryVideoURL } from '/mesa-editor/acervo-reference.mjs';
 import { formatRatioFor } from '/composicao-document.mjs';
 import { createThumbnailEngine } from './mesa-thumbnail.mjs';
 
@@ -14,13 +14,20 @@ const tools = {
   obra:{src:'/mesa-editor/portfolio.html',title:'Editor do Portfólio',style:'aleteia'},
   montar:{src:'/montar.html?modelo=aleteia&mesa=1#laboratorio',title:'Laboratório de Composição',style:'apresentacao'},
   cartao:{src:'/assinatura-email.html?origem=mesa',title:'Cartão MATTAR',style:'cartao'},
-  matriz:{src:'/editor/',title:'Matriz Vetorial'},
+  matriz:{src:'/editor/?mesa=1',title:'Matriz Vetorial'},
   capitulo:{src:'/mesa-editor/chapter.html',title:'Editor de Como trabalhamos'},
   contato:{src:'/mesa-editor/contact.html',title:'Editor de Contato'},
   gastro:{src:'/mesa-editor/site-chapter.html?chapter=gastro',title:'Editor de Gastroperformance'},
   convite:{src:'/mesa-editor/site-chapter.html?chapter=convite',title:'Editor de Apresentação por convite'},
 };
 const frames = new Map();
+const matrixVideoKey='mesa-matrix-video-v1';
+const matrixVideoName='Animação da Matriz';
+let pendingMatrixVideo,matrixUpload=false;
+try{
+  const key=sessionStorage.getItem(matrixVideoKey);
+  if(libraryVideoURL(key))pendingMatrixVideo=key;
+}catch{/* A transferência continua disponível nesta aba. */}
 const themeRoot = document.documentElement;
 new MutationObserver(() => {
   for (const frame of frames.values()) {
@@ -620,6 +627,39 @@ function post(screen,data) {
   frames.get(screen)?.contentWindow.postMessage(data,location.origin);
 }
 
+function forwardMatrixVideo(){
+  get('mesa-matrix-ready').hidden=!pendingMatrixVideo;
+  if(pendingMatrixVideo&&compositionReady&&route().screen==='montar')
+    post('montar',{type:'mesa:matrix-video-ready',key:pendingMatrixVideo});
+}
+
+async function receiveMatrixVideo({request,video}){
+  if(typeof request!=='string'||route().screen!=='matriz')return;
+  const respond=error=>post('matriz',{type:'mesa:matrix-video-result',request,error});
+  if(matrixUpload){respond('Aguarde o envio anterior terminar.');return;}
+  if(!(video instanceof Blob)||video.type!=='video/mp4'||!video.size||video.size>8*1024*1024){
+    respond('A animação precisa ser um MP4 de até 8 MB.');return;
+  }
+  matrixUpload=true;
+  try{
+    const signal=AbortSignal.timeout(50000);
+    const session=await fetch('/mesa-api/acervo',{signal});
+    if(!session.ok)throw Error('Não foi possível abrir o acervo da Mesa.');
+    await session.body?.cancel();
+    const response=await fetch('/mesa-api/acervo/upload?type=video',{
+      method:'POST',signal,headers:{'Content-Type':'video/mp4','X-Mesa-File-Name':encodeURIComponent(matrixVideoName+'.mp4')},body:video,
+    });
+    const {key,error}=await response.json();
+    if(!response.ok||!libraryVideoURL(key))throw Error(error||'Não foi possível guardar a animação na Mesa.');
+    pendingMatrixVideo=key;
+    try{sessionStorage.setItem(matrixVideoKey,key);}catch{/* O vídeo permanece disponível nesta aba. */}
+    respond();
+    if(route().screen==='matriz')location.hash='montar';
+    else forwardMatrixVideo();
+  }catch(error){respond(error.name==='TimeoutError'?'O envio demorou demais. Tente novamente.':error.message);}
+  finally{matrixUpload=false;}
+}
+
 function forwardPortfolio() {
   if (!portfolioReady || !pendingPortfolio) return;
   post('obra',{type:'mesa:select-portfolio',...pendingPortfolio});
@@ -727,6 +767,7 @@ function render(event) {
   pendingCreation = screen==='montar' ? action : undefined;
   forwardPortfolio();
   forwardCreation();
+  forwardMatrixVideo();
   if (screen==='inicio'||screen==='montar-inicio') showDrafts(screen);
   if (screen==='portfolio') loadCatalog();
 }
@@ -783,6 +824,10 @@ function finishWork(error,id) {
 window.addEventListener('message',event=>{
   if (event.origin!==location.origin) return;
   const data = event.data;
+  if(event.source===frames.get('matriz')?.contentWindow&&data?.type==='mesa:matrix-video'){
+    void receiveMatrixVideo(data);
+    return;
+  }
   if (event.source===frames.get('acervo')?.contentWindow && data?.type==='mesa:create-from-model') {
     const {id,name,request} = data;
     if (pendingModel || !findModel(id) || typeof name!=='string' || !name.trim() || name.length>120 || typeof request!=='string') return;
@@ -819,6 +864,12 @@ window.addEventListener('message',event=>{
       forwardCreation();
       forwardDraft();
       forwardWork();
+      forwardMatrixVideo();
+    }
+    if(data?.type==='mesa:matrix-video-used'&&data.key===pendingMatrixVideo){
+      pendingMatrixVideo=undefined;
+      try{sessionStorage.removeItem(matrixVideoKey);}catch{/* A transferência foi encerrada. */}
+      forwardMatrixVideo();
     }
     if (data?.type==='mesa:model-result' && pendingModel?.request===data.request) finishModel(data.error,data.id);
     if (data?.type==='mesa:draft-result' && pendingDraft?.request===data.request) finishDraft(data.error,data.id);

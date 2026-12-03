@@ -3,7 +3,7 @@ import {sectionWebDocument} from './lab-section-web.mjs';
 import {storyWebDocument} from './lab-story-web.mjs';
 import {sceneSvg,escapeMarkup as esc} from './lab-scene.mjs';
 import {paperSizePoints,vectorTransform} from './lab-geometry.mjs';
-import {portfolioVideoURL} from './mesa-editor/acervo-reference.mjs';
+import {libraryVideoURL,portfolioVideoURL} from './mesa-editor/acervo-reference.mjs';
 const bytesCache=new Map(),frameCache=new Map();
 export async function resource(path){
   if(!bytesCache.has(path))bytesCache.set(path,(async()=>{
@@ -69,7 +69,8 @@ async function privateVideoBytes(clip){
       throw Error('O vídeo '+clip.name+' é maior que 32 MB. Exporte uma versão otimizada para HTML offline.');
     return new Uint8Array(await blob.arrayBuffer());
   }
-  const path=clip.provider==='mesa'?portfolioVideoURL(clip.fileId):clip.provider==='public'?
+  const path=clip.provider==='mesa'?portfolioVideoURL(clip.fileId):
+    clip.provider==='mesa-library'?libraryVideoURL(clip.fileId):clip.provider==='public'?
     '/api/acervo/public-media?project='+encodeURIComponent(clip.projectId)+'&id='+encodeURIComponent(clip.fileId):
     '/api/acervo/media?provider='+clip.provider+'&id='+encodeURIComponent(clip.fileId);
   const response=await fetch(path,{credentials:'same-origin',cache:'no-store'});
@@ -173,9 +174,9 @@ function webClip(scene,clip,review){
   const frame=scene.items.find(item=>item.privateClipId===clip.id);
   if(!frame)throw Error('Quadro de vídeo não encontrado: '+clip.name);
   const position=`left:${frame.x/scene.width*100}%;top:${frame.y/scene.height*100}%;width:${frame.w/scene.width*100}%;height:${frame.h/scene.height*100}%`;
-  if(clip.provider!=='mesa')return `<video autoplay muted loop playsinline data-asset="private:${esc(clip.id)}" style="${position}" aria-hidden="true"></video>`;
-  const source=review?`src="${esc(portfolioVideoURL(clip.fileId))}"`:`data-asset="private:${esc(clip.id)}"`;
-  return `<div class="portfolio-video" style="${position}"><video controls playsinline preload="metadata" tabindex="0" aria-label="${esc(clip.name)}" ${source} poster="${esc(frame.source)}"></video><button type="button" class="portfolio-video-play" hidden>Reproduzir vídeo</button><span class="portfolio-video-error" role="status" hidden>Não foi possível reproduzir o vídeo da ficha.</span></div>`;
+  if(!['mesa','mesa-library'].includes(clip.provider))return `<video autoplay muted loop playsinline data-asset="private:${esc(clip.id)}" style="${position}" aria-hidden="true"></video>`;
+  const source=review&&clip.provider==='mesa'?`src="${esc(portfolioVideoURL(clip.fileId))}"`:`data-asset="private:${esc(clip.id)}"`;
+  return `<div class="portfolio-video" style="${position}"><video controls playsinline preload="metadata" tabindex="0" aria-label="${esc(clip.name)}" ${source} poster="${esc(frame.source)}"></video><button type="button" class="portfolio-video-play" hidden>Reproduzir vídeo</button><span class="portfolio-video-error" role="status" hidden>Não foi possível reproduzir o vídeo.</span></div>`;
 }
 
 export async function webDocument(scenes,project,catalog,fonts,{review=false}={}){

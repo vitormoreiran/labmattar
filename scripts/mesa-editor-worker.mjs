@@ -707,27 +707,30 @@ export class MesaEditorSession extends DurableObject {
 
   async importDraft(request,workspace,id,actor){
     const record=(await readJSON(request,sharedDraftLimit))?.record;
-    const keys=new Set();
+    const keys=new Map();
     for(const page of Array.isArray(record?.document?.pages)?record.document.pages.slice(0,100):[]){
       for(const asset of Array.isArray(page.composition?.assets)?page.composition.assets:[]){
-        if(typeof asset?.uri==='string'&&asset.uri.startsWith('/mesa-media/'))keys.add(asset.uri.slice('/mesa-media/'.length));
+        if(typeof asset?.uri==='string'&&asset.uri.startsWith('/mesa-media/'))keys.set(asset.uri.slice('/mesa-media/'.length),'image');
+      }
+      for(const clip of Array.isArray(page.clips)?page.clips.slice(0,8):[]){
+        if(clip?.provider==='mesa-library'&&typeof clip.fileId==='string'&&/^acervo\/[a-f0-9]{64}\.mp4$/.test(clip.fileId))keys.set(clip.fileId,'video');
       }
     }
     const files=[];
     let size=0;
     const legacy=request.headers.get('x-mesa-legacy-session');
-    for(const key of keys){
+    for(const [key,type] of keys){
       if(this.mediaMime(key))continue;
-      if(!legacy||!safeKey(key)||key.length>256)throw error('Uma imagem do rascunho precisa ser vinculada novamente na sessão de origem.',422);
+      if(!legacy||!safeKey(key)||key.length>256)throw error('Uma mídia do rascunho precisa ser vinculada novamente na sessão de origem.',422);
       const source=this.env.MESA_EDITOR.get(this.env.MESA_EDITOR.idFromName(legacy));
       const response=await source.fetch('https://mesa-media.invalid/mesa-media/'+key);
       const length=Number(response.headers.get('content-length')),mime=response.headers.get('content-type');
-      if(!response.ok||!imageTypes.has(mime)||!Number.isSafeInteger(length)||length<1){
+      if(!response.ok||(type==='video'?mime!=='video/mp4':!imageTypes.has(mime))||!Number.isSafeInteger(length)||length<1){
         await response.body?.cancel();
-        throw error('Uma imagem do rascunho precisa ser vinculada novamente na sessão de origem.',422);
+        throw error('Uma mídia do rascunho precisa ser vinculada novamente na sessão de origem.',422);
       }
       size+=length;
-      if(size>SESSION_LIMIT){await response.body?.cancel();throw error('As imagens do rascunho excedem o limite da prévia.',413);}
+      if(size>SESSION_LIMIT){await response.body?.cancel();throw error('As mídias do rascunho excedem o limite da prévia.',413);}
       files.push({key,mime,bytes:await response.arrayBuffer()});
     }
     return this.ctx.storage.transactionSync(()=>{

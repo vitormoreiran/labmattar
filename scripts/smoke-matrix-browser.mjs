@@ -38,10 +38,13 @@ try {
    assert.equal(await matrix.locator('.lm-state').count(),0);
    await matrix.getByRole('button',{name:'Tentar novamente',exact:true}).click();
  }
- await matrix.locator('.lm-root[aria-busy="false"]').waitFor({timeout:60000});
+ await matrix.locator('.lm-root:not(.lm-startup)[aria-busy="false"]').waitFor({timeout:60000});
  if(mesa){
    await matrix.locator('.lm-site-nav').waitFor({state:'hidden'});
-   assert.equal(await matrix.locator('html').evaluate(el=>getComputedStyle(el).overflowY),'auto');
+   await page.waitForFunction(()=>{
+     const root=document.querySelector('iframe[title="Matriz Vetorial"]')?.contentDocument?.documentElement;
+     return root?.ownerDocument.defaultView?.getComputedStyle(root).overflowY==='auto';
+   },null,{timeout:15000});
    assert.equal(await page.getByRole('navigation',{name:'Área de trabalho'}).getByRole('link',{name:'Montar'}).getAttribute('aria-current'),'page');
  }
  assert.equal(await matrix.locator('.lm-state').count(),10);
@@ -78,7 +81,7 @@ try {
  if(mesa){
    await page.goto(report.url.replace(/#.*$/,'#montar/matriz'),{waitUntil:'domcontentloaded'});
    await page.reload({waitUntil:'domcontentloaded'});
-   await matrix.locator('.lm-root[aria-busy="false"]').waitFor({timeout:60000});
+   await matrix.locator('.lm-root:not(.lm-startup)[aria-busy="false"]').waitFor({timeout:60000});
    assert.equal(await matrix.locator('.lm-state').count(),11);
    assert.equal(await matrix.locator('.lm-state').last().locator('.lm-state-name').textContent(),'Ensaio');
    await matrix.getByRole('button',{name:'Correspondência',exact:true}).click();

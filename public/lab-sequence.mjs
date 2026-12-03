@@ -90,6 +90,13 @@ export function normalizeClip(value){
     width:number(value.width,5,100,'tamanho do vídeo'),
     aspect:number(value.aspect,0.25,4,'proporção do vídeo'),
     frameSeconds:number(value.frameSeconds,0,3600,'quadro do vídeo')};
+  if(value.matrix!==undefined){
+    const options=value.matrix;
+    check(value.provider==='mesa-library'&&options&&['multiply','screen'].includes(options.blend)&&
+      ['autoplay','controls','loop'].every(key=>typeof options[key]==='boolean')&&
+      Object.keys(options).length===4,'opções da animação da Matriz');
+    normalized.matrix={blend:options.blend,autoplay:options.autoplay,controls:options.controls,loop:options.loop};
+  }
   check(Object.keys(value).sort().join(',')===Object.keys(normalized).sort().join(','),'campos do vídeo');
   return normalized;
 }
@@ -266,4 +273,3 @@ export function applyDocumentSignature(pages,signature,photoCatalog){
     return {...page,composition:createProductionDocument({state:{...state,signature:clean},photoCatalog:catalog,maxEdge:page.composition.output.maxEdge})};
   });
 }
-

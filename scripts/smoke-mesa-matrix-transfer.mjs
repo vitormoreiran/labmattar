@@ -58,6 +58,11 @@ export async function testMesaMatrixTransfer(browser,base){
     await button(lab,'Próxima página').click();
     await lab.locator('.montar-more summary').click();
     await button(lab,'Inserir página de animação da Matriz').click();
+    const matrixOptions=lab.getByRole('dialog',{name:'Inserir animação da Matriz',exact:true});
+    await matrixOptions.getByLabel('Mesclagem').selectOption('multiply');
+    await matrixOptions.getByLabel('Automática ao chegar à página').uncheck();
+    await matrixOptions.getByLabel('Repetir em loop').check();
+    await button(matrixOptions,'Inserir página').click();
     const clip=editor.locator('#labPageVideos video[aria-label="Animação da Matriz"]');
     await clip.waitFor();
     await editor.locator('#labArtboard[data-matrix-transition]').waitFor();
@@ -107,6 +112,8 @@ export async function testMesaMatrixTransfer(browser,base){
         await player.waitFor();
         assert.match(await player.getAttribute('src'),/^blob:/);
         assert.equal(await player.getAttribute('controls'),null);
+        assert.equal(await player.evaluate(video=>getComputedStyle(video).mixBlendMode),'multiply');
+        assert.ok(await player.evaluate(video=>video.paused&&video.loop));
         const layout=await player.evaluate(video=>{
           const box=video.closest('.page-art').getBoundingClientRect(), media=video.getBoundingClientRect();
           return {full:Math.abs(box.width-media.width)<2&&Math.abs(box.height-media.height)<2,ratio:media.width/media.height};

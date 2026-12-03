@@ -467,7 +467,7 @@ function sendMatrixVideo(video:Blob){
     }
     const timer=window.setTimeout(()=>finish("O envio demorou demais. Abra a Matriz pela Mesa e tente novamente."),60000);
     window.addEventListener("message",receive);
-    window.parent.postMessage({type:"mesa:matrix-video",request,video},location.origin);
+    window.parent.postMessage({type:"mesa:matrix-video",request,video,ink:true},location.origin);
   });
 }
 
@@ -582,8 +582,9 @@ export default function Home() {
       const preferred={codec:`avc1.6400${level}`,width,height,bitrate,framerate:fps,hardwareAcceleration:"prefer-hardware" as const},support=await Encoder.isConfigSupported(preferred),fallback={...preferred,codec:`avc1.4d00${level}`,hardwareAcceleration:"no-preference" as const},fallbackSupport=support.supported?support:await Encoder.isConfigSupported(fallback);if(!fallbackSupport.supported)throw new Error(forMontar?"Este navegador não conseguiu gerar o MP4 para o Montar. Use Chrome ou Edge atualizado.":"Esta resolução não é suportada neste navegador. Tente 2160 × 2160.");const config=support.supported?preferred:fallback;
       let encoderFailure:Error|null=null;const target=new ArrayBufferTarget(),muxer=new Muxer({target,video:{codec:"avc",width,height},fastStart:"in-memory"}),encoder=new Encoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:error=>{encoderFailure=error}});encoder.configure(config);
       const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const context=canvas.getContext("2d",{alpha:false,colorSpace:"srgb"});if(!context)throw new Error("Não foi possível iniciar a tela de exportação.");
+      const background=forMontar?"#fff":exportBackground,ink=forMontar?"#000":exportColor;
       for(let frameIndex=0;frameIndex<frames;frameIndex++){
-        if(encoderFailure)throw encoderFailure;const frameTime=frameIndex===frames-1?totalDuration:frameIndex*totalDuration/(frames-1),{contours,groups}=frameGeometry(frameTime,transitions);context.setTransform(1,0,0,1,0,0);context.fillStyle=exportBackground;context.fillRect(0,0,width,height);context.translate(drawingX,drawingY);context.scale(drawingSize/1000,drawingSize/1000);context.fillStyle=exportColor;for(const group of [...new Set(groups)].reverse()){const d=contours.filter((_,index)=>groups[index]===group).join(" ");context.fill(new Path2D(d),"evenodd")}
+        if(encoderFailure)throw encoderFailure;const frameTime=frameIndex===frames-1?totalDuration:frameIndex*totalDuration/(frames-1),{contours,groups}=frameGeometry(frameTime,transitions);context.setTransform(1,0,0,1,0,0);context.fillStyle=background;context.fillRect(0,0,width,height);context.translate(drawingX,drawingY);context.scale(drawingSize/1000,drawingSize/1000);context.fillStyle=ink;for(const group of [...new Set(groups)].reverse()){const d=contours.filter((_,index)=>groups[index]===group).join(" ");context.fill(new Path2D(d),"evenodd")}
         const videoFrame=new VideoFrame(canvas,{timestamp:Math.round(frameIndex*1_000_000/fps),duration:Math.round(1_000_000/fps)});encoder.encode(videoFrame,{keyFrame:frameIndex%(fps*2)===0});videoFrame.close();if(frameIndex%8===0){setExportProgress(Math.round((frameIndex+1)/frames*100));await new Promise(requestAnimationFrame)}
       }
       await encoder.flush();if(encoderFailure)throw encoderFailure;encoder.close();muxer.finalize();

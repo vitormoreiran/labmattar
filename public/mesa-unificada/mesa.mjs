@@ -23,9 +23,11 @@ const tools = {
 const frames = new Map();
 const matrixVideoKey='mesa-matrix-video-v1';
 const matrixVideoName='Animação da Matriz';
-let pendingMatrixVideo,matrixUpload=false;
+let pendingMatrixVideo,pendingMatrixInk=false,matrixUpload=false;
 try{
-  const key=sessionStorage.getItem(matrixVideoKey);
+  const stored=sessionStorage.getItem(matrixVideoKey);
+  pendingMatrixInk=stored?.startsWith('ink:')||false;
+  const key=pendingMatrixInk?stored.slice(4):stored;
   if(libraryVideoURL(key))pendingMatrixVideo=key;
 }catch{/* A transferência continua disponível nesta aba. */}
 const themeRoot = document.documentElement;
@@ -630,10 +632,10 @@ function post(screen,data) {
 function forwardMatrixVideo(){
   get('mesa-matrix-ready').hidden=!pendingMatrixVideo;
   if(pendingMatrixVideo&&compositionReady&&route().screen==='montar')
-    post('montar',{type:'mesa:matrix-video-ready',key:pendingMatrixVideo});
+    post('montar',{type:'mesa:matrix-video-ready',key:pendingMatrixVideo,ink:pendingMatrixInk});
 }
 
-async function receiveMatrixVideo({request,video}){
+async function receiveMatrixVideo({request,video,ink}){
   if(typeof request!=='string'||route().screen!=='matriz')return;
   const respond=error=>post('matriz',{type:'mesa:matrix-video-result',request,error});
   if(matrixUpload){respond('Aguarde o envio anterior terminar.');return;}
@@ -652,7 +654,8 @@ async function receiveMatrixVideo({request,video}){
     const {key,error}=await response.json();
     if(!response.ok||!libraryVideoURL(key))throw Error(error||'Não foi possível guardar a animação na Mesa.');
     pendingMatrixVideo=key;
-    try{sessionStorage.setItem(matrixVideoKey,key);}catch{/* O vídeo permanece disponível nesta aba. */}
+    pendingMatrixInk=ink===true;
+    try{sessionStorage.setItem(matrixVideoKey,(pendingMatrixInk?'ink:':'')+key);}catch{/* O vídeo permanece disponível nesta aba. */}
     respond();
     if(route().screen==='matriz')location.hash='montar';
     else forwardMatrixVideo();

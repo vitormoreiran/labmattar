@@ -683,8 +683,41 @@ function connectMesaLibrary(){
   host.document.addEventListener('pointerdown',closeMenus);
   setMode('desk');
   render();
-  let importedImage,pendingMatrixKey;
-  matrixButton.onclick=()=>run(async()=>{
+  const matrixDialog=document.createElement('dialog');
+  matrixDialog.id='montar-matrix-options';
+  matrixDialog.setAttribute('aria-labelledby','montar-matrix-title');
+  matrixDialog.innerHTML=`<form>
+    <h2 id="montar-matrix-title">Inserir animação da Matriz</h2>
+    <p class="muted">A animação entra como uma passagem depois da página selecionada.</p>
+    <label for="montar-matrix-blend">Mesclagem</label>
+    <select id="montar-matrix-blend" name="blend" aria-describedby="montar-matrix-blend-help">
+      <option value="screen">Tela (Screen)</option>
+      <option value="multiply">Multiplicação (Multiply)</option>
+    </select>
+    <p class="muted" id="montar-matrix-blend-help">Tela para fundo escuro. Multiplicação para fundo claro.</p>
+    <fieldset><legend>Reprodução</legend>
+      <label><input type="checkbox" name="autoplay" checked> Automática ao chegar à página</label>
+      <label><input type="checkbox" name="loop"> Repetir em loop</label>
+      <label><input type="checkbox" name="controls" checked> Mostrar controle de reprodução</label>
+    </fieldset>
+    <div class="main-actions"><button type="button">Cancelar</button><button class="primary" type="submit">Inserir página</button></div>
+  </form>`;
+  document.body.append(matrixDialog);
+  const matrixForm=matrixDialog.querySelector('form');
+  matrixForm.querySelector('button[type=button]').onclick=()=>matrixDialog.close();
+  matrixForm.onsubmit=event=>{
+    event.preventDefault();
+    const values=new FormData(matrixForm);
+    const options={blend:values.get('blend'),autoplay:values.has('autoplay'),controls:values.has('controls'),loop:values.has('loop')};
+    matrixDialog.close();
+    run(()=>insertMatrix(options));
+  };
+  let importedImage,pendingMatrixKey,pendingMatrixInk=false;
+  matrixButton.onclick=()=>{
+    if(!pendingMatrixInk){run(()=>insertMatrix());return;}
+    matrixForm.reset();matrixDialog.showModal();
+  };
+  async function insertMatrix(matrix){
     const key=pendingMatrixKey;
     if(!key||matrixButton.disabled)return;
     if(!/^project-[a-z0-9-]+$/i.test(currentKey))throw Error('Abra um rascunho editável para inserir a animação.');
@@ -703,8 +736,9 @@ function connectMesaLibrary(){
         const {state,photoCatalog}=context();
         const prior=project.pages[index],section=project.sections?.find(item=>item.id===prior.sectionId);
         const clip=createClip({kind:'video',provider:'mesa-library',id:key,name:'Animação da Matriz',mimeType:'video/mp4'},'clip-'+crypto.randomUUID());
-        Object.assign(clip,{x:0,y:0,width:100});
-        const blank={...state,format:'horizontal',background:'color',color:'black',inkColor:'white',
+        Object.assign(clip,{x:0,y:0,width:100,...(matrix?{matrix}:{})});
+        const light=matrix?.blend==='multiply';
+        const blank={...state,format:'horizontal',background:'color',color:light?'neutral':'black',inkColor:light?'black':'white',
           title:'',titleFonts:[],subtitle:'',body:'',bodyFields:undefined,bodyMode:'oculto',
           mContent:'off',mCaption:'',marker:'none',guides:'nenhuma',footerLeft:'',footerRight:'',kicker:''};
         const story=project.story?insertStoryPage(project,pageId,photoCatalog):null;
@@ -725,7 +759,7 @@ function connectMesaLibrary(){
       }
       toast('Página de animação inserida. Salve as alterações para manter a passagem.');
     }finally{matrixButton.disabled=false;}
-  });
+  }
   async function applyToPage(uri,name){
     const photoKey=mesaPhotoKey(uri);
     if(!photoKey)throw Error('Referência de imagem inválida.');
@@ -757,7 +791,7 @@ function connectMesaLibrary(){
     if(event.data?.type==='mesa:matrix-video-ready'){
       const key=event.data.key;
       if(!libraryVideoURL(key)||pendingMatrixKey===key)return;
-      pendingMatrixKey=key;matrixButton.hidden=false;
+      pendingMatrixKey=key;pendingMatrixInk=event.data.ink===true;matrixButton.hidden=false;
       toast('Em Mais ações, insira a animação como uma nova página após a selecionada.');
       return;
     }

@@ -14,3 +14,14 @@ body:not([data-mode=desk]){overflow:hidden;height:100dvh}body:not([data-mode=des
 #presentationPreview{position:fixed;z-index:1000}
 
 .presentation-settings{display:flex;align-items:center;gap:12px 16px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.presentation-settings label{font-size:12px}.presentation-settings p{font-size:11px;color:var(--muted);margin:0;line-height:1.5}.presentation-settings select{min-width:140px}@media(max-width:800px){.presentation-settings{gap:10px}.presentation-settings p{flex-basis:100%}}
+
+#montar-matrix-options{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px)}
+#montar-matrix-options h2{margin:0 0 8px}
+#montar-matrix-options .muted{margin:0 0 20px}
+#montar-matrix-options select{display:block;width:100%;min-height:44px;margin-top:6px;padding-inline:8px;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:3px}
+#montar-matrix-options option{color:CanvasText;background:Canvas}
+#montar-matrix-options fieldset{margin:18px 0 0;padding:0;border:0}
+#montar-matrix-options legend{padding:0;margin-bottom:4px}
+#montar-matrix-options fieldset label{min-height:36px;display:flex;gap:8px;align-items:center}
+#montar-matrix-options input[type=checkbox]{width:16px;height:16px;margin:0}
+#montar-matrix-options .main-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}

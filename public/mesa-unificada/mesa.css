@@ -111,6 +111,12 @@ body[data-workspace] { overflow:hidden; }
   html body .mesa-nav a { flex:0 0 auto; padding-inline:clamp(6px,2.6vw,13px); }
   body[data-mesa-controls] .mesa-preferences #mesa-account { max-width:clamp(54px,calc(100vw - 266px),155px); }
 }
+@media(max-width:760px) {
+  body[data-workspace="cartao"] #mesa-workspaces > iframe[data-mesa-card-keyboard] {
+    position:fixed; inset:var(--mesa-card-viewport-top) 0 auto; z-index:3;
+    height:var(--mesa-card-viewport-height);
+  }
+}
 @media(max-width:680px) { .creation-setup { grid-template-columns:1fr; } }
 @media(max-width:360px) {
   .mesa-toolbar { padding-inline:8px; }

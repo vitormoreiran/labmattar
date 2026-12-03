@@ -314,6 +314,15 @@ body[data-mesa-tool="cartao"] .preview-dialog { width:max-content; }
 body[data-mesa-tool="cartao"] .preview-dialog::backdrop { background:var(--mesa-overlay); }
 body[data-mesa-tool="cartao"] .preview-dialog-mount { min-height:0; padding:clamp(8px,1.5vw,16px); }
 @media (max-width:760px) {
-  body[data-mesa-tool="cartao"] .data-panel { max-width:none; }
-  body[data-mesa-tool="cartao"] .workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+  body[data-mesa-tool="cartao"] .topbar { position:static; }
+  body[data-mesa-tool="cartao"] .workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
+  body[data-mesa-tool="cartao"] .preview-panel { display:contents; }
+  body[data-mesa-tool="cartao"] .preview-stage {
+    position:sticky; top:0; z-index:2; box-shadow:0 4px var(--paper);
+  }
+  body[data-mesa-tool="cartao"] .data-panel { max-width:none; margin-top:24px; }
+  body[data-mesa-controls][data-mesa-tool="cartao"] #signatureForm input:not([type="checkbox"]) { font-size:16px; }
+  body[data-mesa-tool="cartao"][data-mesa-card-keyboard] .card-mount canvas {
+    width:auto; max-width:100%; max-height:min(152px,36dvh); margin-inline:auto;
+  }
 }

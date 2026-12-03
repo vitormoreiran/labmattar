@@ -2,6 +2,49 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+async function testPinnedCardWhileTyping(page,card){
+  const stage=card.locator('#previewStage');
+  await card.getByRole('button',{name:'CARTÃO DIGITAL',exact:true}).click();
+  await card.locator('#previewStage[data-composition="card"] canvas').waitFor();
+  const phone=card.locator('#phone');
+  await phone.focus();
+  const viewport=page.locator('#mesa-workspaces > iframe[title="Cartão MATTAR"]');
+  await page.evaluate(()=>{
+    Object.defineProperty(visualViewport,'height',{configurable:true,value:310});
+    Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:20});
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  try{
+    await card.locator('body[data-mesa-card-keyboard]').waitFor();
+    assert.equal(await viewport.evaluate(frame=>frame.getBoundingClientRect().height),310);
+    assert.equal(await viewport.evaluate(frame=>frame.getBoundingClientRect().top),20);
+    await phone.fill('+55 11 91234-5678');
+    await card.getByRole('img',{name:/91234-5678/}).waitFor();
+    await stage.evaluate(el=>new Promise((resolve,reject)=>{
+      const deadline=performance.now()+2000;
+      const check=()=>{
+        const image=el.querySelector('canvas').getBoundingClientRect();
+        const field=document.getElementById('phone').getBoundingClientRect();
+        if(image.top>=0&&image.bottom<field.top&&field.bottom<=innerHeight){
+          resolve();
+        }else if(performance.now()>deadline){
+          reject(Error('O cartão e o campo de telefone precisam estar visíveis juntos.'));
+        }else{
+          requestAnimationFrame(check);
+        }
+      };
+      check();
+    }));
+  }finally{
+    await page.evaluate(()=>{
+      Reflect.deleteProperty(visualViewport,'height');
+      Reflect.deleteProperty(visualViewport,'offsetTop');
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+  }
+  await card.locator('body[data-mesa-card-keyboard]').waitFor({state:'detached'});
+}
+
 export async function testMesaCard(page,base,{downloads=true}={}){
   await page.goto(base+'/mesa-unificada#montar',{waitUntil:'domcontentloaded'});
   const entry=page.getByRole('link',{name:/^Cartão MATTAR/});
@@ -42,6 +85,7 @@ export async function testMesaCard(page,base,{downloads=true}={}){
     assert.match((await file('downloadHTML')).toString('utf8'),/teste@example\.test/);
     assert.match((await file('downloadContact')).toString('utf8'),/BEGIN:VCARD/);
   }
+  if(await page.evaluate(()=>matchMedia('(max-width:760px)').matches))await testPinnedCardWhileTyping(page,card);
   await card.getByRole('link',{name:'Voltar a Criações',exact:true}).click();
   await page.getByRole('heading',{name:'Montar',exact:true}).waitFor();
   await entry.click();

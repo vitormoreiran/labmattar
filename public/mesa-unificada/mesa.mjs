@@ -128,7 +128,47 @@ function installEditorBar(doc,screen) {
   }
 }
 
-function installCardWorkspace(doc) {
+function keepCardPreviewVisible(doc,frame,stage) {
+  const mobile=matchMedia('(max-width:760px)');
+  const viewport=window.visualViewport;
+  const win=doc.defaultView;
+  const listeners=new AbortController();
+  const options={signal:listeners.signal};
+  const focusedField=()=>doc.activeElement?.matches('#signatureForm input:not([type="checkbox"])') ? doc.activeElement : null;
+  let pending;
+
+  function update(event) {
+    const active=mobile.matches&&!frame.hidden&&document.body.dataset.workspace==='cartao';
+    const field=focusedField();
+    // The keyboard shrinks the top window's visual viewport, not the iframe's layout viewport.
+    const keyboard=Boolean(active&&viewport&&Math.abs(viewport.scale-1)<.05
+      && window.innerHeight-viewport.height>90
+      && (field||frame.hasAttribute('data-mesa-card-keyboard')));
+    frame.toggleAttribute('data-mesa-card-keyboard',keyboard);
+    doc.body.toggleAttribute('data-mesa-card-keyboard',keyboard);
+    if(keyboard){
+      frame.style.setProperty('--mesa-card-viewport-height',viewport.height+'px');
+      frame.style.setProperty('--mesa-card-viewport-top',viewport.offsetTop+'px');
+    }
+    if(!active||!field||event.type==='scroll')return;
+    win.cancelAnimationFrame(pending);
+    pending=win.requestAnimationFrame(()=>{
+      if(focusedField()!==field)return;
+      const bounds=field.getBoundingClientRect();
+      const top=stage.getBoundingClientRect().bottom+8;
+      const bottom=win.innerHeight-8;
+      if(bounds.bottom>bottom)win.scrollBy(0,bounds.bottom-bottom);
+      else if(bounds.top<top)win.scrollBy(0,bounds.top-top);
+    });
+  }
+
+  for(const name of ['resize','scroll'])viewport?.addEventListener(name,update,options);
+  mobile.addEventListener('change',update,options);
+  doc.addEventListener('focusin',update,options);
+  win.addEventListener('pagehide',event=>{if(!event.persisted)listeners.abort();});
+}
+
+function installCardWorkspace(doc,frame) {
   const title=doc.getElementById('title');
   const header=doc.querySelector('.topbar');
   const preview=doc.querySelector('.preview-panel');
@@ -140,13 +180,15 @@ function installCardWorkspace(doc) {
   back.setAttribute('aria-label','Voltar a Criações');
   title.textContent='Cartão MATTAR';
   header.replaceChildren(back,title);
-  preview.querySelector('.format-tabs').after(doc.getElementById('previewStage'),doc.getElementById('previewFooter'));
+  const stage=doc.getElementById('previewStage');
+  preview.querySelector('.format-tabs').after(stage,doc.getElementById('previewFooter'));
   const settings=doc.createElement('details');
   settings.className='mesa-card-settings';
   const summary=doc.createElement('summary');
   summary.textContent='Composição, símbolo e cores';
   settings.append(summary,doc.getElementById('compositionPicker'),doc.getElementById('symbolPicker'),preview.querySelector('.card-colors'));
   preview.append(settings);
+  keepCardPreviewVisible(doc,frame,stage);
 }
 
 function styleTool(frame,screen) {
@@ -157,7 +199,7 @@ function styleTool(frame,screen) {
   if (doc.body.dataset.mesaControls!==undefined) return;
   if (tool.style) doc.body.dataset.mesaTool = tool.style;
   doc.body.dataset.mesaControls = '';
-  if(screen==='cartao')installCardWorkspace(doc);
+  if(screen==='cartao')installCardWorkspace(doc,frame);
   const area=screen==='obra'?'portfolio':chapterReviewTargets[screen]?'site':null;
   const styles=tool.style?['mesa-tools','mesa-controls']:['mesa-controls'];
   if(area){

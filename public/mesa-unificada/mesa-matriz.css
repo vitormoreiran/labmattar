@@ -30,3 +30,13 @@ body:has(#matrix-root .lm-root) {
 #matrix-root .lm-root .lm-states {
   margin-inline:0;
 }
+#matrix-root .lm-transport {
+  grid-template-columns:max-content minmax(0,1fr) max-content;
+  gap:clamp(10px,2.5vw,24px);
+}
+#matrix-root .lm-play {
+  white-space:nowrap;
+}
+#matrix-root .lm-track {
+  min-width:0;
+}

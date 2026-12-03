@@ -71,6 +71,11 @@ try {
    await matrix.getByRole('region',{name:'Correspondência'}).waitFor();
    assert.ok(await matrix.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
    await matrix.getByRole('button',{name:'Observar',exact:true}).click();
+   assert.ok(await matrix.locator('.lm-transport').evaluate(el=>{
+     const play=el.querySelector('.lm-play').getBoundingClientRect();
+     const track=el.querySelector('.lm-track').getBoundingClientRect();
+     return play.right<track.left;
+   }));
  }else await page.waitForTimeout(150);
  await page.screenshot({path:'symbols-proof/editor-built-mobile.png'});
  assert.deepEqual(report.errors,[]);

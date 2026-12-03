@@ -65,6 +65,9 @@ export async function testMesaMatrixTransfer(browser,base){
     assert.equal(await clip.getAttribute('src'),'/mesa-media/'+key);
     await button(lab,'Revisão').click();
     const review=lab.getByRole('dialog',{name:'Links de revisão',exact:true});
+    await button(review,'Conferir como convidado').click();
+    const preview=lab.frameLocator('iframe[title="Prévia como convidado"]');
+    await preview.locator('video[aria-label="Animação da Matriz"]').waitFor({state:'attached',timeout:90000});
     await button(review,'Criar link desta versão').click();
     const open=link(review,'Abrir');
     await open.waitFor({timeout:120000});

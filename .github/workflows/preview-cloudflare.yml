@@ -272,6 +272,7 @@ jobs:
           done
           matches_preview mesa-unificada/mesa-areas.css public/mesa-unificada/mesa-areas.css
           matches_preview mesa-editor/acervo.html public/mesa-editor/acervo.html
+          matches_preview mesa-unificada/mesa-matriz.css public/mesa-unificada/mesa-matriz.css
           curl --fail --silent --show-error --max-time 20 "$base/mesa-api/account?commit=$GITHUB_SHA" |
             node -e 'let body="";process.stdin.on("data",s=>body+=s).on("end",()=>{if(JSON.parse(body).account!==null)process.exit(1)})'
           for private_path in drafts 'drafts?status=archived' account/team approval-items; do
@@ -353,6 +354,12 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install chromium
+      - name: Validar a Matriz Vetorial integrada à Mesa
+        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        timeout-minutes: 5
+        env:
+          MESA_URL: https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#montar
+        run: node scripts/smoke-matrix-browser.mjs
       - name: Validar edição, convites e documentos A4 da Aleteia
         if: github.ref == 'refs/heads/preview/mesa-unificada'
         timeout-minutes: 8

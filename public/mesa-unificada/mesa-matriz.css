@@ -1,0 +1,32 @@
+/* Keep the editorial controls reachable in the embedded viewport. */
+html:has(#matrix-root .lm-root),
+body:has(#matrix-root .lm-root) {
+  height:auto;
+  overflow-y:auto;
+}
+#matrix-root .lm-root {
+  max-width:none;
+  padding:clamp(16px,3vw,40px);
+}
+#matrix-root :is(.lm-site-nav,.lm-mast,.lm-rule,.lm-chapter > span,.manual-link) {
+  display:none;
+}
+#matrix-root .lm-chapter {
+  margin-top:0;
+}
+#matrix-root .lm-modebar {
+  flex-wrap:wrap;
+}
+#matrix-root .lm-modebar button {
+  min-height:42px;
+  font-size:14px;
+}
+#matrix-root .lm-intro {
+  margin-top:clamp(24px,4vw,42px);
+}
+#matrix-root .lm-intro h1 {
+  font-size:clamp(38px,5.2vw,76px);
+}
+#matrix-root .lm-root .lm-states {
+  margin-inline:0;
+}

@@ -1,28 +1,77 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 await mkdir('symbols-proof',{recursive:true});
 const browser=await chromium.launch();
-const page=await browser.newPage({viewport:{width:1440,height:1000}});
-const report={url:process.env.EDITOR_URL||'http://127.0.0.1:8765/editor/',errors:[],failedRequests:[]};
+const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
+const mesa=Boolean(process.env.MESA_URL);
+const matrix=mesa?page.frameLocator('iframe[title="Matriz Vetorial"]'):page;
+const report={url:process.env.MESA_URL||process.env.EDITOR_URL||'http://127.0.0.1:8765/editor/',errors:[],failedRequests:[]};
 page.on('pageerror',e=>report.errors.push(e.message));
-page.on('requestfailed',r=>report.failedRequests.push({url:r.url(),error:r.failure()?.errorText}));
+page.on('requestfailed',r=>{
+ const error=r.failure()?.errorText;
+ if(!mesa||error!=='net::ERR_ABORTED')report.failedRequests.push({url:r.url(),error});
+});
+async function download(button){
+ const [file]=await Promise.all([page.waitForEvent('download',{timeout:75000}),button.click()]);
+ assert.equal(await file.failure(),null);
+ return readFile(await file.path(),'utf8');
+}
 try {
  const response=await page.goto(report.url,{waitUntil:'networkidle'});
  assert.equal(response.status(),200);
- await page.waitForSelector('.lm-root[aria-busy="false"]',{timeout:60000});
- assert.equal(await page.locator('.lm-state').count(),10);
- const before=await page.locator('.lm-art svg').innerHTML();
- await page.locator('.lm-play').click();
+ if(mesa){
+   await page.getByRole('link',{name:/Matriz Vetorial/}).click();
+   await page.waitForURL(url=>url.hash==='#montar/matriz');
+ }
+ await matrix.locator('.lm-root[aria-busy="false"]').waitFor({timeout:60000});
+ if(mesa){
+   await matrix.locator('.lm-site-nav').waitFor({state:'hidden'});
+   assert.equal(await matrix.locator('html').evaluate(el=>getComputedStyle(el).overflowY),'auto');
+   assert.equal(await page.getByRole('navigation',{name:'Área de trabalho'}).getByRole('link',{name:'Montar'}).getAttribute('aria-current'),'page');
+ }
+ assert.equal(await matrix.locator('.lm-state').count(),10);
+ const before=await matrix.locator('.lm-art svg').innerHTML();
+ await matrix.locator('.lm-play').click();
  await page.waitForTimeout(900);
- await page.locator('.lm-play').click();
- const time=await page.locator('.lm-track input').inputValue();
+ await matrix.locator('.lm-play').click();
+ const time=await matrix.locator('.lm-track input').inputValue();
  assert.ok(Number(time)>0,'Native timeline must advance');
- const after=await page.locator('.lm-art svg').innerHTML();
+ const after=await matrix.locator('.lm-art svg').innerHTML();
  assert.notEqual(after,before,'Native vector geometry must animate');
  await page.screenshot({path:'symbols-proof/editor-built-desktop.png'});
+ if(mesa){
+   await matrix.getByRole('button',{name:'Montar',exact:true}).click();
+   const assembly=matrix.getByRole('region',{name:'Montagem de estados'});
+   await matrix.locator('.lm-root input[type="file"]').setInputFiles({
+     name:'Ensaio.svg',
+     mimeType:'image/svg+xml',
+     buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 80 L50 10 L90 80 Z"/></svg>')
+   });
+   const trial=matrix.locator('.lm-state-name').nth(10);
+   await trial.waitFor({state:'attached'});
+   assert.equal(await trial.textContent(),'Ensaio');
+   await assembly.getByRole('button',{name:'Salvar',exact:true}).click();
+   const project=JSON.parse(await download(assembly.getByRole('button',{name:'Baixar projeto v72'})));
+   assert.equal(project.assets.length,11);
+   assert.equal(project.assets.at(-1).name,'Ensaio');
+   await matrix.getByRole('button',{name:'Exportar ↗',exact:true}).click();
+   await matrix.getByRole('button',{name:'Baixar frame vetorial'}).waitFor();
+   await page.getByRole('navigation',{name:'Área de trabalho'}).getByRole('link',{name:'Montar'}).click();
+   await page.getByRole('link',{name:/Matriz Vetorial/}).waitFor();
+ }
  await page.setViewportSize({width:390,height:844});
- await page.waitForTimeout(150);
+ if(mesa){
+   await page.goto(report.url.replace(/#.*$/,'#montar/matriz'),{waitUntil:'domcontentloaded'});
+   await page.reload({waitUntil:'domcontentloaded'});
+   await matrix.locator('.lm-root[aria-busy="false"]').waitFor({timeout:60000});
+   assert.equal(await matrix.locator('.lm-state').count(),11);
+   assert.equal(await matrix.locator('.lm-state').last().locator('.lm-state-name').textContent(),'Ensaio');
+   await matrix.getByRole('button',{name:'Correspondência',exact:true}).click();
+   await matrix.getByRole('region',{name:'Correspondência'}).waitFor();
+   assert.ok(await matrix.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await matrix.getByRole('button',{name:'Observar',exact:true}).click();
+ }else await page.waitForTimeout(150);
  await page.screenshot({path:'symbols-proof/editor-built-mobile.png'});
  assert.deepEqual(report.errors,[]);
  assert.deepEqual(report.failedRequests,[]);

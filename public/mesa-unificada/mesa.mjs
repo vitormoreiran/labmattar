@@ -14,6 +14,7 @@ const tools = {
   obra:{src:'/mesa-editor/portfolio.html',title:'Editor do Portfólio',style:'aleteia'},
   montar:{src:'/montar.html?modelo=aleteia&mesa=1#laboratorio',title:'Laboratório de Composição',style:'apresentacao'},
   cartao:{src:'/assinatura-email.html?origem=mesa',title:'Cartão MATTAR',style:'cartao'},
+  matriz:{src:'/editor/',title:'Matriz Vetorial'},
   capitulo:{src:'/mesa-editor/chapter.html',title:'Editor de Como trabalhamos'},
   contato:{src:'/mesa-editor/contact.html',title:'Editor de Contato'},
   gastro:{src:'/mesa-editor/site-chapter.html?chapter=gastro',title:'Editor de Gastroperformance'},
@@ -46,7 +47,7 @@ function route() {
   switch (place) {
     case 'acervo': return {area:'acervo',screen:'acervo'};
     case 'montar':
-      if(arg==='cartao')return {area:'montar',screen:'cartao'};
+      if(arg==='cartao'||arg==='matriz')return {area:'montar',screen:arg};
       if(arg==='nova'&&id!=='pagina')return {area:'montar',screen:'nova'};
       if(arg==='editar')return {area:'montar',screen:'montar'};
       if(arg==='rascunho' && /^project-[a-z0-9-]+$/i.test(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-draft',id}};
@@ -195,6 +196,14 @@ function styleTool(frame,screen) {
   const tool = tools[screen];
   const doc = frame.contentDocument;
   if (!doc?.body || new URL(doc.URL).origin !== location.origin) return;
+  if (screen==='matriz') {
+    if (!doc.getElementById('matrix-root')) return;
+    const sheet = doc.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = '/mesa-unificada/mesa-matriz.css';
+    doc.head.append(sheet);
+    return;
+  }
   doc.documentElement.dataset.mesaTheme = themeRoot.dataset.mesaTheme;
   if (doc.body.dataset.mesaControls!==undefined) return;
   if (tool.style) doc.body.dataset.mesaTool = tool.style;

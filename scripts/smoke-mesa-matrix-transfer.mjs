@@ -108,7 +108,7 @@ export async function testMesaMatrixTransfer(browser,base){
         const intro=guest.locator('.export-page').nth(1);
         assert.equal(await intro.locator('video[aria-label="Animação da Matriz"]').count(),0);
         await button(guest,'Próxima página').click();
-        const player=guest.getByLabel('Animação da Matriz',{exact:true});
+        const player=guest.locator('video[aria-label="Animação da Matriz"]');
         await player.waitFor();
         assert.match(await player.getAttribute('src'),/^blob:/);
         assert.equal(await player.getAttribute('controls'),null);

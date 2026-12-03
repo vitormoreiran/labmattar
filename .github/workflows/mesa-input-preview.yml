@@ -55,7 +55,7 @@ jobs:
 
   safari-iphone:
     if: github.ref == 'refs/heads/preview/mesa-unificada'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4

@@ -231,24 +231,24 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           # Preserve Cloudflare dashboard variables and all provider secrets across deploys.
           npx wrangler deploy --config wrangler.preview.jsonc --keep-vars
-      - name: Confirmar proposta da Aleteia na prévia do Manual
+      - name: Confirmar modelo de proposta na prévia do Manual
         if: github.ref == 'refs/heads/review/composicao-final-20261202'
         shell: bash
         run: |
           set -euo pipefail
           base=https://labmattar-identidade-previa.vitormoreiran.workers.dev
-          art=manual-exemplos/proposta-aleteia-composicao.webp
+          art=manual-exemplos/proposta-de-realizacao.webp
           proof=$(mktemp -d)
           for attempt in {1..5}; do
             if curl -fsSL --max-time 20 "$base/composicao?commit=$GITHUB_SHA&attempt=$attempt" -o "$proof/composicao.html" &&
-               grep -q 'id="proposta-aleteia"' "$proof/composicao.html" &&
+               grep -q 'id="proposta-de-realizacao"' "$proof/composicao.html" &&
                curl -fsSL --max-time 20 "$base/$art?commit=$GITHUB_SHA&attempt=$attempt" -o "$proof/proposta.webp" &&
                cmp -s "dist/client/$art" "$proof/proposta.webp"; then
               exit 0
             fi
             sleep 4
           done
-          echo "A proposta da Aleteia não foi confirmada no Worker de prévia." >&2
+          echo "O modelo de proposta não foi confirmado no Worker de prévia." >&2
           exit 1
       - name: Preparar inspeção do PDF
         if: steps.scope.outputs.editorial_only != 'true'

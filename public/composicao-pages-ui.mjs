@@ -711,7 +711,7 @@ async function exportSequence(type,options={}){
   if(type==='mp4')return exportVideo();
   if(!catalog&&pages.some(page=>page.motions.length)){notify('Recarregue o catálogo Motion antes de exportar os motions preservados.',true);return;}
   commit();if(type!=='preview'&&!confirmStudy(pages))return;
-  if(['html','preview'].includes(type)&&pages.some(page=>(page.clips||[]).some(clip=>clip.provider!=='mesa')||page.backgroundVideo)){
+  if(['html','preview'].includes(type)&&pages.some(page=>(page.clips||[]).some(clip=>!['mesa','mesa-library'].includes(clip.provider))||page.backgroundVideo)){
     if(!confirm('LABMATTAR / VÍDEOS PRIVADOS\\n\\nO HTML offline incorpora os vídeos de fundo e os outros vídeos selecionados. Quem receber o arquivo poderá assisti-los mesmo sem acesso ao Drive. O limite é 32 MB por vídeo e 64 MB por apresentação.\\n\\nDeseja incorporar esses vídeos no arquivo?'))return;
   }
   let preview=null,previewDocument;if(type==='preview'&&!options.returnPreview){preview=options.previewWindow||window.open('about:blank','_blank');if(preview){preview.opener=null;preview.document.body.textContent='Preparando apresentação…';}}

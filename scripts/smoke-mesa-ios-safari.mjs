@@ -41,7 +41,7 @@ const {sessionId,capabilities}=await request('/session','POST',{capabilities:{al
   'appium:isHeadless':!cardOnly,'appium:noReset':true,
   'appium:autoAcceptAlerts':!cardOnly,'appium:wdaLaunchTimeout':480000,'appium:wdaStartupRetries':1,'appium:showXcodeLog':true,
   'appium:webviewConnectTimeout':90000,'appium:webviewConnectRetries':60,
-  ...(cardOnly?{'appium:connectHardwareKeyboard':false,'appium:forceSimulatorSoftwareKeyboardPresence':true}:{}),
+  ...(cardOnly?{'appium:connectHardwareKeyboard':false,'appium:forceSimulatorSoftwareKeyboardPresence':true,'appium:nativeWebTap':true}:{}),
 }}});
 assert.match(capabilities.platformName,/^ios$/i);
 console.log('Safari do simulador: '+JSON.stringify({platformName:capabilities.platformName,browserVersion:capabilities.browserVersion,device:capabilities['safari:deviceName']}));

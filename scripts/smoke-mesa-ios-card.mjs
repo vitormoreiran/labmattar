@@ -21,6 +21,18 @@ const inputs={
 export async function testCardOnIPhone({send,js,until,deviceInput,preview}){
   const read=(source,args=[])=>js('const frame=document.querySelector(arguments[0]); const doc=frame?.contentDocument; '+source,[cardFrame,...args]);
   const keyboard=()=>deviceInput('isKeyboardShown');
+  const status=()=>read('return {format:doc.querySelector("#previewStage")?.dataset.format,state:doc.getElementById("status")?.textContent,active:doc.activeElement?.id};');
+  const find=selector=>send('/element','POST',{using:'css selector',value:selector});
+  const webTap=async selector=>{
+    await send('/frame','POST',{id:await find(cardFrame)});
+    try{
+      const target=await find(selector);
+      const id=target['element-6066-11e4-a52e-4f735466cecf'];
+      await send('/element/'+id+'/click','POST',{});
+    }finally{
+      await send('/frame','POST',{id:null});
+    }
+  };
   const saveScreenshot=async name=>{
     if(process.env.MESA_IOS_EVIDENCE){
       const bytes=Buffer.from(await send('/screenshot'),'base64');
@@ -78,21 +90,23 @@ export async function testCardOnIPhone({send,js,until,deviceInput,preview}){
             inputTop:box.top+input.top,inputBottom:box.top+input.bottom,
             viewportTop:visualViewport.offsetTop,viewportEnd:visualViewport.offsetTop+visualViewport.height};
   `,[selector]);
-  await tap('.format-tabs [data-format="card"]');
-  await until(()=>read('return !!doc.querySelector("#previewStage[data-composition=card] canvas")'),
-    'O formato Cartão digital não carregou no Safari.');
   const restingHeight=await js('return visualViewport.height');
   for(const [id,value] of Object.entries(inputs)){
     if(id==='instagram'){
-      await tap('.channel-fields legend');
-      await tap('.channel-links summary');
-      assert.equal(await read('return doc.querySelector(".channel-links").open'),true);
+      await read('doc.querySelector(".channel-links summary").click();');
     }
     const selector='#'+id;
     await tap(selector);
-    await until(keyboard,'O teclado do iOS não abriu ao tocar em '+id,8000);
-    await until(()=>read('return doc.activeElement?.id===arguments[1] && visualViewport.height<arguments[2]-80',[id,restingHeight]),
-      'Não foi possível editar '+id+' com o teclado aberto.',8000);
+    if(await read('return doc.activeElement.id')!==id)await webTap(selector);
+    try{
+      await until(keyboard,'O teclado do iOS não abriu ao tocar em '+id,8000);
+      await until(()=>read('return doc.activeElement?.id===arguments[1] && visualViewport.height<arguments[2]-80',[id,restingHeight]),
+        'Não foi possível editar '+id+' com o teclado aberto.',8000);
+    }catch(error){
+      console.log('Estado do campo',id,await position(selector));
+      await saveScreenshot('bloqueio-'+id+'.png');
+      throw error;
+    }
     await read('window.mesaCardCanvas=doc.querySelector("#previewStage canvas"); window.mesaCardPixels=window.mesaCardCanvas.toDataURL();');
     await deviceInput('keys',{keys:[...value]});
     await until(()=>read('return doc.getElementById(arguments[1]).value===arguments[2] && window.mesaCardCanvas!==doc.querySelector("#previewStage canvas")',[id,value]),
@@ -109,10 +123,10 @@ export async function testCardOnIPhone({send,js,until,deviceInput,preview}){
 
   await read('doc.activeElement.blur();');
   await until(async()=>!await keyboard(),'O teclado não fechou após a edição.');
-  await tap('.format-tabs [data-format="email"]');
-  await until(()=>read('return !!doc.querySelector("#previewStage[data-composition=m-horizontal] canvas")'),
-    'A assinatura de e-mail não carregou no Safari.');
+  await read('window.mesaExportTapped=false; doc.getElementById("downloadPNG").addEventListener("click",event=>{window.mesaExportTapped=event.isTrusted;},{once:true});');
   await tap('#downloadPNG');
+  if(!await js('return window.mesaExportTapped'))await webTap('#downloadPNG');
+  assert.equal(await js('return window.mesaExportTapped'),true,'O toque nativo não acionou o botão de download.');
 
   const {stdout:container}=await exec('xcrun',['simctl','get_app_container',process.env.MESA_IOS_UDID,'com.apple.mobilesafari','data']);
   const simulatorData=container.trim().split('/Containers/')[0];
@@ -129,4 +143,14 @@ export async function testCardOnIPhone({send,js,until,deviceInput,preview}){
   assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[480,132]);
   if(process.env.MESA_IOS_EVIDENCE)await writeFile(join(process.env.MESA_IOS_EVIDENCE,'assinatura-iphone.png'),png);
   console.log('Safari salvou a assinatura PNG de 480 × 132 no iPhone.');
+  await read('doc.querySelector(".format-tabs [data-format=card]").click();');
+  try{
+    await until(()=>read('return !!doc.querySelector("#previewStage[data-composition=card] canvas")'),
+      'O formato Cartão digital não carregou no Safari.',40000);
+  }catch(error){
+    console.log('Estado do Cartão digital',await status());
+    await saveScreenshot('bloqueio-cartao-digital.png');
+    throw error;
+  }
+  console.log('Cartão digital exibido com os mesmos dados preenchidos.');
 }

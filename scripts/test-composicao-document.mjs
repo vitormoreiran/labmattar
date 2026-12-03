@@ -82,6 +82,15 @@ test("campos A4 e numeração automática sobrevivem ao ciclo de gravação",()=
   assert.deepEqual(restored.signature,signature);
   assert.throws(()=>generate({bodyFields:[{label:"Data",value:"duas\nlinhas"}]}),/Documento incompatível/);
 });
+test("subtítulo opcional preserva a régua e os documentos anteriores",()=>{
+  const doc=generate({format:"a4",subtitle:"Escopo e entregas"});
+  assert.deepEqual(doc.identity.textRoles,["title","subtitle","body","detail"]);
+  assert.deepEqual(doc.pages[0].text.subtitle,{role:"subtitle",value:"Escopo e entregas"});
+  assert.equal(verifyRoundTrip(JSON.parse(JSON.stringify(doc)),photoCatalog).subtitle,"Escopo e entregas");
+  assert.deepEqual(generate({subtitle:" "}),generate());
+  doc.pages[0].text.subtitle.role="body";
+  assert.throws(()=>verifyRoundTrip(doc,photoCatalog),/Subtítulo/);
+});
 test("não reinterpreta ou sobrescreve documentos manipulados",()=>{
   const doc=generate();
   for(const mutate of [

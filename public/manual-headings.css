@@ -108,11 +108,13 @@ html body [data-lm-text-role="detail"]:not(#__lm_type_guard__){
  * Preserve the exact official desktop Corpo/Detalhe sizes at every zoom and
  * format; the rest of the manual still adapts to compact reading screens. */
 html body #labArtboard{
+ --lm-type-subtitle-size:clamp(24px,3.3cqw,49px);
  --lm-type-body-size:var(--lm-type-page-body-size);
  --lm-type-detail-size:var(--lm-type-page-detail-size);
 }
 /* A4 is sized for individual reading, approximately 11.5 pt and 8.75 pt at print size. */
 html body #labArtboard[data-format="a4"]{
+ --lm-type-subtitle-size:2.65cqw;
  --lm-type-body-size:1.93cqw;
  --lm-type-detail-size:1.47cqw;
 }

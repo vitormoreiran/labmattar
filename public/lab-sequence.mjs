@@ -214,7 +214,7 @@ export function hasSectionText(sectionId,pages){
   return pages.filter(page=>page.sectionId===sectionId).some(page=>{
     const {text,m}=page.composition.pages[0];
     const caption=m.content!=='off'&&m.presentation==='elemento'&&m.caption?.trim();
-    return Boolean(caption||page.gallery?.items.some(item=>item.caption.trim())||text.title.value.trim()||(text.body.visible&&text.body.value.trim())||Object.values(text.detail.signature.slots).some(slot=>['text','symbol-label'].includes(slot.kind)&&slot.text.trim()));
+    return Boolean(caption||page.gallery?.items.some(item=>item.caption.trim())||text.title.value.trim()||text.subtitle?.value||(text.body.visible&&text.body.value.trim())||Object.values(text.detail.signature.slots).some(slot=>['text','symbol-label'].includes(slot.kind)&&slot.text.trim()));
   });
 }
 function readSectionSequence(value,photoCatalog,motionCatalog){

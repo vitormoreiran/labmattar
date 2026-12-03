@@ -209,7 +209,7 @@ export function installMesaCompor(host,closeInspector) {
     for(const [name,panel] of Object.entries(copyPanes)) panel.hidden=name!==view;
     markChoice(copyTools,view);
   }
-  titlePane.append(editTitle,typography);
+  titlePane.append(editTitle,textField('labSubtitleInput'),typography);
   bodyPane.append(editBody,hideBody);
   blockPane.append(layout,color);
   textSettings.replaceWith(copyTools,titlePane,bodyPane,blockPane);

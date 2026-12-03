@@ -30,7 +30,7 @@
       br:freshSlot("text","2026")
     }}),
     symbol:()=>({preset:"symbol",scale:100,slots:{
-      tl:freshSlot(),tr:freshSlot("symbol","","vaso_03.svg"),
+      tl:freshSlot(),tr:freshSlot("symbol"),
       bl:freshSlot(),br:freshSlot()
     }})
   };

@@ -44,6 +44,7 @@
   }
   const defaultMetadata={
     photoContrast:40,photoEffect:"auto",photoBlur:50,photoGlass:50,autoInkVersion:2,mPositionY:50,mExpandedPositionY:50,textPositionY:50,mCaption:"",titleFonts:[],
+    subtitle:"",
     kicker:"LABMATTAR / 2026",
     footerLeft:"GASTROPERFORMANCE & FOOD DESIGN",
     footerRight:"LABMATTAR / IDENTIDADE VISUAL",
@@ -81,7 +82,7 @@
     titleScale:"labTitleScale",type:"labType",background:"labBackground",mContent:"labMContent",photo:"labPhoto",
     mScale:"labMScale",mPositionY:"labMPositionY",mExpandedPositionY:"labMExpandedPositionY",textPositionY:"labTextPositionY",mCaption:"labMCaption",mPresentation:"labMPresentation",focusX:"labFocusX",
     focusY:"labFocusY",symbol:"labSymbol",title:"labTitleInput",
-    body:"labBodyInput",bodyMode:"labBodyMode"
+    subtitle:"labSubtitleInput",body:"labBodyInput",bodyMode:"labBodyMode"
   };
   const numeric=new Set(["margin","textWidth","titleScale","mScale","focusX","focusY","photoContrast","photoBlur","photoGlass","mPositionY","mExpandedPositionY","textPositionY"]);
   // Approved digital colors from design/identity-system.json (no free-picker).
@@ -203,7 +204,7 @@
         // formato; seus limites DOM não podem truncar o valor restaurado.
         const val=Number(value),min=key==='mScale'?0:Number(el.min),max=key==='mScale'?200:Number(el.max);
         if(Number.isFinite(val))result[key]=Math.max(min,Math.min(max,val));
-      }else if(key==="title"||key==="body"||key==="mCaption"){
+      }else if(key==="title"||key==="subtitle"||key==="body"||key==="mCaption"){
         if(typeof value==="string")result[key]=value.slice(0,Number(el.maxLength)>0?el.maxLength:400);
       }else if(Array.from(el.options).some(option=>option.value===value)){
         result[key]=value;
@@ -245,7 +246,7 @@
   const rememberedMScales=new Map([[state.format,state.mScale]]);
   let mScaleRange=null;
   const previewImg=by("labAmbientPhoto"),maskImg=by("labMaskPhoto"),markerImg=by("labMarkerPhoto"),mark=by("labSignature");
-  const title=by("labRenderedTitle"),body=by("labRenderedBody"),copyArea=by("labCopy");
+  const title=by("labRenderedTitle"),subtitle=by("labRenderedSubtitle"),body=by("labRenderedBody"),copyArea=by("labCopy");
   const bodyFields=document.createElement("dl");
   bodyFields.className="lm-lab-body-fields";
   bodyFields.hidden=true;
@@ -446,6 +447,8 @@
   }
   function renderTitle(){
     renderTitleLines();syncTitleWords();
+    subtitle.textContent=state.subtitle;
+    subtitle.hidden=!state.subtitle.trim();
     body.textContent=state.body;
     body.hidden=state.bodyMode!=="visivel";
     renderBodyFields();
@@ -689,9 +692,9 @@
     const column=copyArea.getBoundingClientRect();
     const kickerRect=kicker.getBoundingClientRect();
     const footerRect=footer.getBoundingClientRect();
-    if(!state.title.trim()&&bodyFields.hidden&&(body.hidden||!state.body.trim())){
+    if(!state.title.trim()&&subtitle.hidden&&bodyFields.hidden&&(body.hidden||!state.body.trim())){
       const info=by('labTitleFitInfo');
-      if(info){info.dataset.adjusted='false';info.textContent='Sem título ou corpo visível. Confira a legenda e as identificações na página.';}
+      if(info){info.dataset.adjusted='false';info.textContent='Sem texto principal visível. Confira a legenda e as identificações na página.';}
       board.dataset.typeFit='natural';
       return {ok:true,adjusted:false,lowLegibility:false,emergency:false,requested,applied:requested};
     }
@@ -712,9 +715,9 @@
            rect.top<safe.top-sideRoom||rect.bottom>safe.bottom+sideRoom)ok=false;
       }
     }
-    if(!body.hidden&&body.getClientRects().length){
-      const b=body.getBoundingClientRect();
-      if(textExceedsColumn(body)||
+    for(const block of [subtitle,body].filter(el=>!el.hidden&&el.getClientRects().length)){
+      const b=block.getBoundingClientRect();
+      if(textExceedsColumn(block)||
          b.left<safe.left-sideRoom||b.right>safe.right+sideRoom||
          b.top<safe.top-sideRoom||b.bottom>safe.bottom+sideRoom||
          b.bottom>footerRect.top-2)ok=false;
@@ -723,7 +726,7 @@
     if(info){
       info.dataset.adjusted=String(!ok);
       info.textContent=ok?
-        "Título, corpo e detalhe preservados na régua da página.":
+        "Texto preservado na régua da página.":
         "Conteúdo excede a área útil. Revise texto, largura, formato ou margens; a tipografia não será reduzida.";
     }
     board.dataset.typeFit=ok?"natural":"review";
@@ -850,6 +853,7 @@
     const mPhoto=state.mContent==="photo";
     const hasPhoto=backgroundPhoto||mPhoto;
     const candidates=[...board.querySelectorAll(".lm-lab-kicker,.lm-lab-title-line,.lm-lab-bottom span,.lm-lab-signature-caption,#labMCaptionPreview")];
+    if(!subtitle.hidden)candidates.push(subtitle);
     if(!body.hidden)candidates.push(body);
     if(!bodyFields.hidden)candidates.push(bodyFields);
     // Metadata hidden by the current signature is not visible copy.
@@ -863,6 +867,7 @@
     // still receive the selected photographic treatment, but do not create a false
     // "separate image/text" conflict beside an otherwise intact title.
     const editorialText=[...board.querySelectorAll(".lm-lab-title-line")];
+    if(!subtitle.hidden)editorialText.push(subtitle);
     if(!body.hidden)editorialText.push(body);
     if(!bodyFields.hidden)editorialText.push(bodyFields);
     const editorialOverlap=mPhoto&&
@@ -875,7 +880,7 @@
       [...title.querySelectorAll(".lm-lab-title-line")].some(n=>n.scrollWidth>n.clientWidth+3);
     const caption=by("labMCaptionPreview"),captionBox=caption.getBoundingClientRect();
     const captionOverflow=!caption.hidden&&(captionBox.bottom>rect.bottom-state.margin*rect.width/100+2||caption.scrollWidth>caption.clientWidth+2);
-    const hasEditorial=Boolean(state.title.trim()||!bodyFields.hidden||(!body.hidden&&state.body.trim()));
+    const hasEditorial=Boolean(state.title.trim()||!subtitle.hidden||!bodyFields.hidden||(!body.hidden&&state.body.trim()));
     const fieldsOverflow=!bodyFields.hidden&&[...bodyFields.querySelectorAll("dt,dd")].some(textExceedsColumn);
     const signatureOverlap=state.signature.folio&&hasEditorial&&
       [...board.querySelectorAll("#labSignatureLayer > .lm-lab-signature-slot")].some(slot=>intersects(copyRect,slot.getBoundingClientRect()));
@@ -948,6 +953,7 @@
    */
   const inlineEditors=[
     {key:"title",el:title,limit:140,multiline:true},
+    {key:"subtitle",el:subtitle,limit:140,multiline:false},
     {key:"body",el:body,limit:380,multiline:true},
     {key:"kicker",el:kicker,limit:80,multiline:false},
     {key:"footerLeft",el:footerLeft,limit:100,multiline:false},
@@ -1037,6 +1043,7 @@
       // reset the caret of another text layer receiving the next click.
       if(key==="title"){renderTitleLines();syncTitleWords();}
       else el.textContent=state[key];
+      if(key==="subtitle")subtitle.hidden=!state.subtitle.trim();
       board.removeAttribute("data-editing");
       activePreset="";
       save();
@@ -1189,7 +1196,7 @@
       "Escolhe um campo cromático entre as cores oficiais do manual, preto e branco.",
       "Este controle fica disponível quando Fundo está configurado como Cor."],
     labInkColor:["Cor do texto",
-      "Aplica a mesma cor a Título, Corpo e Detalhe, sem criar novos tratamentos tipográficos.",
+      "Aplica a mesma cor a Título, Subtítulo, Corpo e Detalhe.",
       "Padrão mantém o contraste recomendado. Se houver contraste baixo, a exportação pede confirmação como estudo."],
     labPhotoEffect:["Tratamento da imagem",
       "Padrão conserva a aparência anterior. Desfoque preserva as cores; Vidro acrescenta difusão luminosa e um reflexo suave.",

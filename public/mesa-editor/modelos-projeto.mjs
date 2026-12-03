@@ -33,7 +33,7 @@ export function createModelProject(model, name, {state,photoCatalog}, {blank=fal
         ...(image&&{background:'photo',photo:image.id,photoContrast:image.contrast,focusY:image.focusY}),
         margin:layout.margin,textWidth:layout.width,textPositionY:layout.position,titleScale:layout.scale,
         type:blank?'perpetua':page.titleFonts?'alternada':'perpetua',titleFonts:blank?[]:page.titleFonts||[],
-        title:blank?name:page.title,body,bodyFields,bodyMode:body||bodyFields?.length?'visivel':'oculto',
+        title:blank?name:page.title,subtitle:'',body,bodyFields,bodyMode:body||bodyFields?.length?'visivel':'oculto',
       },
     });
   });

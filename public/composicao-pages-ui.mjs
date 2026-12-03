@@ -176,7 +176,7 @@ function renderSectionControls(){
 }
 function sortSectionPages(){const id=pages[current]?.id;pages.sort((a,b)=>sections.findIndex(section=>section.id===a.sectionId)-sections.findIndex(section=>section.id===b.sectionId));current=pages.findIndex(page=>page.id===id);}
 function blankPage(state,photoCatalog,sectionId){
-  const value={...copy(state),title:'NOVA\nPÁGINA',titleFonts:[],mCaption:'',body:'',bodyFields:undefined,bodyMode:'oculto'};
+  const value={...copy(state),title:'NOVA\nPÁGINA',titleFonts:[],subtitle:'',mCaption:'',body:'',bodyFields:undefined,bodyMode:'oculto'};
   const page=createPage({id:uid('page'),name:'Página '+(pages.length+1),state:value,photoCatalog,maxEdge:Number(by('labExportSize').value)});page.sectionId=sectionId;const video=sections?.find(section=>section.id===sectionId)?.background.video;if(video)page.backgroundVideo=copy(video);return page;
 }
 async function addPageToSection(sectionId){
@@ -236,7 +236,7 @@ async function sectionDemo(){
   const bodies=['Uma imagem permanece enquanto a narrativa avança.','Role para percorrer as páginas desta seção.','O mesmo fundo reúne momentos diferentes de leitura.','Uma nova seção traz outra imagem e outro conjunto de páginas.','Os textos usam a entrada do sistema de identidade.','Ao voltar a rolagem, você revisita o conteúdo com a mesma organização.'];
   const names=['Abertura','Contexto','Proposta','Conceito','Desenvolvimento','Encerramento'];
   for(let group=0;group<2;group++){
-    const state={...copy(snapshot.state),format:'horizontal',background:'photo',photo:group===0?'64':'179',mContent:'off',marker:'none',focusX:50,focusY:50,guides:'nenhuma',type:'alternada',titleFonts:[],titleScale:85,textWidth:65,margin:7,
+    const state={...copy(snapshot.state),format:'horizontal',background:'photo',photo:group===0?'64':'179',mContent:'off',marker:'none',focusX:50,focusY:50,guides:'nenhuma',type:'alternada',titleFonts:[],subtitle:'',titleScale:85,textWidth:65,margin:7,
       signature:{preset:'editorial',scale:100,slots:{tl:{kind:'text',text:'LABMATTAR / ENSAIO',symbol:'M.svg'},tr:{kind:'symbol',text:'',symbol:'vaso_03.svg'},bl:{kind:'text',text:'APRESENTAÇÃO POR SEÇÕES',symbol:'M.svg'},br:{kind:'text',text:'2026',symbol:'M.svg'}}}};
     const section=createSection(uid('section'),group===0?'Introdução':'O projeto',state,snapshot.photoCatalog);nextSections.push(section);
     for(let n=0;n<3;n++){const index=group*3+n;const page=createPage({id:uid('page'),name:names[index],state:{...state,title:titles[index],body:bodies[index],bodyMode:'visivel'},photoCatalog:snapshot.photoCatalog,maxEdge:1920});page.sectionId=section.id;nextPages.push(page);}
@@ -816,7 +816,7 @@ async function init(){
       const source=verifyRoundTrip(target.composition,privatePhotoCatalog(target.composition,bridge().snapshot().photoCatalog));
       if(create&&!target.gallery&&(source.title.trim()||(source.bodyMode==='visivel'&&(source.body.trim()||source.bodyFields?.length)))){
         if(pages.length>=100)throw Error('Esta sequência já tem 100 páginas.');
-        const state={...source,title:'',titleFonts:[],body:'',bodyFields:undefined,bodyMode:'oculto',mContent:'off',mCaption:''};
+        const state={...source,title:'',titleFonts:[],subtitle:'',body:'',bodyFields:undefined,bodyMode:'oculto',mContent:'off',mCaption:''};
         const created=createPage({id:uid('page'),name:'Imagens',state,photoCatalog:bridge().snapshot().photoCatalog,maxEdge:target.composition.output.maxEdge,gallery:nextGallery,backgroundVideo:target.backgroundVideo||null});
         if(sections)created.sectionId=target.sectionId;const index=pages.indexOf(target)+1;pages.splice(index,0,created);imageAssets=nextAssets;enabled=true;await switchPage(index,{capture:false});
       }else{

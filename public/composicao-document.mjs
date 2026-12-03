@@ -105,6 +105,7 @@ export function dimensionsFor(format,maxEdge){
 function captureState(state,photoCatalog){
   check(isObject(state),"estado do Laboratório");
   check(isObject(photoCatalog),"catálogo de fotografia");
+  const subtitle=text(state.subtitle??"",140,"Subtítulo").replace(/[\r\n]+/g," ").trim();
   const clean={
     format:enumValue(state.format,Object.keys(FORMATS),"formato"),
     color:enumValue(state.color,CHOICES.color,"cor"),
@@ -136,6 +137,7 @@ function captureState(state,photoCatalog){
     symbol:enumValue(state.symbol,CHOICES.symbol,"símbolo"),
     title:text(state.title,140,"Título"),
     titleFonts:wordFonts(state.titleFonts??[],state.title),
+    ...(subtitle?{subtitle}:{}),
     body:text(state.body,380,"Corpo"),
     ...(state.bodyFields===undefined?{}:{bodyFields:bodyFieldsOf(state.bodyFields)}),
     bodyMode:enumValue(state.bodyMode,CHOICES.bodyMode,"visibilidade do Corpo"),
@@ -171,7 +173,7 @@ export function createProductionDocument({state,photoCatalog,maxEdge=3840}){
   return {
     kind:DOCUMENT_KIND,
     schemaVersion:SCHEMA_VERSION,
-    identity:{id:"LABMATTAR",textRoles:["title","body","detail"],mMaskAssetId:"identity:m-mask"},
+    identity:{id:"LABMATTAR",textRoles:s.subtitle?["title","subtitle","body","detail"]:["title","body","detail"],mMaskAssetId:"identity:m-mask"},
     pages:[{
       id:"page-1",
       surface:{format:s.format,color:s.color,background:s.background,guides:s.guides,marginPercent:s.margin},
@@ -179,6 +181,7 @@ export function createProductionDocument({state,photoCatalog,maxEdge=3840}){
       text:{
         inkColor:s.inkColor,autoInkVersion:s.autoInkVersion,
         title:{role:"title",value:s.title,treatment:s.type,scalePercent:s.titleScale,wordFonts:s.titleFonts},
+        ...(s.subtitle?{subtitle:{role:"subtitle",value:s.subtitle}}:{}),
         body:{role:"body",value:s.body,visible:s.bodyMode==="visivel",...(s.bodyFields?{fields:s.bodyFields}:{})},
         detail:{role:"detail",metadata:{kicker:s.kicker,footerLeft:s.footerLeft,footerRight:s.footerRight},signature:s.signature}
       },
@@ -214,11 +217,13 @@ export function readProductionDocument(doc,photoCatalog){
     mContent:m.content,mPresentation:m.presentation,mContinuousVersion:m.continuousVersion===1?1:undefined,photo:media.photoKey,mScale:m.scalePercent,mPositionY:m.positionYPercent??50,mExpandedPositionY:m.expandedPositionYPercent??50,mCaption:m.caption??"",
     focusX:media.focalPoint?.x,focusY:media.focalPoint?.y,symbol:m.legacySymbol,
     title:t.title?.value,body:t.body?.value,bodyMode:t.body?.visible===true?"visivel":"oculto",
+    ...(t.subtitle===undefined?{}:{subtitle:t.subtitle?.value}),
     ...(t.body?.fields===undefined?{}:{bodyFields:t.body.fields}),
     kicker:t.detail?.metadata?.kicker,footerLeft:t.detail?.metadata?.footerLeft,
     footerRight:t.detail?.metadata?.footerRight,signature:t.detail?.signature
   };
-  check(t.title?.role==="title"&&t.body?.role==="body"&&t.detail?.role==="detail","três funções de texto");
+  check(t.title?.role==="title"&&t.body?.role==="body"&&t.detail?.role==="detail","funções de texto");
+  if(t.subtitle!==undefined)check(t.subtitle?.role==="subtitle"&&typeof t.subtitle.value==="string","Subtítulo");
   return captureState(state,photoCatalog);
 }
 export function verifyRoundTrip(doc,photoCatalog){

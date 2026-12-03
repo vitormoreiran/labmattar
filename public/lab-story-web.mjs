@@ -30,6 +30,10 @@ function topicReading(topic){
  const blocks=[];let pending='';const flush=()=>{if(pending){blocks.push('<p data-text-entrance>'+esc(pending)+'</p>');pending='';}};
  for(const [index,page]of topic.pages.entries()){
   const native=page.composition.pages[0];if(index&&native.text.title.value){flush();blocks.push('<h3 data-text-entrance>'+esc(native.text.title.value)+'</h3>');}
+  if(native.text.subtitle?.value){
+   flush();
+   blocks.push('<h3 class="story-subtitle" data-text-entrance>'+esc(native.text.subtitle.value)+'</h3>');
+  }
   if(topic.captionPageIds.includes(page.id)||!native.text.body.visible||!native.text.body.value)continue;
   if(pending&&(topic.joins[page.id]??'\n\n')!==''){flush();}pending+=native.text.body.value;
  }flush();
@@ -91,6 +95,7 @@ function installStoryMedia(){
  reduced.addEventListener('change',()=>{for(const video of document.querySelectorAll('video:not([controls])'))if(reduced.matches)video.pause();else video.play().catch(()=>{});});
 }
 const storyWebCSS=`
+.topic-copy .topic-body .story-subtitle{margin:.65em 0 .5em;font:300 clamp(24px,3.3vw,49px)/1.1 UniversMattar,Arial,sans-serif;letter-spacing:-.025em;text-transform:uppercase}
 *{box-sizing:border-box}html{scroll-behavior:auto}body{margin:0;background:#181818;color:#fff;font:300 19px/1.45 UniversMattar,Arial,sans-serif}
 .presentation-pagination{position:fixed;bottom:clamp(20px,3vh,32px);left:50%;transform:translateX(-50%);z-index:1001;display:flex;align-items:center;gap:18px;font-size:13px;color:var(--presentation-ink,#fff)}.presentation-pagination button{appearance:none;border:0;background:none;color:inherit;font:inherit;font-size:20px;min-width:36px;min-height:36px;padding:8px;cursor:pointer}.presentation-pagination button:disabled{opacity:.3;cursor:default}
 :root:has(.presentation-pagination.is-section-transition),:root:has(.presentation-pagination.is-act-slide){--story-forced-ink:#f7f6f2}.lm-nav.lm-nav{color:var(--story-forced-ink,var(--presentation-ink,#fff))}.lm-nav.lm-nav .lm-home img,.lm-nav.lm-nav .lm-toggle img,.lm-nav.lm-nav .lm-year img{filter:url(#story-nav-color)}

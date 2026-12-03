@@ -141,7 +141,7 @@ body.lm-studio-open #laboratorio .lm-lab-mini-actions:has(#labSaveState[data-sta
   word-break:normal;
   hyphens:none;
 }
-.lm-lab-body{margin:0;max-width:100%;overflow-wrap:normal;word-break:normal;hyphens:none;white-space:pre-line}
+.lm-lab-subtitle,.lm-lab-body{margin:0;max-width:100%;overflow-wrap:normal;word-break:normal;hyphens:none;white-space:pre-line}
 .lm-lab-bottom{display:flex;justify-content:space-between;gap:1.5cqw;align-items:end;}
 .lm-lab-bottom span{max-width:48%;overflow-wrap:normal;word-break:normal;hyphens:none}
 .lm-lab-board[data-guide=grid] .lm-lab-grid{display:block}

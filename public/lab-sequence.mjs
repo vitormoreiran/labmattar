@@ -129,6 +129,10 @@ export function backgroundVideoUrl(video){
     safe.provider==='local'?'/api/acervo/local-placeholder?id='+encodeURIComponent(safe.fileId):
     '/api/acervo/media?provider='+safe.provider+'&id='+encodeURIComponent(safe.fileId);
 }
+export function isMatrixTransition(clip){
+  return clip?.provider==='mesa-library'&&clip.width===100&&clip.x===0&&clip.y===0&&Math.abs(clip.aspect-16/9)<.005;
+}
+
 export function clipBox(clip,width,height){
   const w=Math.min(width*clip.width/100,height*clip.aspect);
   const h=w/clip.aspect;

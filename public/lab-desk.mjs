@@ -1,6 +1,6 @@
 import {assetURL,libraryVideoURL,mesaPhotoKey} from './mesa-editor/acervo-reference.mjs';
 import {pickMesaMedia} from './mesa-editor/acervo.mjs';
-import {createClip} from './lab-sequence.mjs';
+import {createClip,createPage,sectionState} from './lab-sequence.mjs';
 import {findModel} from './mesa-editor/modelos-data.mjs';
 import {createModelProject} from './mesa-editor/modelos-projeto.mjs';
 import {checkProjectBytes} from './lab-project-lifecycle.mjs';
@@ -665,7 +665,7 @@ function connectMesaLibrary(){
   button.type='button';button.id='montar-apply-portfolio';button.textContent='Aplicar imagem do Portfólio';button.hidden=true;
   const matrixButton=document.createElement('button');
   matrixButton.type='button';
-  matrixButton.textContent='Inserir animação da Matriz';
+  matrixButton.textContent='Inserir página de animação da Matriz';
   matrixButton.hidden=true;
   const pageMenu=$('montar-more-options');
   pageMenu.append($('duplicate'),$('back'),$('forward'),$('undo'),choose,button,matrixButton,$('newSection'),sectionEdit,$('remove'));
@@ -696,23 +696,34 @@ function connectMesaLibrary(){
       await flushText();
       await native(async()=>{
         if(currentKey!==draft||selectedId!==pageId)throw Error('A página mudou. Selecione o destino e insira a animação novamente.');
-        const next=api.snapshot().document;
-        const page=next.pages.find(item=>item.id===pageId);
-        if(!page)throw Error('A página selecionada não está disponível.');
-        const clips=page.clips??=[];
-        if(clips.length>=8)throw Error('A página já tem oito vídeos. Escolha outra página.');
-        if(!clips.some(clip=>clip.provider==='mesa-library'&&clip.fileId===key)){
-          const clip=createClip({kind:'video',provider:'mesa-library',id:key,name:'Animação da Matriz',mimeType:'video/mp4'},'clip-'+crypto.randomUUID());
-          Object.assign(clip,{x:54,y:14,width:40,aspect:1});
-          clips.push(clip);
-          await apply(next,pageId);
+        const {document:project}=api.snapshot();
+        const index=project.pages.findIndex(item=>item.id===pageId);
+        if(index<0)throw Error('A página selecionada não está disponível.');
+        if(project.pages.length>=100)throw Error('A apresentação já tem 100 páginas.');
+        const {state,photoCatalog}=context();
+        const prior=project.pages[index],section=project.sections?.find(item=>item.id===prior.sectionId);
+        const clip=createClip({kind:'video',provider:'mesa-library',id:key,name:'Animação da Matriz',mimeType:'video/mp4'},'clip-'+crypto.randomUUID());
+        Object.assign(clip,{x:0,y:0,width:100});
+        const blank={...state,format:'horizontal',background:'color',color:'black',inkColor:'white',
+          title:'',titleFonts:[],subtitle:'',body:'',bodyFields:undefined,bodyMode:'oculto',
+          mContent:'off',mCaption:'',marker:'none',guides:'nenhuma',footerLeft:'',footerRight:'',kicker:''};
+        const story=project.story?insertStoryPage(project,pageId,photoCatalog):null;
+        const page=createPage({id:story?.id||'page-'+crypto.randomUUID(),name:'Animação da Matriz',photoCatalog,
+          state:section?sectionState(blank,section):blank,maxEdge:prior.composition.output.maxEdge,clips:[clip],
+          backgroundVideo:section?.background.video});
+        const next=story?.document||project;
+        if(story)next.pages[next.pages.findIndex(item=>item.id===story.id)]=page;
+        else{
+          if(section)page.sectionId=section.id;
+          next.pages.splice(index+1,0,page);
         }
+        await apply(next,page.id);
       });
       if(key===pendingMatrixKey){
         pendingMatrixKey=undefined;matrixButton.hidden=true;
         window.parent.postMessage({type:'mesa:matrix-video-used',key},location.origin);
       }
-      toast('Animação inserida na página. Salve as alterações para manter o vídeo.');
+      toast('Página de animação inserida. Salve as alterações para manter a passagem.');
     }finally{matrixButton.disabled=false;}
   });
   async function applyToPage(uri,name){
@@ -747,7 +758,7 @@ function connectMesaLibrary(){
       const key=event.data.key;
       if(!libraryVideoURL(key)||pendingMatrixKey===key)return;
       pendingMatrixKey=key;matrixButton.hidden=false;
-      toast('Escolha a página e use Inserir animação da Matriz em Mais ações.');
+      toast('Em Mais ações, insira a animação como uma nova página após a selecionada.');
       return;
     }
     if(event.data?.type==='mesa:new-draft'){

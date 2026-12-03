@@ -30,16 +30,20 @@ export async function testMesaMatrixTransfer(browser,base){
     await link(page,'Montar').click();
     await page.getByRole('link',{name:/Matriz Vetorial/}).click();
     await matrix.locator('.lm-root:not(.lm-startup)[aria-busy=false]').waitFor();
-    // Keep the genuine M-to-vessel transition and shorten the sequence for the browser test.
+    // Use the official M and one vessel for a short round-trip transition.
     await matrix.locator('.lm-root').evaluate(el=>{
       const storage=el.ownerDocument.defaultView.localStorage,key='matriz-vetorial-sequencia-1-8-stop-v13';
       const project=JSON.parse(storage.getItem(key));
-      Object.assign(project,{assets:project.assets.slice(0,2),durations:[1.2],easings:project.easings.slice(0,1),customCurves:project.customCurves.slice(0,1)});
+      Object.assign(project,{
+        assets:[project.assets[0],project.assets[1],project.assets[0]],durations:[2.4,2.4],
+        easings:['smooth','smooth'],customCurves:project.customCurves.slice(0,2),
+        exportColor:'#f7f6f2',exportBackground:'#181818'
+      });
       storage.setItem(key,JSON.stringify(project));
     });
     await page.reload({waitUntil:'domcontentloaded'});
     await matrix.locator('.lm-root:not(.lm-startup)[aria-busy=false]').waitFor();
-    assert.deepEqual(await matrix.locator('.lm-state-name').allTextContents(),['M','Vaso 01']);
+    assert.deepEqual(await matrix.locator('.lm-state-name').allTextContents(),['M','Vaso 01','M']);
     await button(matrix,'Exportar ↗').click();
     const uploading=page.waitForResponse(res=>new URL(res.url()).pathname==='/mesa-api/acervo/upload'&&res.request().method()==='POST',{timeout:120000});
     await button(matrix,'Usar animação no Montar').click();
@@ -53,10 +57,18 @@ export async function testMesaMatrixTransfer(browser,base){
     await lab.getByRole('heading',{name:projectTitle,exact:true}).waitFor();
     await button(lab,'Próxima página').click();
     await lab.locator('.montar-more summary').click();
-    await button(lab,'Inserir animação da Matriz').click();
+    await button(lab,'Inserir página de animação da Matriz').click();
     const clip=editor.locator('#labPageVideos video[aria-label="Animação da Matriz"]');
     await clip.waitFor();
+    await editor.locator('#labArtboard[data-matrix-transition]').waitFor();
+    await lab.getByText('Página 03 / 06',{exact:true}).waitFor();
+    assert.equal(await editor.locator('#labRenderedTitle').textContent(),'');
     assert.equal(await clip.getAttribute('src'),'/mesa-media/'+key);
+    await button(lab,'Página anterior').click();
+    assert.match(await editor.locator('#labRenderedTitle').textContent(),/experiência/i);
+    assert.equal(await clip.count(),0);
+    await button(lab,'Próxima página').click();
+    await clip.waitFor();
     await lab.locator('.montar-files summary').click();
     await lab.locator('#montar-save-changes').click();
     await lab.locator('#saveState').filter({hasText:'Rascunho salvo neste navegador'}).waitFor();
@@ -88,13 +100,24 @@ export async function testMesaMatrixTransfer(browser,base){
         await form.locator('button[type=submit]').click();
         await guest.locator('html.guest-reader').waitFor({state:'attached'});
         await button(guest,'Próxima página').click();
+        const intro=guest.locator('.export-page').nth(1);
+        assert.equal(await intro.locator('video[aria-label="Animação da Matriz"]').count(),0);
+        await button(guest,'Próxima página').click();
         const player=guest.getByLabel('Animação da Matriz',{exact:true});
         await player.waitFor();
         assert.match(await player.getAttribute('src'),/^blob:/);
-        const play=button(guest,'Reproduzir vídeo');
+        assert.equal(await player.getAttribute('controls'),null);
+        const layout=await player.evaluate(video=>{
+          const box=video.closest('.page-art').getBoundingClientRect(), media=video.getBoundingClientRect();
+          return {full:Math.abs(box.width-media.width)<2&&Math.abs(box.height-media.height)<2,ratio:media.width/media.height};
+        });
+        assert.ok(layout.full&&Math.abs(layout.ratio-16/9)<.02,JSON.stringify(layout));
+        const play=button(guest,'Reproduzir animação');
         if(mobile)await play.tap();else await play.click();
         await guest.waitForFunction(()=>document.querySelector('video[aria-label="Animação da Matriz"]')?.currentTime>.1);
-        assert.ok(await player.evaluate(video=>video.duration>1&&video.duration<2));
+        assert.ok(await player.evaluate(video=>video.videoWidth===1920&&video.videoHeight===1080&&video.duration>4.6&&video.duration<5));
+        await button(guest,'Página anterior').click();
+        assert.equal(await player.evaluate(video=>video.paused),true);
         console.log('Aleteia · '+device+' · animação da Matriz reproduzida pelo convite.');
       }finally{await context.close();}
     }

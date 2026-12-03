@@ -3,7 +3,7 @@ import {installMotionInk} from './lab-motion-ink.mjs';
 import {normalizeImageAssets,normalizeGallery} from './lab-gallery-model.mjs';
 import {installGalleryEditor} from './lab-gallery-ui.mjs';
 import {lowContrastPages} from './lab-application-rules.mjs';
-import {createPage,createMotion,motionBox,createClip,clipBox,privateClipUrl,createBackgroundVideo,backgroundVideoUrl,readSequence,sequenceDocument,movePage,SEQUENCE_KIND,privatePhotoCatalog,createSection,sectionState,hasSectionText,applyDocumentSignature} from './lab-sequence.mjs?v=20261118-apresentacoes';
+import {createPage,createMotion,motionBox,createClip,clipBox,isMatrixTransition,privateClipUrl,createBackgroundVideo,backgroundVideoUrl,readSequence,sequenceDocument,movePage,SEQUENCE_KIND,privatePhotoCatalog,createSection,sectionState,hasSectionText,applyDocumentSignature} from './lab-sequence.mjs?v=20261118-apresentacoes';
 import {createProductionDocument,formatRatioFor,verifyRoundTrip} from './composicao-document.mjs';
 import {motionFrame,officialFonts,webDocument,download} from './lab-presentation-export.mjs?v=20261118-apresentacoes';
 import {persistProjectDraft,pagesToSections,fetchMotionCatalog} from './lab-project-lifecycle.mjs';
@@ -440,7 +440,9 @@ function placeClips(){
   if(!pages.length)return;
   const layer=by('labPageVideos');
   if(!layer)return;
-  for(const clip of pages[current].clips||[]){
+  const clips=pages[current].clips||[];
+  board.toggleAttribute('data-matrix-transition',clips.length===1&&isMatrixTransition(clips[0]));
+  for(const clip of clips){
     const video=[...layer.querySelectorAll('video')].find(node=>node.dataset.clipId===clip.id);
     if(!video)continue;
     const box=clipBox(clip,board.offsetWidth,board.offsetHeight);

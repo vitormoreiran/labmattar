@@ -577,3 +577,5 @@ body.lm-studio-open .lm-lab-inspector[data-mobile-module="m"] #labPhotoEffects{d
   max-width:none!important;
   max-height:none!important;
 }
+
+#labArtboard[data-matrix-transition] :is(#labSignatureLayer,#labSignature) { visibility:hidden; }

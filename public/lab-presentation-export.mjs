@@ -3,6 +3,7 @@ import {sectionWebDocument} from './lab-section-web.mjs';
 import {storyWebDocument} from './lab-story-web.mjs';
 import {sceneSvg,escapeMarkup as esc} from './lab-scene.mjs';
 import {paperSizePoints,vectorTransform} from './lab-geometry.mjs';
+import {isMatrixTransition} from './lab-sequence.mjs';
 import {libraryVideoURL,portfolioVideoURL} from './mesa-editor/acervo-reference.mjs';
 const bytesCache=new Map(),frameCache=new Map();
 export async function resource(path){
@@ -150,22 +151,48 @@ const portfolioVideoCSS=`.portfolio-video{position:absolute;z-index:2;pointer-ev
 .portfolio-video-play,.portfolio-video-error{position:absolute;left:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:22px;background:#171714e8;color:#fff;font:inherit;font-size:14px;text-align:center}
 .portfolio-video-play{top:50%;min-height:44px;border:1px solid #fff6;cursor:pointer;white-space:nowrap}
 .portfolio-video-error{top:74%;width:max-content;max-width:90%}
+.matrix-video .portfolio-video-play{inset:auto clamp(10px,2vw,24px) clamp(10px,2vw,24px) auto;transform:none;border-radius:3px;background:#181818d9}
+.matrix-video .portfolio-video-play:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:640px){
+  .matrix-video .portfolio-video-play{display:grid;place-items:center;width:44px;padding:0}
+  .matrix-video .portfolio-video-play span{display:none}
+  .matrix-video .portfolio-video-play::before{content:'';width:12px;height:14px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+  .matrix-video .portfolio-video-play[data-playing]::before{clip-path:none;background:linear-gradient(to right,currentColor 33%,transparent 33% 67%,currentColor 67%)}
+}
 .portfolio-video [hidden]{display:none}@media print{.portfolio-video{display:none}}`;
 
 function bindPortfolioVideos(){
   for(const wrapper of document.querySelectorAll('.portfolio-video')){
     const video=wrapper.querySelector('video'),play=wrapper.querySelector('button'),feedback=wrapper.querySelector('[role=status]');
-    play.hidden=!video.paused;
+    const transition=wrapper.classList.contains('matrix-video');
+    function sync(){
+      play.hidden=!transition&&!video.paused;
+      if(transition){
+        const label=video.ended?'Rever animação':video.paused?'Reproduzir animação':'Pausar animação';
+        play.setAttribute('aria-label',label);
+        play.querySelector('span').textContent=label;
+        play.toggleAttribute('data-playing',!video.paused);
+      }
+    }
+    sync();
     play.onclick=async()=>{
       feedback.hidden=true;
+      if(transition&&!video.paused){video.pause();return;}
+      if(video.ended)video.currentTime=0;
       try{await video.play();}catch{feedback.hidden=false;}
     };
     video.addEventListener('play',()=>{
-      if(document.activeElement===play)video.focus();
-      play.hidden=true;
+      if(!transition&&document.activeElement===play)video.focus();
+      sync();
     });
-    video.addEventListener('pause',()=>{play.hidden=false;});
-    video.addEventListener('ended',()=>{play.hidden=false;});
+    video.addEventListener('pause',sync);
+    video.addEventListener('ended',sync);
+    if(transition&&typeof IntersectionObserver==='function'){
+      const visibility=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>!entry.isIntersecting))video.pause();
+      });
+      visibility.observe(wrapper);
+    }
     video.addEventListener('error',()=>{feedback.hidden=false;});
   }
 }
@@ -176,7 +203,9 @@ function webClip(scene,clip,review){
   const position=`left:${frame.x/scene.width*100}%;top:${frame.y/scene.height*100}%;width:${frame.w/scene.width*100}%;height:${frame.h/scene.height*100}%`;
   if(!['mesa','mesa-library'].includes(clip.provider))return `<video autoplay muted loop playsinline data-asset="private:${esc(clip.id)}" style="${position}" aria-hidden="true"></video>`;
   const source=review&&clip.provider==='mesa'?`src="${esc(portfolioVideoURL(clip.fileId))}"`:`data-asset="private:${esc(clip.id)}"`;
-  return `<div class="portfolio-video" style="${position}"><video controls playsinline preload="metadata" tabindex="0" aria-label="${esc(clip.name)}" ${source} poster="${esc(frame.source)}"></video><button type="button" class="portfolio-video-play" hidden>Reproduzir vídeo</button><span class="portfolio-video-error" role="status" hidden>Não foi possível reproduzir o vídeo.</span></div>`;
+  const transition=isMatrixTransition(clip);
+  const playLabel=transition?'<span>Reproduzir animação</span>':'Reproduzir vídeo';
+  return `<div class="portfolio-video${transition?' matrix-video':''}" style="${position}"><video ${transition?'muted':'controls tabindex="0"'} playsinline preload="metadata" aria-label="${esc(clip.name)}" ${source} poster="${esc(frame.source)}"></video><button type="button" class="portfolio-video-play"${transition?'':' hidden'}>${playLabel}</button><span class="portfolio-video-error" role="status" hidden>Não foi possível reproduzir o vídeo.</span></div>`;
 }
 
 export async function webDocument(scenes,project,catalog,fonts,{review=false}={}){

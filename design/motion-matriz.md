@@ -22,7 +22,7 @@ Na Matriz, escolha o roteiro à esquerda. Esta letra controla destino, duração
 
 ## Organização da galeria
 
-A sequência pública segue a função: Símbolo em movimento (M + Forma); Assinaturas e aberturas (Onda e resposta, Composição MATTAR, Acervo vira MATTAR e Abertura e fecho); Transições (Perfil · corte, Passagem de bastão e Forma · intervalo). A galeria não exibe status, cores de aprovação nem subdivisões por avaliação. Os controles e estados internos da Matriz são preservados.
+A sequência pública segue a função: Símbolo em movimento (M + Forma); Assinaturas e aberturas (Onda e resposta, Composição MATTAR, Acervo vira MATTAR e Abertura e fecho); Transições (Perfil · corte, Passagem de bastão e Forma · intervalo). A galeria não exibe status, cores de aprovação, duração, proporção ou tempos de corte. Esses parâmetros permanecem nos roteiros e na Matriz. Cada exemplo apresenta uma descrição de sua função. Os controles e estados internos da Matriz são preservados.
 
 ## Estados editoriais internos
 

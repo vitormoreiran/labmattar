@@ -17,3 +17,15 @@
 /* O proprio quadro e o controle de reproducao da galeria. */
 .motion-card .motion-click-player{cursor:pointer}
 .motion-card .motion-click-player:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+
+/* Hierarquia editorial: os dados técnicos ficam no roteiro, não na galeria. */
+.motion-card-description{margin:0 0 12px;min-width:0}
+.motion-rule{min-width:0;border-top:1px solid var(--line,#cbc9c4);padding-top:20px}
+.motion-rule h3{margin:0 0 16px}
+.motion-rule p{margin:0 0 12px}
+.motion-rule-sequence{padding:20px 0 24px}
+.motion-principles .motion-reading,.motion-application{gap:32px clamp(24px,4vw,64px);margin-block:40px}
+.motion-matrix-access{border-top:1px solid var(--line,#cbc9c4);padding-top:24px;margin-top:48px}
+.motion-matrix-access .motion-group-links{margin-top:24px}
+@media(min-width:761px){[data-motion-group="transicoes"] .motion-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.motion-principles .motion-reading,.motion-application{gap:24px;margin-block:28px}.motion-rule-sequence{padding:12px 0}}

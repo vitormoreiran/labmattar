@@ -34,16 +34,25 @@ for(const entry of entries){
   catalog.push({id:entry.id,title:entry.title,status:entry.status,group:entry.group,duration:entry.duration,aspect:entry.project.aspect,cut:entry.cut??null,projectHash,video:ready?video:null,poster:ready?poster:null,width:record?.width??null,height:record?.height??null,sha256:record?.sha256??null,rendererHash:record?.rendererHash??null,project:`/motion/projects/${entry.id}.json`,editor:`/motion/matriz/index.html?roteiro=${entry.id}`});
 }
 function cards(ids){return ids.map(id=>catalog.find(entry=>entry.id===id)).map(entry=>{
-  const duration=entry.duration.toLocaleString('pt-BR',{maximumFractionDigits:2});
   const ratio=entry.aspect.replace(':',' / ');
   const title=entry.displayTitle||entry.title;
   const content=entry.video?`<video data-motion-ink data-motion-gallery data-motion-controls="false" muted loop playsinline preload="auto" poster="${entry.poster}" aria-label="${esc(title)}"><source src="${entry.video}" type="video/mp4"><a href="${entry.video}">Baixar vídeo</a></video>`:'<p class="detail">Prévia local: exportação pendente.</p>';
-  return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><div class="motion-meta detail"><span>${duration} s · ${entry.aspect}</span>${entry.cut!==null?`<span>Corte sugerido: ${entry.cut.toLocaleString('pt-BR')} s em 1×</span>`:''}</div><div class="motion-frame" style="aspect-ratio:${ratio}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.project}" download>BAIXAR ROTEIRO JSON</a><a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
+  return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><p class="motion-card-description">${esc(descriptions[entry.id])}</p><div class="motion-frame" style="aspect-ratio:${ratio}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.project}" download>BAIXAR ROTEIRO JSON</a><a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
 }).join('\n');}
+const descriptions={
+  'm-form':'O giro apresenta o perfil comum, no qual ocorre a transformação. O recipiente gira e retorna ao M.',
+  'mattar-rhythm':'As letras iniciam a transformação em tempos alternados e retornam em resposta umas às outras.',
+  'composition':'A transformação percorre as letras de MATTAR em sequência, preservando suas correspondências.',
+  'acervo-mattar':'Os recipientes dão lugar às letras até formar o logotipo completo.',
+  'abertura-fecho':'A assinatura alterna transformação e permanência do logotipo para abrir ou encerrar uma sequência.',
+  'perfil-corte':'O perfil do M marca a passagem para a próxima imagem, durante a transformação em recipiente.',
+  'passagem-bastao':'As letras se transformam em sucessão, criando uma passagem ritmada entre composições.',
+  'forma-intervalo':'O recipiente surge a partir de uma linha, gira e volta à linha; a passagem acontece durante o intervalo.'
+};
 const groups=[
-  {id:'roteiros',title:'SÍMBOLO EM MOVIMENTO',description:'O M gira, assume a forma de um recipiente e retorna à sua geometria original.',ids:['m-form']},
-  {id:'assinaturas',title:'MATTAR EM MOVIMENTO',description:'As letras de MATTAR se transformam nos recipientes correspondentes, em ritmos simultâneos ou sequenciais.',ids:['mattar-rhythm','composition','acervo-mattar','abertura-fecho']},
-  {id:'transicoes',title:'TRANSIÇÕES',description:'Os giros e as transformações definem pontos de passagem entre imagens, cenas e composições. Os cortes seguem os pontos indicados em cada roteiro.',ids:['perfil-corte','passagem-bastao','forma-intervalo']},
+  {id:'roteiros',title:'SÍMBOLO EM MOVIMENTO',description:'O giro altera a orientação do volume; a transformação altera sua forma no perfil de correspondência. O M assume a forma de um recipiente e retorna à sua geometria original.',ids:['m-form']},
+  {id:'assinaturas',title:'ASSINATURAS ANIMADAS',description:'As letras de MATTAR se transformam nos recipientes correspondentes. A organização dos tempos distingue os roteiros. Toda assinatura termina com o logotipo completo e legível.',ids:['mattar-rhythm','composition','acervo-mattar','abertura-fecho']},
+  {id:'transicoes',title:'TRANSIÇÕES',description:'Os giros e as transformações articulam a passagem entre imagens, cenas e composições. Cada roteiro oferece um gesto e um ponto de corte próprio, a ser utilizado na edição. Os tempos exatos permanecem na Matriz.',ids:['perfil-corte','passagem-bastao','forma-intervalo']},
 ];
 const displayNames={
   'm-form':'GIRO E TRANSFORMAÇÃO',

@@ -258,7 +258,7 @@ async function testApprovals(owner,editor,base,stamp){
   console.log('Aprovações: Como trabalhamos e Aleteia passaram por ajustes, reenvio, duas aprovações e restauração, com leitura no site real da prévia.');
 }
 
-async function revokeEditor(owner,editor,base){
+async function revokeEditor(owner,editor,base,teamDraft){
   await button(owner,'Conta').click();
   const team=account(owner),row=team.locator('.mesa-team-row').filter({hasText:'Editora Aleteia'});
   await text(row,'Gerenciar').click();
@@ -267,8 +267,11 @@ async function revokeEditor(owner,editor,base){
   await text(team,'Acesso revogado.').waitFor();
   assert.equal(await row.count(),0);
   assert.equal(await profile(editor),null);
-  assert.equal((await editor.request.get(`${base}/mesa-api/drafts`)).status(),401);
-  console.log('Equipe: revogação encerrou a sessão da editora e bloqueou o acesso aos rascunhos.');
+  const session=await editor.request.post(`${base}/mesa-api/drafts/session`,{headers:{Origin:base}});
+  assert.equal((await session.json()).workspace.guest,true);
+  assert.equal((await editor.request.get(`${base}/mesa-api/drafts/${teamDraft}`)).status(),404);
+  assert.equal((await editor.request.get(`${base}/mesa-api/approvals`)).status(),401);
+  console.log('Equipe: revogação bloqueou os rascunhos e aprovações da equipe, preservando o acesso como visitante.');
 }
 
 async function testGuestDrafts(browser,otherBrowser,settings,base,stamp,teamDraft){
@@ -321,7 +324,7 @@ export async function testMesaPriority(ownerBrowser,editorBrowser,base=preview){
     const teamDraft=await testDraftConflict(owner,editor,url.origin,stamp);
     await testGuestDrafts(ownerBrowser,editorBrowser,settings,url.origin,stamp,teamDraft);
     await testApprovals(owner,editor,url.origin,stamp);
-    await revokeEditor(owner,editor,url.origin);
+    await revokeEditor(owner,editor,url.origin,teamDraft);
   }finally{await Promise.all([ownerContext.close(),editorContext.close()]);}
 }
 

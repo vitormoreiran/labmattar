@@ -16,13 +16,14 @@ try{
     try{
       assert.equal((await page.goto(url,{waitUntil:'networkidle'})).status(),200);
       await page.evaluate(()=>document.fonts.ready);
-      assert.equal(await page.locator('#uso .lm-color-study').count(),3);
+      assert.equal(await page.locator('#uso .lm-color-study').count(),2);
       assert.equal(await page.locator('#uso .sample').count(),1);
       assert.equal(await page.locator('.lm-study-caption-head .color-motion-replay svg').count(),1);
       assert.equal(await page.locator('#paleta .lm-palette-strip .swatch').count(),8);
       assert.equal(await page.locator('#leitura .contrast-row').count(),8);
       assert.equal(await page.locator('#leitura .contrast-status.good').count(),8);
       assert.equal(await page.locator('#leitura .contrast-status.bad').count(),8);
+      for(const row of await page.locator('#leitura .contrast-row').all()){assert.ok(await row.isVisible());assert.equal(await row.locator('.contrast-example').count(),2);assert.ok((await row.locator('.contrast-status').allTextContents()).every(text=>/\d,\d{2}:1/.test(text)));}
       const samples=page.locator('#uso .sample');
       const originals=await Promise.all((await samples.all()).map(sourceSnapshot));
       await page.emulateMedia({reducedMotion:'no-preference'});

@@ -543,6 +543,15 @@ try {
       await motionPage.setViewportSize({width,height:900});
       assert.equal(await motionPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No Motion document overflow');
       await motionPage.evaluate(()=>document.fonts.ready);
+      await motionPage.waitForFunction(()=>[...document.querySelectorAll('.motion-card video')].every(v=>{
+        const c=v.parentElement.querySelector('.motion-ink-canvas');
+        return v.readyState>=2&&c?.width===v.videoWidth&&c?.height===v.videoHeight;
+      }));
+      const scaled=await motionPage.locator('.motion-card video').evaluateAll(videos=>videos.map(v=>{
+        const f=v.parentElement,c=f.querySelector('.motion-ink-canvas'),r=c.getBoundingClientRect(),b=f.getBoundingClientRect();
+        return {id:v.closest('.motion-card').dataset.motionId,upscaled:r.width>v.videoWidth+1||r.height>v.videoHeight+1||b.width>v.videoWidth+1||b.height>v.videoHeight+1};
+      }).filter(x=>x.upscaled));
+      assert.deepEqual(scaled,[],'Motion never enlarges beyond its native dimensions at '+width);
       const headings=await motionPage.locator('.motion-card h3,.motion-reading h3,.lm-motion-subtitle').evaluateAll(nodes=>nodes.map(el=>{const r=document.createRange();r.selectNodeContents(el);return {text:el.textContent,lines:r.getClientRects().length,overflow:el.scrollWidth-el.clientWidth};}));
       assert.deepEqual(headings.filter(h=>h.lines!==1||h.overflow>1),[],'Subtitles fit on one line at '+width);
       await motionPage.screenshot({path:`symbols-proof/${phase}-motion-gallery-${width}.png`,fullPage:true});

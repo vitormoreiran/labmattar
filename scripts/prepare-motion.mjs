@@ -34,10 +34,14 @@ for(const entry of entries){
   catalog.push({id:entry.id,title:entry.title,status:entry.status,group:entry.group,duration:entry.duration,aspect:entry.project.aspect,cut:entry.cut??null,projectHash,video:ready?video:null,poster:ready?poster:null,width:record?.width??null,height:record?.height??null,sha256:record?.sha256??null,rendererHash:record?.rendererHash??null,project:`/motion/projects/${entry.id}.json`,editor:`/motion/matriz/index.html?roteiro=${entry.id}`});
 }
 function cards(ids){return ids.map(id=>catalog.find(entry=>entry.id===id)).map(entry=>{
-  const ratio=entry.aspect.replace(':',' / ');
+  const nativeSize=entry.video&&Number.isInteger(entry.width)&&entry.width>0&&Number.isInteger(entry.height)&&entry.height>0;
+  assert.ok(!entry.video||nativeSize,'Missing verified native video size: '+entry.id);
+  const ratio=nativeSize?`${entry.width} / ${entry.height}`:entry.aspect.replace(':',' / ');
+  const sizeLimit=nativeSize?`max-width:${entry.width}px;`:'';
+
   const title=entry.displayTitle||entry.title;
   const content=entry.video?`<video data-motion-ink data-motion-gallery data-motion-controls="false" muted loop playsinline preload="auto" poster="${entry.poster}" aria-label="${esc(title)}"><source src="${entry.video}" type="video/mp4"><a href="${entry.video}">Baixar vídeo</a></video>`:'<p class="detail">Prévia local: exportação pendente.</p>';
-  return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><p class="motion-card-description">${esc(descriptions[entry.id])}</p><div class="motion-frame" style="aspect-ratio:${ratio}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
+  return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><p class="motion-card-description">${esc(descriptions[entry.id])}</p><div class="motion-frame" style="aspect-ratio:${ratio};${sizeLimit}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
 }).join('\n');}
 const descriptions={
   'm-form':'O giro apresenta o perfil comum, no qual ocorre a transformação. O recipiente gira e retorna ao M.',

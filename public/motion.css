@@ -31,6 +31,6 @@
 
 /* Galeria em sequência: um movimento por linha, com título em uma linha. */
 .motion-card h3{white-space:nowrap;max-width:100%;overflow:visible}
-.motion-card .motion-frame{width:100%;margin-block:20px 12px}
+.motion-card .motion-frame{box-sizing:border-box;width:100%;margin-block:20px 12px}
 .motion-card .motion-links{margin-top:12px}
 @media(max-width:760px){.motion-grid{grid-template-columns:minmax(0,1fr);gap:44px}.motion-card h3{white-space:nowrap}}

@@ -35,7 +35,11 @@ for page in ("manual.html","tipografia.html","cores.html","composicao.html","lab
 construction=(Path("public")/"composicao.html").read_text(encoding="utf-8")
 laboratory_index=(Path("public")/"laboratorio.html").read_text(encoding="utf-8")
 composition=(Path("public")/"compor.html").read_text(encoding="utf-8")
-assert 'href="/motion/matriz/index.html"' in laboratory_index and 'href="/montar.html"' in laboratory_index, "Laboratory index must present both official instruments"
+# Chapter 07 presents one workspace; the separate tools remain accessible at their direct routes.
+laboratory_section=next(section for section in manifest["sections"] if section["id"]=="laboratory")
+laboratory_actions=re.findall(r'<a\b[^>]*\bclass="lm-lab-tool-action"[^>]*\bhref="([^"]+)"', laboratory_index)
+assert laboratory_actions==[laboratory_section["workspacePreview"]], "Laboratory index must present exactly one action to the canonical Mesa Unificada"
+assert not re.search(r'href="/(?:motion/matriz/index\.html|montar\.html|editor/)(?:[?#][^"]*)?"', laboratory_index), "Legacy tools must not return as competing Laboratory entries"
 assert 'id="labArtboard"' not in laboratory_index, "The composition editor must not be embedded in the Laboratory index"
 assert 'id="contraste"' in construction, "Composition must explain photographic reading treatment"
 proofs=re.findall(r'<div class="lm-case-frame lm-case-static[^"]*"[^>]*>', construction)

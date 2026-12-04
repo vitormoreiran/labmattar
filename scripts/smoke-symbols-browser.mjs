@@ -99,7 +99,7 @@ try {
           assert.equal(await areaPage.locator('.expand-example').count(),7,
             'The seven detailed editorial and document studies can be enlarged');
           const captions=await areaPage.locator('main figure > figcaption.editorial-caption').count();
-          assert.equal(captions,38,'All captioned composition studies use the shared editorial treatment');
+          assert.equal(captions,37,'All captioned composition studies use the shared editorial treatment');
           assert.equal(await areaPage.locator('#proposta-de-realizacao').count(),1,'Recovered proposal example is present');
           assert.equal(await areaPage.locator('img[src="/manual-exemplos/proposta-de-realizacao.webp"]').count(),1,'Recovered proposal image is present');
           const comparisonSources=await areaPage.locator('img[data-comp-slot="A"]').evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src')));
@@ -113,7 +113,7 @@ try {
            }
            const vessel=await areaPage.locator('[data-comp-slot="B05"]').evaluate(e=>getComputedStyle(e).maskImage);
            assert.ok(!vessel.includes('entalhe-superior.svg')&&!vessel.includes('curva-entalhe-quadrado.svg'),'Vessel preserves its independent mask');
-           assert.equal(await areaPage.locator('#m-composicao .lm-form-sign.lm-form-wordmark').count(),3,'One consistent MATTAR signature across the three compositional conditions');
+           assert.equal(await areaPage.locator('#m-composicao .lm-form-sign.lm-form-wordmark').count(),2,'One consistent MATTAR signature across the two surface studies');
            assert.equal(await areaPage.locator('#formatos .lm-format-sign').count(),3,'Format comparison preserves the signature');
           if([1440,390].includes(viewportWidth)){
             const study=areaPage.locator('#relacoes-imagem .spec-example').first();

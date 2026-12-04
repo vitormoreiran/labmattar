@@ -227,7 +227,7 @@
     if(!image.naturalWidth)throw unavailable();
     await image.decode().catch(()=>{throw unavailable();});
   }
-  async function captureScene({edge=Number(sizeSelect.value),ask=true,live=false,forReview=false}={}){
+  async function captureScene({edge=Number(sizeSelect.value),ask=true,live=false,forReview=false,thumbnail=false}={}){
     const {vectorTransform,drawFittedImage}=await import('./lab-geometry.mjs');
     window.LabPages?.applySectionVisual?.();
     await document.fonts.ready;
@@ -251,7 +251,7 @@
       }));
     }
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    if(board.dataset.state!=="ok"||board.getAttribute("aria-invalid")==="true")
+    if(!thumbnail&&(board.dataset.state!=="ok"||board.getAttribute("aria-invalid")==="true"))
       throw Error("A composição apresenta conflitos de leitura. Corrija antes de exportar.");
     if(![1920,3840].includes(edge))throw Error("Resolução não reconhecida.");
     const frame=logical(),[width,height]=dimensions(edge,frame);

@@ -782,7 +782,7 @@ async function deskThumbnail(id,preview=false){
   if(deliveryBusy())throw Error('Aguarde a operação atual.');
   const index=pages.findIndex(page=>page.id===id);if(index<0)throw Error('Página não encontrada.');
   const original=current,state=copy(bridge().snapshot().state);busy=true;switching=true;
-  try{current=index;const photoCatalog=privatePhotoCatalog(pages[index].composition,bridge().snapshot().photoCatalog);registerPhotos(photoCatalog);bridge().restore(verifyRoundTrip(pages[index].composition,photoCatalog));await settled();applySectionVisual();renderMotions();renderBackgroundVideo();await settled();const scene=await window.LabRenderer.capture({edge:1920,ask:false});const canvas=await sceneCanvas(scene,preview?1920:640);return canvas.toDataURL('image/webp',preview ? .93 : .86);}
+  try{current=index;const photoCatalog=privatePhotoCatalog(pages[index].composition,bridge().snapshot().photoCatalog);registerPhotos(photoCatalog);bridge().restore(verifyRoundTrip(pages[index].composition,photoCatalog));await settled();applySectionVisual();renderMotions();renderBackgroundVideo();await settled();const scene=await window.LabRenderer.capture({edge:1920,ask:false,thumbnail:true});const canvas=await sceneCanvas(scene,preview?1920:640);return canvas.toDataURL('image/webp',preview ? .93 : .86);}
   finally{
     try{
       current=original;bridge().restore(state);await settled();applySectionVisual();renderMotions();renderBackgroundVideo();

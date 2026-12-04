@@ -46,7 +46,12 @@ html body #uso .sample.poster .poster-title .line{display:block}
 @media(max-width:1000px){.swatch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.contrast-row{grid-template-columns:1fr}}
 @media(max-width:700px){.example-grid{grid-template-columns:1fr}.lm-proof-pair{grid-template-columns:1fr}.contrast-pair{gap:12px}.contrast-sample{padding:12px;min-height:144px}.lm-color-proof.lm-proof-split{aspect-ratio:4/3}.lm-proof-copy{padding:12px}.lm-proof-copy .lm-motion-subtitle{overflow-wrap:normal}}
 @media(max-width:490px){.swatch-grid{grid-template-columns:1fr}.contrast-pair{grid-template-columns:1fr}.lm-color-proof{aspect-ratio:4/3}.lm-color-proof.lm-proof-split{aspect-ratio:auto;grid-template-columns:1fr}.lm-proof-split>.lm-color-photo{height:auto;aspect-ratio:4/3}.lm-proof-copy{min-height:130px}.lm-proof-support{min-height:150px}html body #uso .sample.poster.lm-study-photo,html body #uso .sample.poster.lm-study-support{aspect-ratio:auto!important;grid-template-columns:1fr}#uso .lm-study-photo>.lm-color-photo{height:auto;aspect-ratio:4/3}.lm-study-support-field{min-height:160px}.lm-color-pane{min-height:180px;padding:20px}}
-</style></style>
+
+/* Conferência de renderização: campos de apoio e exemplos em telas estreitas. */
+.lm-color-proof.lm-proof-split>.lm-proof-support{align-self:stretch;justify-self:stretch;min-width:0;min-height:0}
+@media(max-width:900px){.example-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:490px){.lm-proof-support{min-height:150px!important}html body #uso .sample.poster.lm-study-form{aspect-ratio:auto!important;grid-template-columns:minmax(0,1fr);min-height:0!important}html body #uso .sample.poster.lm-study-form>.lm-study-form{min-height:160px}.lm-study-form .lm-color-pane{min-height:110px}}
+</style>
 <link rel="stylesheet" href="/manual-headings.css?v=20261104-corpo-19"/>
 <script defer src="/manual-type-roles.js?v=20261102-normative"></script>
 <link rel="stylesheet" href="/manual-layout.css?v=20261102-grid1">

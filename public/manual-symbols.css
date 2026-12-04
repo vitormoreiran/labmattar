@@ -118,3 +118,6 @@ html body main section.lm-identity-application .lm-geometry-examples{grid-templa
 .lm-geometry-examples .lm-application-expanded{align-items:center}
 .lm-geometry-examples .lm-expanded-field,.lm-geometry-examples .lm-expanded-center{height:76%}
 .lm-symbol-crop .lm-symbol-mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+
+/* Legendas normativas permanecem no fluxo da figura, fora do quadro. */
+html body #uso .lm-geometry-examples figcaption.detail{position:static;inset:auto;color:inherit;z-index:auto}

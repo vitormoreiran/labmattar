@@ -166,7 +166,13 @@ body[data-mesa-controls] #mesa-montar .create-entry > .index-action {
   content:""; flex:none; height:12px; aspect-ratio:var(--draft-format-ratio);
   border:1px solid currentColor; border-radius:1px;
 }
-#montar-drafts .mesa-draft-row > button { align-self:flex-start; margin:0 14px 14px; }
+#montar-draft-status { margin:0 0 14px; color:var(--mesa-control-muted); }
+.draft-card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+#montar-drafts .draft-card-actions { padding:0 14px 14px; }
+#montar-archived-drafts .draft-card-actions { justify-content:flex-end; }
+@media(max-width:680px) {
+  #montar-archived-drafts .draft-card-actions { grid-column:1/-1; justify-content:flex-start; }
+}
 @media(min-width:1000px) {
   .creation-library:not(:has(#montar-drafts .mesa-draft-row:nth-child(2))) {
     grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:var(--layout-gap);

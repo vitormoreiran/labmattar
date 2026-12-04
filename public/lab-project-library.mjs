@@ -67,9 +67,9 @@ export async function libraryList({local=false}={}){
   return drafts;
 }
 
-export async function libraryArchived(){
-  const {drafts}=await request('/mesa-api/drafts?status=archived');
-  return drafts;
+export async function libraryDraftCatalog(){
+  await requireMesaWorkspace();
+  return request('/mesa-api/drafts?include=management');
 }
 
 export function libraryCopyToPreview(id){
@@ -77,25 +77,58 @@ export function libraryCopyToPreview(id){
 }
 
 let syncingPreview;
-export function librarySyncPreviewDrafts(active,archived,local){
+const withPreviewDraftLock=task=>navigator.locks?navigator.locks.request('mesa-draft-sync',task):task();
+export function librarySyncPreviewDrafts(knownIds,local){
   if(syncingPreview)return syncingPreview;
-  syncingPreview=(async()=>{
+  syncingPreview=withPreviewDraftLock(async()=>{
     const {drafts:previous}=await request('/mesa-api/drafts?previous=1');
-    const known=new Set([...active,...archived].map(draft=>draft.id));
+    const known=new Set(knownIds);
     let changed=false;
     const push=async(id,save)=>{
       if(known.has(id))return;
       try{await save();changed=true;known.add(id);}
-      catch(error){if(error.status===409){changed=true;known.add(id);}}
+      catch(error){if(error.status===409||error.status===410){changed=true;known.add(id);}}
     };
     for(const draft of previous)await push(draft.id,()=>libraryCopyToPreview(draft.id));
-    for(const draft of local)await push(draft.id,()=>request('/mesa-api/drafts/'+encodeURIComponent(draft.id)+'/import',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({record:{id:draft.id,document:draft.document,source:draft.source}}),
-    }));
+    for(const draft of local){
+      if(known.has(draft.id))continue;
+      const latest=await localGet(draft.id);
+      if(!latest||latest.archivedAt)continue;
+      await push(latest.id,()=>request('/mesa-api/drafts/'+encodeURIComponent(latest.id)+'/import',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({record:{id:latest.id,document:latest.document,source:latest.source}}),
+      }));
+    }
     return changed;
-  })().finally(()=>{syncingPreview=undefined;});
+  }).finally(()=>{syncingPreview=undefined;});
   return syncingPreview;
+}
+
+export async function libraryChangeCard(draft,action){
+  if(draft.shared)return libraryChange(draft.id,action,draft.etag);
+  return withPreviewDraftLock(async()=>{
+    let onlineDraft;
+    try{onlineDraft=(await libraryHistory(draft.id)).current;}
+    catch(error){if(error.status!==404)throw error;}
+    if(onlineDraft)return libraryChange(draft.id,action,onlineDraft.etag);
+
+    const db=await database();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('projects','readwrite');
+      const projects=tx.objectStore('projects');
+      const read=projects.get(draft.id);
+      read.onsuccess=()=>{
+        const original=read.result;
+        if(!original||original.recoveryOf){tx.abort();return;}
+        if(action==='delete'){projects.delete(draft.id);return;}
+        if(action==='archive')original.archivedAt=Date.now();
+        else delete original.archivedAt;
+        projects.put(original);
+      };
+      tx.oncomplete=()=>resolve();
+      tx.onabort=tx.onerror=()=>reject(Error('Não foi possível atualizar o rascunho neste navegador.'));
+    });
+  });
 }
 
 export function libraryHistory(id){
@@ -127,6 +160,7 @@ export async function libraryGet(id,{local=false,trackVersion=true,localFallback
     if(error.status!==404||!localFallback||!id.startsWith('project-'))throw error;
     const original=await localGet(id).catch(()=>undefined);
     if(!original?.document?.pages?.length)throw error;
+    if(original.archivedAt)throw Object.assign(Error('Este rascunho está arquivado. Restaure-o em Montar.'),{status:409,shared:true});
     draft={...original,shared:false};
   }
   if(trackVersion)versions.set(id,{record:draft,serialized:JSON.stringify(draft.document)});

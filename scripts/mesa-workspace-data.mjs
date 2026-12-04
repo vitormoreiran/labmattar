@@ -56,6 +56,7 @@ export class MesaWorkspace {
       CREATE TABLE IF NOT EXISTS approval_parts (approval TEXT NOT NULL, scope TEXT NOT NULL, stamp TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY (approval,scope));
       CREATE TABLE IF NOT EXISTS active_approvals (kind TEXT PRIMARY KEY, approval TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS draft_archives (draft TEXT PRIMARY KEY, stamp INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS deleted_drafts (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS draft_versions (draft TEXT NOT NULL, rev INTEGER NOT NULL, stamp INTEGER NOT NULL, meta TEXT NOT NULL, size INTEGER NOT NULL, PRIMARY KEY(draft,rev));
       CREATE TABLE IF NOT EXISTS draft_version_parts (draft TEXT NOT NULL, rev INTEGER NOT NULL, part INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(draft,rev,part));
       CREATE TABLE IF NOT EXISTS item_approvals (id TEXT PRIMARY KEY, target TEXT NOT NULL, status TEXT NOT NULL, submitted INTEGER NOT NULL, author TEXT NOT NULL, note TEXT NOT NULL, decided INTEGER, decided_by TEXT, decision_note TEXT, restored_from TEXT, snapshot TEXT NOT NULL, changes TEXT NOT NULL);
@@ -68,13 +69,24 @@ export class MesaWorkspace {
       WHERE (a.draft IS NOT NULL)=? ORDER BY d.stamp DESC`,Number(archived)).toArray().map(row=>this.draftMeta(row));
   }
 
+  deletedDrafts(){
+    return this.sql.exec('SELECT id FROM deleted_drafts').toArray().map(row=>row.id);
+  }
+
+  checkDraftDeleted(id){
+    if(this.sql.exec('SELECT 1 FROM deleted_drafts WHERE id=?',id).toArray().length)throw problem('Este rascunho foi excluído.',410);
+  }
+
   draftMeta(row){
     return {...JSON.parse(row.meta),etag:String(row.rev),updatedAt:row.stamp,shared:true,...(row.archivedAt?{archivedAt:row.archivedAt}:{})};
   }
 
   draftRow(id){
     const row=this.sql.exec('SELECT d.meta,d.rev,d.stamp,a.stamp AS archivedAt FROM drafts d LEFT JOIN draft_archives a ON a.draft=d.id WHERE d.id=?',id).toArray()[0];
-    if(!row)throw problem('Rascunho indisponível neste espaço.',404);
+    if(!row){
+      this.checkDraftDeleted(id);
+      throw problem('Rascunho indisponível neste espaço.',404);
+    }
     return row;
   }
 
@@ -112,6 +124,15 @@ export class MesaWorkspace {
     return this.ctx.storage.transactionSync(()=>{
       const current=this.draftRow(id);
       if(String(current.rev)!==etag)throw problem('O rascunho foi atualizado. Reabra o menu de gestão.',409);
+      if(action==='delete'){
+        this.sql.exec('INSERT INTO deleted_drafts VALUES (?)',id);
+        this.sql.exec('DELETE FROM draft_version_parts WHERE draft=?',id);
+        this.sql.exec('DELETE FROM draft_versions WHERE draft=?',id);
+        this.sql.exec('DELETE FROM draft_parts WHERE draft=?',id);
+        this.sql.exec('DELETE FROM draft_archives WHERE draft=?',id);
+        this.sql.exec('DELETE FROM drafts WHERE id=?',id);
+        return {deleted:true};
+      }
       if(action==='archive'&&!current.archivedAt)this.sql.exec('INSERT INTO draft_archives VALUES (?,?)',id,Date.now());
       else if(action==='unarchive'&&current.archivedAt)this.sql.exec('DELETE FROM draft_archives WHERE draft=?',id);
       else if(action==='restore'&&!current.archivedAt&&/^\d+$/.test(version||'')){
@@ -139,6 +160,7 @@ export class MesaWorkspace {
       ...(source&&/^[a-z0-9][a-z0-9-]{0,110}$/.test(source.projectId||'')&&typeof source.title==='string'?{source:{projectId:source.projectId,title:source.title.slice(0,120)}}:{})};
     const serialized=JSON.stringify(document);
     return this.ctx.storage.transactionSync(()=>{
+      this.checkDraftDeleted(id);
       const prior=this.sql.exec('SELECT rev,meta,stamp FROM drafts WHERE id=?',id).toArray()[0];
       const revision=prior?.rev||0;
       if(String(revision)!==body.etag)throw problem('Outra pessoa salvou uma versão mais recente. Guarde sua cópia ou abra a versão do espaço.',409);

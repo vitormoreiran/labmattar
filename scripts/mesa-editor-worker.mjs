@@ -803,7 +803,13 @@ export class MesaEditorSession extends DurableObject {
         const workspace=this.workspace??=new MesaWorkspace(this.ctx,scope=>this.latest(scope),seed);
         if(top?.[1]==='drafts'){
           const [, ,id,action]=top;
-          if(!id&&method==='GET')return json({drafts:workspace.drafts(url.searchParams.get('status')==='archived')});
+          if(!id&&method==='GET'){
+            const drafts=workspace.drafts(url.searchParams.get('status')==='archived');
+            if(url.searchParams.get('include')==='management')return json({
+              drafts,archived:workspace.drafts(true),deleted:workspace.deletedDrafts(),
+            });
+            return json({drafts});
+          }
           if(id&&action==='history'&&method==='GET')return json(workspace.draftHistory(id));
           if(id&&action==='history'&&method==='POST')return json(workspace.changeDraft(id,await readJSON(request,4096),actor));
           if(id&&action==='import'&&method==='POST')return json(await this.importDraft(request,workspace,id,actor),201);

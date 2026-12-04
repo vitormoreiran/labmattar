@@ -340,7 +340,33 @@ async function testGuestDrafts(browser,otherBrowser,settings,base,stamp,teamDraf
     assert.equal((await update).status(),200);
     const revised=await (await tab.request.get(endpoint+legacyId)).json();
     assert.ok(JSON.stringify(revised.document).includes('Capa revisada'));
-    console.log('Grade da prévia: rascunho anterior sincronizado, capa visível em dois navegadores e edição retomada sem conta.');
+    await openMesa(other,base,'montar');
+    const activeRow=other.locator('#montar-drafts article').filter({hasText:legacyTitle});
+    await button(activeRow,'Arquivar '+legacyTitle).click();
+    await text(other,'Rascunho arquivado. Você pode restaurá-lo em Arquivados.').waitFor();
+    await other.locator('#montar-archives summary').click();
+    const archiveRow=other.locator('#montar-archived-drafts article').filter({hasText:legacyTitle});
+    await button(archiveRow,'Restaurar '+legacyTitle).click();
+    await text(other,'Rascunho restaurado.').waitFor();
+    await button(activeRow,'Excluir '+legacyTitle).click();
+    const deletion=dialog(other,'Excluir rascunho?');
+    await button(deletion,'Cancelar').click();
+    await activeRow.waitFor();
+    await button(activeRow,'Excluir '+legacyTitle).click();
+    await button(deletion,'Excluir definitivamente').click();
+    await text(other,'Rascunho excluído.').waitFor();
+    await activeRow.waitFor({state:'detached'});
+    await tab.reload({waitUntil:'domcontentloaded'});
+    assert.equal((await tab.request.get(endpoint+legacyId)).status(),410);
+    assert.equal((await tab.request.put(endpoint+legacyId,{
+      headers:{Origin:base},data:{etag:'0',record:{id:legacyId,document:revised.document}},
+    })).status(),410);
+    const catalog=await (await tab.request.get(base+'/mesa-api/drafts?include=management')).json();
+    assert.ok(catalog.deleted.includes(legacyId));
+    assert.ok(![...catalog.drafts,...catalog.archived].some(draft=>draft.id===legacyId));
+    await tab.locator('#montar-drafts').getByText(title,{exact:true}).waitFor();
+    assert.equal(await tab.locator('#montar-drafts').getByText(legacyTitle,{exact:true}).count(),0);
+    console.log('Grade da prévia: arquivar, restaurar, cancelar e confirmar exclusão passaram em dois navegadores, sem ressurgir pela cópia antiga.');
   }finally{
     try{
       for(const id of testDrafts){

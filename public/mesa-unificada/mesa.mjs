@@ -1,5 +1,5 @@
 import { findModel } from '/mesa-editor/modelos-data.mjs';
-import { libraryArchived, libraryChange, libraryCopyToPreview, libraryGet, libraryHistory, libraryList, librarySyncPreviewDrafts, requireMesaWorkspace } from '/lab-project-library.mjs';
+import { libraryChange, libraryChangeCard, libraryCopyToPreview, libraryDraftCatalog, libraryGet, libraryHistory, libraryList, librarySyncPreviewDrafts, requireMesaWorkspace } from '/lab-project-library.mjs';
 import { installMesaTeam, makeDialog } from './team.mjs';
 import { assetURL, libraryVideoURL } from '/mesa-editor/acervo-reference.mjs';
 import { formatRatioFor } from '/composicao-document.mjs';
@@ -47,6 +47,7 @@ const chapterReviewTargets = {gastro:'gastro',capitulo:'chapter',convite:'invita
 const draftForm = get('mesa-create-draft'), draftName = get('draft-name');
 const references = new Set(['aleteia','poiesis','cada-corpo-abre-um-mundo']);
 const draftManager=makeDialog('mesa-draft-manager-title','Gerenciar rascunho');
+const draftDelete=makeDialog('mesa-draft-delete-title','Excluir rascunho?');
 const draftDate=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'});
 let shownHash=location.hash, navigating=false, exitDecision;
 const openDesk=()=>frames.get('montar')?.contentWindow?.LabDesk;
@@ -270,31 +271,31 @@ function frameFor(screen) {
 
 async function showDrafts(screen,{sync=true}={}) {
   const homeRequest=screen==='inicio'?++homeDraftRequest:null;
-  const workspace=requireMesaWorkspace();
-  const [session,active,archived,local]=await Promise.allSettled([
-    workspace,libraryList(),workspace.then(libraryArchived),libraryList({local:true}),
+  const [session,catalog,local]=await Promise.allSettled([
+    requireMesaWorkspace(),libraryDraftCatalog(),libraryList({local:true}),
   ]);
-  const online=active.status==='fulfilled'?active.value:[];
-  const archivedDrafts=archived.status==='fulfilled'?archived.value:[];
-  const onlineIds=new Set([...online,...archivedDrafts].map(draft=>draft.id));
+  const {drafts:online=[],archived:archivedOnline=[],deleted=[]}=catalog.status==='fulfilled'?catalog.value:{};
+  const onlineIds=new Set([...online,...archivedOnline].map(draft=>draft.id).concat(deleted));
   const fromBrowser=local.status==='fulfilled'?local.value.filter(draft=>
     draft.id.startsWith('project-')&&draft.document?.pages?.length&&!onlineIds.has(draft.id)):[];
-  const drafts=[...online,...fromBrowser].sort((a,b)=>b.updatedAt-a.updatedAt);
-  const unavailable=active.status==='rejected'&&!drafts.length?'Não foi possível carregar os rascunhos online.':undefined;
+  const localActive=fromBrowser.filter(draft=>!draft.archivedAt);
+  const drafts=[...online,...localActive].sort((a,b)=>b.updatedAt-a.updatedAt);
+  const archivedDrafts=[...archivedOnline,...fromBrowser.filter(draft=>draft.archivedAt)].sort((a,b)=>b.archivedAt-a.archivedAt);
+  const unavailable=catalog.status==='rejected'&&!drafts.length?'Não foi possível carregar os rascunhos online.':undefined;
   const space=session.status==='fulfilled'?session.value:null;
   if(screen==='montar-inicio'){
     get('drafts-title').textContent=space?.preview?'Rascunhos da prévia':space?.spaceName?'Rascunhos do espaço':'Rascunhos';
     get('montar-workspace-name').textContent=space?.spaceName||'';
     fillDraftRows('montar-drafts',drafts,unavailable||'Nenhum rascunho salvo.');
-    get('montar-archives').hidden=!archivedDrafts.length&&archived.status==='fulfilled';
+    get('montar-archives').hidden=!archivedDrafts.length&&catalog.status==='fulfilled';
     get('montar-draft-tools').hidden=get('montar-archives').hidden;
-    fillDraftRows('montar-archived-drafts',archivedDrafts,archived.status==='fulfilled'?'Nenhum rascunho arquivado.':'Não foi possível carregar os arquivados.');
+    fillDraftRows('montar-archived-drafts',archivedDrafts,catalog.status==='fulfilled'?'Nenhum rascunho arquivado.':'Não foi possível carregar os arquivados.');
   }else if(homeRequest===homeDraftRequest){
     showHomeDrafts(drafts,unavailable,space?.guest);
   }
-  if(sync&&space?.preview&&active.status==='fulfilled'){
+  if(sync&&space?.preview&&catalog.status==='fulfilled'){
     try{
-      if(await librarySyncPreviewDrafts(online,archivedDrafts,fromBrowser)&&
+      if(await librarySyncPreviewDrafts(onlineIds,localActive)&&
         route().screen===screen)await showDrafts(screen,{sync:false});
     }catch{/* A lista atual segue disponível se a sincronização não completar. */}
   }
@@ -495,14 +496,78 @@ function fillDraftRows(id,records,empty){
       copy.append(name,details,arrow);
       link.append(preview,copy);row.append(link);
     }
+    const actions=node('div','','draft-card-actions');
+    actions.setAttribute('role','group');
+    actions.setAttribute('aria-label','Ações de '+draft.name);
+    const toggleLabel=draft.archivedAt?'Restaurar':'Arquivar';
+    const toggle=actionButton(toggleLabel,()=>changeDraftFromCard(draft,draft.archivedAt?'unarchive':'archive',toggle));
+    toggle.setAttribute('aria-label',toggleLabel+' '+draft.name);
+    const remove=actionButton('Excluir',()=>confirmDraftDelete(draft));
+    remove.classList.add('danger');
+    remove.setAttribute('aria-label','Excluir '+draft.name);
+    actions.append(toggle,remove);
     if(draft.shared){
       const manage=actionButton('Gerenciar',()=>openDraftManager(draft));
       manage.setAttribute('aria-label','Gerenciar '+draft.name);
-      row.append(manage);
+      actions.append(manage);
     }
+    row.append(actions);
     return row;
   });
   get(id).replaceChildren(...(rows.length?rows:[node('p',empty,'creation-empty')]));
+}
+
+const draftActionNotice={
+  archive:'Rascunho arquivado. Você pode restaurá-lo em Arquivados.',
+  unarchive:'Rascunho restaurado.',
+  delete:'Rascunho excluído.',
+};
+
+function showDraftActionNotice(message,focus=false){
+  const status=get('montar-draft-status');
+  status.hidden=false;
+  status.textContent=message;
+  if(focus)status.focus({preventScroll:true});
+}
+
+async function changeDraftFromCard(draft,action,trigger){
+  trigger.disabled=true;
+  try{
+    await libraryChangeCard(draft,action);
+    await showDrafts('montar-inicio');
+    showDraftActionNotice(draftActionNotice[action],true);
+  }catch(error){
+    showDraftActionNotice(error.message);
+    trigger.disabled=false;
+    if(error.status===409||error.status===410)await showDrafts('montar-inicio');
+  }
+}
+
+function confirmDraftDelete(draft){
+  const message=node('p','Excluir “'+draft.name+'” e seu histórico? Essa ação é definitiva.');
+  const cancel=actionButton('Cancelar',()=>draftDelete.dialog.close());
+  const confirm=actionButton('Excluir definitivamente',async()=>{
+    confirm.disabled=cancel.disabled=true;
+    draftDelete.status.textContent='Excluindo rascunho…';
+    try{
+      await libraryChangeCard(draft,'delete');
+      draftDelete.dialog.close();
+      await showDrafts('montar-inicio');
+      showDraftActionNotice(draftActionNotice.delete,true);
+    }catch(error){
+      draftDelete.status.textContent=error.message;
+      cancel.disabled=false;
+      confirm.disabled=error.status===409||error.status===410;
+      if(confirm.disabled)await showDrafts('montar-inicio');
+    }
+  });
+  confirm.classList.add('danger');
+  const actions=node('div','','mesa-team-actions');
+  actions.append(cancel,confirm);
+  draftDelete.status.textContent='';
+  draftDelete.body.replaceChildren(message,actions);
+  draftDelete.dialog.showModal();
+  cancel.focus();
 }
 
 async function openDraftManager(draft){

@@ -11,6 +11,7 @@ const root=process.env.GITHUB_WORKSPACE||process.cwd();
 const {motionProjects}=await import(pathToFileURL(path.join(root,'tools/matriz-vetorial/src/motion-catalog.mjs')));
 const {fingerprint,rendererFingerprint}=await import(pathToFileURL(path.join(root,'scripts/motion-fingerprint.mjs')));
 const rendererHash=await rendererFingerprint();
+const exportResolution=2160;
 let existing={};
 try{existing=JSON.parse(await readFile(path.join(root,'public/motion/exports.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
 const output=path.join(root,'motion-render-output');
@@ -26,7 +27,7 @@ async function download(page,selector,file){
 }
 try{
   for(const entry of motionProjects()){
-    if(existing[entry.id]?.projectHash===fingerprint(entry.project)&&existing[entry.id]?.rendererHash===rendererHash){
+    if(existing[entry.id]?.projectHash===fingerprint(entry.project)&&existing[entry.id]?.rendererHash===rendererHash&&Math.max(existing[entry.id].width,existing[entry.id].height)>=exportResolution){
       report.exports.push({id:entry.id,status:'verified-existing',duration:entry.duration});
       console.log('RENDER_REUSED',entry.id);
       continue;
@@ -51,19 +52,24 @@ try{
       const poster=path.join(output,entry.id+'.png');
       const video=path.join(output,entry.id+'.mp4');
       await download(page,'#download-project',project);
+      await page.locator('#export-size').selectOption(String(exportResolution));
       await download(page,'#export-image',poster);
-      await page.locator('#export-size').selectOption('1080');
       await page.locator('#export-fps').selectOption('30');
-      const encoding=await page.evaluate(async()=>{
+      const [a,b]=entry.project.aspect.split(':').map(Number);
+      const width=a>=b?exportResolution:Math.round(exportResolution*a/b/2)*2;
+      const height=b>=a?exportResolution:Math.round(exportResolution*b/a/2)*2;
+      const encoding=await page.evaluate(async({width,height})=>{
         if(typeof VideoEncoder==='undefined')return {supported:false,reason:'WebCodecs indisponível'};
-        return await VideoEncoder.isConfigSupported({codec:'avc1.420033',width:1080,height:608,bitrate:10000000,framerate:30,avc:{format:'avc'}});
-      });
+        return await VideoEncoder.isConfigSupported({codec:'avc1.420033',width,height,bitrate:24000000,framerate:30,avc:{format:'avc'}});
+      },{width,height});
       assert.ok(encoding.supported,'H.264 não disponível neste ambiente: '+JSON.stringify(encoding));
       await download(page,'#export-mp4',video);
       await page.waitForFunction(()=>document.querySelector('#export-notice')?.textContent.includes('Vídeo concluído'),undefined,{timeout:10000});
       assert.deepEqual(errors,[],entry.id+': erro durante a renderização');
       const registration=execFileSync(process.execPath,[path.join(root,'scripts/register-motion-export.mjs'),entry.id,video,poster,project],{cwd:root,encoding:'utf8'});
       console.log(registration.trim());
+      const registered=JSON.parse(await readFile(path.join(root,'public/motion/exports.json'),'utf8'))[entry.id];
+      assert.equal(Math.max(registered.width,registered.height),exportResolution,'Resolution must come from the original renderer');
       report.exports.push({id:entry.id,status:'verified',duration:entry.duration});
       console.log('RENDER_DONE',entry.id);
     }finally{await page.close();}

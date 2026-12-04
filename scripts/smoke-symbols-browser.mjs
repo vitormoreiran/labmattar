@@ -521,6 +521,7 @@ try {
     await motionPage.waitForSelector('.motion-card .motion-click-player');
     assert.equal(await motionPage.locator('.motion-click-player').count(),8);
     assert.equal(await motionPage.locator('.motion-card .motion-ink-toggle').count(),0);
+    await motionPage.waitForFunction(()=>{const v=document.querySelector('.motion-card video');const c=v?.parentElement.querySelector('.motion-ink-canvas');return v?.readyState>=2&&c?.width===v.videoWidth&&c?.height===v.videoHeight;});
     const motionFrame=motionPage.locator('.motion-click-player').first();
     await motionFrame.scrollIntoViewIfNeeded();
     await motionPage.waitForFunction(()=>{const v=document.querySelector('.motion-card video');return !v.paused&&v.currentTime>0.1;});

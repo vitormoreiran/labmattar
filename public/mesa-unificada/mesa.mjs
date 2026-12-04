@@ -293,7 +293,7 @@ async function showDrafts(screen) {
       fillDraftRows('montar-local-drafts',migration,'Não foi possível ler os rascunhos deste navegador.',true);
       return;
     }
-    if(homeRequest===homeDraftRequest)showHomeDrafts(drafts);
+    if(homeRequest===homeDraftRequest)showHomeDrafts(drafts,undefined,workspace.guest);
   } catch(error) {
     if(screen==='montar-inicio'){
       get('montar-draft-tools').hidden=true;
@@ -440,7 +440,7 @@ function draftVisual(draft,{featured=false,formatCaption=null}={}) {
   return visual;
 }
 
-function showHomeDrafts(drafts,error) {
+function showHomeDrafts(drafts,error,guest=false) {
   const featured=drafts.find(draft=>draft.source?.projectId==='aleteia')??drafts[0];
   const status=get('home-draft-status'), list=get('home-drafts'), empty=get('home-current-empty');
   get('home-current').hidden=!featured;
@@ -451,7 +451,7 @@ function showHomeDrafts(drafts,error) {
     get('home-aleteia-draft').textContent=draftCaption(featured);
     get('home-aleteia-resume').href='#montar/rascunho/'+featured.id;
     get('home-aleteia-action').textContent=featured.source?.projectId==='aleteia'?'Retomar apresentação':'Retomar edição';
-    get('home-aleteia-meta').textContent='Rascunho compartilhado';
+    get('home-aleteia-meta').textContent=guest?'Rascunho online':'Rascunho compartilhado';
     get('home-current-image').replaceChildren(draftVisual(featured,{featured:true}));
     const work=get('home-current-work');
     work.hidden=!featured.source;
@@ -505,7 +505,7 @@ function fillDraftRows(id,records,empty,local=false){
         manage.disabled=true;status.textContent='Copiando rascunho…';
         try{
           const saved=await libraryImportLocal(draft.id);
-          status.textContent=saved.needsVideo?'Rascunho copiado. Vídeos locais precisam ser vinculados novamente para a equipe.':'Rascunho copiado para o espaço.';
+          status.textContent=saved.needsVideo?'Rascunho copiado. Vídeos locais precisam ser vinculados novamente.':'Rascunho copiado para o espaço.';
           await showDrafts('montar-inicio');
         }catch(error){status.textContent=error.message;manage.disabled=false;}
       });

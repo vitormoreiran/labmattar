@@ -82,22 +82,27 @@ export function libraryChange(id,action,etag,version){
   });
 }
 
-export async function libraryImportLocal(id){
-  await requireMesaWorkspace();
-  const record=(await localList()).find(item=>item.id===id&&id.startsWith('project-'));
-  if(!record)throw Error('Rascunho indisponível neste navegador.');
-  const saved=await request('/mesa-api/drafts/'+encodeURIComponent(id)+'/import',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({record:{id,document:record.document,source:record.source}}),
+async function localGet(id){
+  const db=await database();
+  return new Promise((resolve,reject)=>{
+    const request=db.transaction('projects','readonly').objectStore('projects').get(id);
+    request.onsuccess=()=>resolve(request.result?.recoveryOf?undefined:request.result);
+    request.onerror=()=>reject(request.error);
   });
-  const needsVideo=record.document.pages.some(page=>page.backgroundVideo?.provider==='local'||page.clips?.some(clip=>clip.provider==='local'));
-  return {...saved,needsVideo};
 }
 
-export async function libraryGet(id,{local=false,trackVersion=true}={}){
-  if(local)return (await localList()).find(record=>record.id===id);
+export async function libraryGet(id,{local=false,trackVersion=true,localFallback=false}={}){
+  if(local)return localGet(id);
   await requireMesaWorkspace();
-  const draft=await request('/mesa-api/drafts/'+encodeURIComponent(id));
+  let draft;
+  try{
+    draft=await request('/mesa-api/drafts/'+encodeURIComponent(id));
+  }catch(error){
+    if(error.status!==404||!localFallback||!id.startsWith('project-'))throw error;
+    const original=await localGet(id).catch(()=>undefined);
+    if(!original?.document?.pages?.length)throw error;
+    draft={...original,shared:false};
+  }
   if(trackVersion)versions.set(id,{record:draft,serialized:JSON.stringify(draft.document)});
   return draft;
 }
@@ -120,8 +125,9 @@ export async function librarySave(record,{local=false}={}){
     const previous=versions.get(id);
     if(previous?.serialized===serialized)return previous.record;
     try{
-      const saved=await request('/mesa-api/drafts/'+encodeURIComponent(id),{
-        method:'PUT',headers:{'Content-Type':'application/json'},
+      const fromBrowser=previous?.record.shared===false;
+      const saved=await request('/mesa-api/drafts/'+encodeURIComponent(id)+(fromBrowser?'/import':''),{
+        method:fromBrowser?'POST':'PUT',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({etag:previous?.record.etag||'0',record:{id,document:record.document,source:record.source}}),
       });
       versions.set(id,{record:saved,serialized});

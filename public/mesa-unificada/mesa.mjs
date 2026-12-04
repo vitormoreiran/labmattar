@@ -1,5 +1,5 @@
 import { findModel } from '/mesa-editor/modelos-data.mjs';
-import { libraryArchived, libraryChange, libraryGet, libraryHistory, libraryImportLocal, libraryList, requireMesaWorkspace } from '/lab-project-library.mjs';
+import { libraryArchived, libraryChange, libraryGet, libraryHistory, libraryList, requireMesaWorkspace } from '/lab-project-library.mjs';
 import { installMesaTeam, makeDialog } from './team.mjs';
 import { assetURL, libraryVideoURL } from '/mesa-editor/acervo-reference.mjs';
 import { formatRatioFor } from '/composicao-document.mjs';
@@ -270,36 +270,27 @@ function frameFor(screen) {
 
 async function showDrafts(screen) {
   const homeRequest=screen==='inicio'?++homeDraftRequest:null;
-  try {
-    const workspace=await requireMesaWorkspace();
-    if(screen==='montar-inicio'){
-      get('drafts-title').textContent=workspace.guest?'Rascunhos':'Rascunhos do espaço';
-      get('montar-workspace-name').textContent=workspace.spaceName||'';
-      get('montar-draft-tools').hidden=true;
-    }
-    const records=await libraryList();
-    const drafts=records.filter(record=>!record.archivedAt).sort((a,b)=>b.updatedAt-a.updatedAt);
-    if(screen==='montar-inicio'){
-      fillDraftRows('montar-drafts',drafts,'Nenhum rascunho salvo.');
-      const [archived,local]=await Promise.allSettled([libraryArchived(),libraryList({local:true})]);
-      const archivedDrafts=archived.status==='fulfilled'?archived.value:[];
-      const copied=new Set([...drafts,...archivedDrafts].map(draft=>draft.id));
-      const migration=local.status==='fulfilled'?local.value.filter(draft=>draft.id.startsWith('project-')&&!copied.has(draft.id)):[];
-      get('montar-draft-tools').hidden=false;
-      fillDraftRows('montar-archived-drafts',archivedDrafts,archived.status==='fulfilled'?'Nenhum rascunho arquivado.':'Não foi possível carregar os arquivados.');
-      get('montar-local').hidden=local.status==='fulfilled'&&migration.length===0;
-      get('montar-local').querySelector('summary').textContent=migration.length?
-        'Migrar rascunhos deste navegador ('+migration.length+')':'Migração de rascunhos';
-      fillDraftRows('montar-local-drafts',migration,'Não foi possível ler os rascunhos deste navegador.',true);
-      return;
-    }
-    if(homeRequest===homeDraftRequest)showHomeDrafts(drafts,undefined,workspace.guest);
-  } catch(error) {
-    if(screen==='montar-inicio'){
-      get('montar-draft-tools').hidden=true;
-      get('montar-drafts').replaceChildren(node('p',error.message,'creation-empty'));
-    }
-    else if(homeRequest===homeDraftRequest)showHomeDrafts([],'Não foi possível carregar os rascunhos.');
+  const workspace=requireMesaWorkspace();
+  const [session,active,archived,local]=await Promise.allSettled([
+    workspace,libraryList(),workspace.then(libraryArchived),libraryList({local:true}),
+  ]);
+  const online=active.status==='fulfilled'?active.value:[];
+  const archivedDrafts=archived.status==='fulfilled'?archived.value:[];
+  const onlineIds=new Set([...online,...archivedDrafts].map(draft=>draft.id));
+  const fromBrowser=local.status==='fulfilled'?local.value.filter(draft=>
+    draft.id.startsWith('project-')&&draft.document?.pages?.length&&!onlineIds.has(draft.id)):[];
+  const drafts=[...online,...fromBrowser].sort((a,b)=>b.updatedAt-a.updatedAt);
+  const unavailable=active.status==='rejected'&&!drafts.length?'Não foi possível carregar os rascunhos online.':undefined;
+  const space=session.status==='fulfilled'?session.value:null;
+  if(screen==='montar-inicio'){
+    get('drafts-title').textContent=space&&!space.guest?'Rascunhos do espaço':'Rascunhos';
+    get('montar-workspace-name').textContent=space?.spaceName||'';
+    fillDraftRows('montar-drafts',drafts,unavailable||'Nenhum rascunho salvo.');
+    get('montar-archives').hidden=!archivedDrafts.length&&archived.status==='fulfilled';
+    get('montar-draft-tools').hidden=get('montar-archives').hidden;
+    fillDraftRows('montar-archived-drafts',archivedDrafts,archived.status==='fulfilled'?'Nenhum rascunho arquivado.':'Não foi possível carregar os arquivados.');
+  }else if(homeRequest===homeDraftRequest){
+    showHomeDrafts(drafts,unavailable,space?.guest);
   }
 }
 
@@ -451,7 +442,7 @@ function showHomeDrafts(drafts,error,guest=false) {
     get('home-aleteia-draft').textContent=draftCaption(featured);
     get('home-aleteia-resume').href='#montar/rascunho/'+featured.id;
     get('home-aleteia-action').textContent=featured.source?.projectId==='aleteia'?'Retomar apresentação':'Retomar edição';
-    get('home-aleteia-meta').textContent=guest?'Rascunho online':'Rascunho compartilhado';
+    get('home-aleteia-meta').textContent=featured.shared?(guest?'Rascunho online':'Rascunho compartilhado'):'Rascunho deste navegador';
     get('home-current-image').replaceChildren(draftVisual(featured,{featured:true}));
     const work=get('home-current-work');
     work.hidden=!featured.source;
@@ -475,11 +466,11 @@ function showHomeDrafts(drafts,error,guest=false) {
   status.textContent=recent.length?'':error||(featured?'Nenhum outro rascunho.':'Os rascunhos salvos em Montar aparecem aqui.');
 }
 
-function fillDraftRows(id,records,empty,local=false){
+function fillDraftRows(id,records,empty){
   const rows=records.map(draft=>{
     const row=node('article','','mesa-draft-row');
     const name=node('strong',draft.name),caption=node('small',draftCaption(draft));
-    if(local||draft.archivedAt){
+    if(draft.archivedAt){
       const title=node('div');
       title.append(name,caption);row.append(title);
     }else{
@@ -498,18 +489,9 @@ function fillDraftRows(id,records,empty,local=false){
       copy.append(name,details,arrow);
       link.append(preview,copy);row.append(link);
     }
-    if(draft.shared||local){
-      const manage=actionButton(local?'Copiar para o espaço':'Gerenciar',async()=>{
-        if(!local){await openDraftManager(draft);return;}
-        const status=get('montar-library-status');
-        manage.disabled=true;status.textContent='Copiando rascunho…';
-        try{
-          const saved=await libraryImportLocal(draft.id);
-          status.textContent=saved.needsVideo?'Rascunho copiado. Vídeos locais precisam ser vinculados novamente.':'Rascunho copiado para o espaço.';
-          await showDrafts('montar-inicio');
-        }catch(error){status.textContent=error.message;manage.disabled=false;}
-      });
-      manage.setAttribute('aria-label',(local?'Copiar para o espaço: ':'Gerenciar ')+draft.name);
+    if(draft.shared){
+      const manage=actionButton('Gerenciar',()=>openDraftManager(draft));
+      manage.setAttribute('aria-label','Gerenciar '+draft.name);
       row.append(manage);
     }
     return row;

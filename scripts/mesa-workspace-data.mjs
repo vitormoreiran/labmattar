@@ -128,7 +128,7 @@ export class MesaWorkspace {
     });
   }
 
-  saveDraft(id,body,actor){
+  saveDraft(id,body,actor,writeAssets){
     const record=body?.record, document=record?.document;
     const name=typeof document?.name==='string'?document.name.trim():'';
     if(!draftId.test(id)||record?.id!==id||!name||name.length>120||document.kind!=='labmattar.presentation'||
@@ -153,6 +153,7 @@ export class MesaWorkspace {
         this.sql.exec('INSERT INTO draft_parts VALUES (?,?,?)',id,part,serialized.slice(start,end));
         start=end;
       }
+      writeAssets?.();
       return {...meta,etag:String(rev),updatedAt,shared:true};
     });
   }

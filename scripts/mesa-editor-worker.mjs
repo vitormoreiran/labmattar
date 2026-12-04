@@ -285,11 +285,20 @@ export async function routeMesa(request, env) {
   const headers=new Headers(request.headers);
   headers.delete('x-mesa-workspace-actor');
   headers.delete('x-mesa-legacy-session');
+  const legacy=legacySession(request);
+  if(legacy&&(account||guest!==legacy)&&/^\/mesa-api\/drafts\/project-[a-z0-9-]+\/import$/.test(url.pathname)&&request.method==='POST'){
+    headers.set('x-mesa-legacy-session',legacy);
+  }
+  const editorFor=id=>env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName(id));
+  async function fromEditor(id){
+    const result=await editorFor(id).fetch(new Request(request,{headers}));
+    if(!readOnly||!mediaRoute||result.status!==404||!legacy||id===legacy)return result;
+    await result.body?.cancel();
+    return editorFor(legacy).fetch(new Request(request,{headers}));
+  }
   if(account){
     headers.set('x-mesa-workspace-actor',encodeURIComponent(JSON.stringify({id:account.id,name:account.name,role:account.role})));
-    const legacy=legacySession(request);
-    if(legacy&&/^\/mesa-api\/drafts\/project-[a-z0-9-]+\/import$/.test(url.pathname)&&request.method==='POST')headers.set('x-mesa-legacy-session',legacy);
-    return env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName('workspace:'+account.space)).fetch(new Request(request,{headers}));
+    return fromEditor('workspace:'+account.space);
   }
   if(/^\/mesa-api\/drafts(?:\/|$)/.test(url.pathname)){
     if(!guest||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao'))return json({error:'Inicie o Montar para acessar seus rascunhos.'},401);
@@ -298,13 +307,13 @@ export async function routeMesa(request, env) {
   }
   if(/^\/mesa-api\/(approvals|approval-items)(\/|$)/.test(url.pathname)||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao')||
     (!guest&&request.headers.get('cookie')?.includes('__Host-labmattar-account=')))return json({error:'Entre na sua conta para acessar este espaço.'},401);
-  let id = guest||legacySession(request);
+  let id = guest||legacy;
   const fresh = !id;
   if (fresh && (!readOnly || ![...editorialScopes.map(scope=>'/mesa-api/'+scope), '/mesa-api/portfolio/state', '/mesa-api/acervo', '/mesa-api/reviews'].includes(url.pathname))) {
     return json({ error: 'Abra o Editor para iniciar a sessão de prévia.' }, 403);
   }
   if (fresh) id = crypto.randomUUID();
-  const result = await env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName(id)).fetch(new Request(request,{headers}));
+  const result = await fromEditor(id);
   if (!fresh || !result.ok) return result;
   const response = new Response(result.body, result);
   response.headers.set('set-cookie', `${COOKIE}=${id}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${14 * DAY}`);
@@ -642,18 +651,20 @@ export class MesaEditorSession extends DurableObject {
   }
 
   storeMedia(files,chapter,libraryItem) {
-    return this.ctx.storage.transactionSync(() => {
-      const limit = chapter ? CHAPTER_SESSION_LIMIT : SESSION_LIMIT;
-      if (libraryItem && chapter && this.mediaMime(libraryItem.key)) return false;
-      const used = this.sql.exec('SELECT coalesce(SUM(bytes),0) AS total FROM uploads WHERE (key LIKE ? OR key LIKE ?) = ?', 'chapter/%','acervo/%',Number(chapter)).toArray()[0].total;
-      if (used + files.reduce((sum, file) => sum + file.bytes.byteLength,0) > limit) throw error(chapter ? 'Esta sessão atingiu o limite de mídia do capítulo (72 MB).' : 'Esta sessão atingiu o limite de imagens.',413);
-      for (const { key, mime, bytes } of files) {
-        this.sql.exec('INSERT INTO uploads VALUES (?,?,?)',key,mime,bytes.byteLength);
-        for (let offset = 0; offset < bytes.byteLength; offset += 400_000) this.sql.exec('INSERT INTO media_chunks VALUES (?,?,?)',key,offset,bytes.slice(offset,offset+400_000));
-      }
-      if (libraryItem) this.sql.exec('INSERT INTO library_items VALUES (?,?,?)',libraryItem.key,libraryItem.name,libraryItem.source);
-      return true;
-    });
+    return this.ctx.storage.transactionSync(()=>this.writeMedia(files,chapter,libraryItem));
+  }
+
+  writeMedia(files,chapter,libraryItem) {
+    const limit = chapter ? CHAPTER_SESSION_LIMIT : SESSION_LIMIT;
+    if (libraryItem && chapter && this.mediaMime(libraryItem.key)) return false;
+    const used = this.sql.exec('SELECT coalesce(SUM(bytes),0) AS total FROM uploads WHERE (key LIKE ? OR key LIKE ?) = ?', 'chapter/%','acervo/%',Number(chapter)).toArray()[0].total;
+    if (used + files.reduce((sum, file) => sum + file.bytes.byteLength,0) > limit) throw error(chapter ? 'Esta sessão atingiu o limite de mídia do capítulo (72 MB).' : 'Esta sessão atingiu o limite de imagens.',413);
+    for (const { key, mime, bytes } of files) {
+      this.sql.exec('INSERT INTO uploads VALUES (?,?,?)',key,mime,bytes.byteLength);
+      for (let offset = 0; offset < bytes.byteLength; offset += 400_000) this.sql.exec('INSERT INTO media_chunks VALUES (?,?,?)',key,offset,bytes.slice(offset,offset+400_000));
+    }
+    if (libraryItem) this.sql.exec('INSERT INTO library_items VALUES (?,?,?)',libraryItem.key,libraryItem.name,libraryItem.source);
+    return true;
   }
 
   async uploadLibrary(request,type,source) {
@@ -750,13 +761,11 @@ export class MesaEditorSession extends DurableObject {
       if(size>SESSION_LIMIT){await response.body?.cancel();throw error('As mídias do rascunho excedem o limite da prévia.',413);}
       files.push({key,mime,bytes:await response.arrayBuffer()});
     }
-    return this.ctx.storage.transactionSync(()=>{
-      const saved=workspace.saveDraft(id,{record,etag:'0'},actor);
+    return workspace.saveDraft(id,{record,etag:'0'},actor,()=>{
       for(const chapter of [true,false]){
         const pending=files.filter(file=>/^(?:acervo|chapter)\//.test(file.key)===chapter&&!this.mediaMime(file.key));
-        if(pending.length)this.storeMedia(pending,chapter);
+        if(pending.length)this.writeMedia(pending,chapter);
       }
-      return saved;
     });
   }
 

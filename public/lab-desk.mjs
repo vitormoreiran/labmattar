@@ -308,7 +308,7 @@ async function openProject(key,{reload=false}={}){
   const old=api.snapshot(),oldKey=currentKey;
   try{
     const reference=STORY_PRESETS.find(item=>'reference:'+item.id===key);
-    const saved=inMesa&&!reference?await libraryGet(key):records.find(item=>item.id===key);
+    const saved=inMesa&&!reference?await libraryGet(key,{localFallback:true}):records.find(item=>item.id===key);
     if(!saved&&!reference)throw Error('Rascunho indisponível neste espaço.');
     const next=saved?.document||await loadStoryPreset(reference.id);
     await native(()=>api.load(next,{currentIndex:saved?savedPageIndex(saved):0}));

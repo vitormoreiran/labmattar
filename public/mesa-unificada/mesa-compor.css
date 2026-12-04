@@ -77,6 +77,18 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-primary:
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-inspector-sections button {
   min-height:44px; padding-inline:2px; font-size:13px !important;
 }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-text-roles {
+  position:sticky; top:0; z-index:2; background:var(--mesa-work-paper);
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-text-roles button {
+  padding-inline:2px; font-size:13px !important; white-space:nowrap;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #labPanel-texto > .mesa-compor-adjust {
+  margin-block-start:14px;
+}
+html body.lm-studio-open[data-mesa-compor] #labArtboard :is(#labSignatureLayer [data-corner],#labPageVideos [data-clip-id],#labPageMotions [data-motion-id],#labMCaptionPreview) {
+  pointer-events:auto; cursor:pointer;
+}
 html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-flow-switch button,.mesa-flow-primary):focus-visible {
   outline:2px solid var(--mesa-focus) !important; outline-offset:-2px !important;
 }

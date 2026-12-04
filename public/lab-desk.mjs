@@ -12,7 +12,7 @@ import {gripMarkup,sortable} from './mesa-unificada/mesa-sort.mjs';
 import {createPortfolioDraft} from './mesa-editor/portfolio-creation.mjs';
 import {installMesaReviews} from './mesa-unificada/mesa-reviews.mjs';
 import {libraryGet,libraryList,libraryRecovery,librarySave,requireMesaWorkspace} from './lab-project-library.mjs';
-import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=secoes';
+import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=papeis-texto';
 import {resizePane} from './mesa-unificada/mesa-pane-resize.mjs';
 import {createThumbnailEngine,waitForPageEngine} from './mesa-unificada/mesa-thumbnail.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -477,10 +477,10 @@ function setPageInspector(open){
   if(open)document.body.dataset.inspectorOpen='true';
   else delete document.body.dataset.inspectorOpen;
 }
-function setCompositionInspector(open){
+function setCompositionInspector(open,options){
   const trigger=$('montar-properties');
   trigger.setAttribute('aria-pressed',String(open));
-  mesaCompor.showInspector(open);
+  mesaCompor.showInspector(open,options);
   if(!open)trigger.focus({preventScroll:true});
 }
 function setPageOutline(open){

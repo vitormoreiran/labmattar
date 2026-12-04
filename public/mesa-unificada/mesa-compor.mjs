@@ -385,8 +385,18 @@ export function installMesaCompor(host,closeInspector) {
   framingFields.append(focus,center,precision);
   get('labPhotoContrastField').querySelector('label').textContent = 'Escurecimento para leitura';
   get('labPhotoEffectTitle').textContent = 'Acabamento';
+  const photoEffects = get('labPhotoEffects');
+  const effectChoices = photoEffects.querySelector('[aria-labelledby="labPhotoEffectTitle"]');
+  effectChoices.querySelector('[data-value="glass"]').remove();
+  effectChoices.classList.replace('lm-ctrl-columns-3','lm-ctrl-columns-2');
+  // Keep the saved value available to the editor when restoring an older page.
+  const savedGlass = get('labPhotoEffect').querySelector('option[value="glass"]');
+  savedGlass.disabled = true;
+  savedGlass.hidden = true;
+  const effectHelp = get('labHelp-labPhotoEffect')?.querySelector('.lm-help-popover-effect');
+  if (effectHelp) effectHelp.textContent = 'Padrão mantém a aparência da fotografia. Desfoque reduz a nitidez e preserva as cores.';
   const toneFields = make('div','','lm-lab-fields');
-  toneFields.append(get('labPhotoContrastField'),get('labPhotoEffects'));
+  toneFields.append(get('labPhotoContrastField'),photoEffects);
   framing.remove();
   const photoFraming = disclosure('Enquadramento da imagem',framingFields,'image');
   const videoFraming = disclosure('Enquadramento do vídeo',null,'video');

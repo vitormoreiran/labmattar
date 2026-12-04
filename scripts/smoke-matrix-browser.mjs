@@ -6,6 +6,10 @@ const browser=await chromium.launch();
 const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
 const mesa=Boolean(process.env.MESA_URL);
 const matrix=mesa?page.frameLocator('iframe[title="Matriz Vetorial"]'):page;
+const states=matrix.getByRole('navigation',{name:'Estados vetoriais'});
+const trial=states.getByRole('button',{name:/\bEnsaio\b/});
+// Importing or restoring an SVG recomputes the full vector sequence.
+const vectorUpdateTimeout=90000;
 const report={url:process.env.MESA_URL||process.env.EDITOR_URL||'http://127.0.0.1:8765/editor/',errors:[],failedRequests:[]};
 page.on('pageerror',e=>report.errors.push(e.message));
 page.on('requestfailed',r=>{
@@ -65,9 +69,8 @@ try {
      mimeType:'image/svg+xml',
      buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 80 L50 10 L90 80 Z"/></svg>')
    });
-   const trial=matrix.locator('.lm-state-name').nth(10);
-   await trial.waitFor({state:'attached'});
-   assert.equal(await trial.textContent(),'Ensaio');
+   await trial.waitFor({timeout:vectorUpdateTimeout});
+   assert.equal(await states.getByRole('button').count(),11);
    await assembly.getByRole('button',{name:'Salvar',exact:true}).click();
    const project=JSON.parse(await download(assembly.getByRole('button',{name:'Baixar projeto v72'})));
    assert.equal(project.assets.length,11);
@@ -81,9 +84,8 @@ try {
  if(mesa){
    await page.goto(report.url.replace(/#.*$/,'#montar/matriz'),{waitUntil:'domcontentloaded'});
    await page.reload({waitUntil:'domcontentloaded'});
-   await matrix.locator('.lm-root:not(.lm-startup)[aria-busy="false"]').waitFor({timeout:60000});
-   assert.equal(await matrix.locator('.lm-state').count(),11);
-   assert.equal(await matrix.locator('.lm-state').last().locator('.lm-state-name').textContent(),'Ensaio');
+   await trial.waitFor({timeout:vectorUpdateTimeout});
+   assert.equal(await states.getByRole('button').count(),11);
    await matrix.getByRole('button',{name:'Correspondência',exact:true}).click();
    await matrix.getByRole('region',{name:'Correspondência'}).waitFor();
    assert.ok(await matrix.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth+1));

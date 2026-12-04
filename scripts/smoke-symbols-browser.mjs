@@ -512,6 +512,10 @@ try {
       {id:'roteiros',cards:1},{id:'assinaturas',cards:4},{id:'transicoes',cards:3}
     ]);
     assert.equal(await motionPage.locator('.motion-card video').count(),8);
+    assert.equal(await motionPage.locator('.motion-card a[href$=".json"]').count(),0,'No JSON download links in the manual gallery');
+    assert.equal(await motionPage.locator('.motion-card h3').evaluateAll(items=>items.every(el=>getComputedStyle(el).whiteSpace==='nowrap')),true,'Motion titles stay on one line');
+    assert.equal(await motionPage.locator('[data-motion-group="assinaturas"] .motion-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'Signature motions use one column');
+    assert.equal(await motionPage.locator('[data-motion-group="transicoes"] .motion-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'Transitions use one column');
     assert.equal(await motionPage.locator('.motion-status,[data-status]').count(),0);
     assert.equal(await motionPage.locator('video[data-motion-ink][muted][loop][playsinline]:not([controls])').count(),8);
     await motionPage.waitForSelector('.motion-card .motion-click-player');

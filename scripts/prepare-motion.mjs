@@ -37,7 +37,7 @@ function cards(ids){return ids.map(id=>catalog.find(entry=>entry.id===id)).map(e
   const ratio=entry.aspect.replace(':',' / ');
   const title=entry.displayTitle||entry.title;
   const content=entry.video?`<video data-motion-ink data-motion-gallery data-motion-controls="false" muted loop playsinline preload="auto" poster="${entry.poster}" aria-label="${esc(title)}"><source src="${entry.video}" type="video/mp4"><a href="${entry.video}">Baixar vídeo</a></video>`:'<p class="detail">Prévia local: exportação pendente.</p>';
-  return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><p class="motion-card-description">${esc(descriptions[entry.id])}</p><div class="motion-frame" style="aspect-ratio:${ratio}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.project}" download>BAIXAR ROTEIRO JSON</a><a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
+  return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><p class="motion-card-description">${esc(descriptions[entry.id])}</p><div class="motion-frame" style="aspect-ratio:${ratio}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
 }).join('\n');}
 const descriptions={
   'm-form':'O giro apresenta o perfil comum, no qual ocorre a transformação. O recipiente gira e retorna ao M.',
@@ -55,14 +55,14 @@ const groups=[
   {id:'transicoes',title:'TRANSIÇÕES',description:'Os giros e as transformações articulam a passagem entre imagens, cenas e composições. Cada roteiro oferece um gesto e um ponto de corte próprio, a ser utilizado na edição. Os tempos exatos permanecem na Matriz.',ids:['perfil-corte','passagem-bastao','forma-intervalo']},
 ];
 const displayNames={
-  'm-form':'GIRO E TRANSFORMAÇÃO',
+  'm-form':'M + FORMA',
   'mattar-rhythm':'RITMO ALTERNADO',
-  'composition':'TRANSFORMAÇÃO EM SEQUÊNCIA',
+  'composition':'MATTAR EM SEQUÊNCIA',
   'acervo-mattar':'FORMAÇÃO DE MATTAR',
   'abertura-fecho':'ABERTURA E FECHO',
   'perfil-corte':'CORTE NO PERFIL',
-  'passagem-bastao':'DESDOBRAMENTO DE MATTAR',
-  'forma-intervalo':'ROTAÇÃO DO RECIPIENTE'
+  'passagem-bastao':'PASSAGEM DE BASTÃO',
+  'forma-intervalo':'FORMA E INTERVALO'
 };
 for(const entry of catalog)entry.displayTitle=displayNames[entry.id]||entry.title;
 const gallery=groups.map(group=>`<section class="chapter lm-manual-section" id="${group.id}" data-motion-group="${group.id}"><div class="inner"><h2 class="lm-manual-section-title">${group.title}</h2><p>${group.description}</p>${group.id==='roteiros'?'<p class="detail motion-playback-hint">Clique no vídeo para pausar ou retomar.</p>':''}<div class="motion-grid">${cards(group.ids)}</div></div></section>`).join('\n');

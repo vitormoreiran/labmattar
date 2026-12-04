@@ -96,10 +96,12 @@ try {
             'Static structural guides must be visible');
           assert.equal(await areaPage.locator('#guide-off,#guide-on,.lm-case-controls').count(),0,
             'Retired demonstration controls stay absent');
-          assert.equal(await areaPage.locator('.expand-example').count(),6,
-            'The six detailed editorial and document studies can be enlarged');
+          assert.equal(await areaPage.locator('.expand-example').count(),7,
+            'The seven detailed editorial and document studies can be enlarged');
           const captions=await areaPage.locator('main figure > figcaption.editorial-caption').count();
-          assert.equal(captions,43,'All captioned composition studies use the shared editorial treatment');
+          assert.equal(captions,44,'All captioned composition studies use the shared editorial treatment');
+          assert.equal(await areaPage.locator('#proposta-de-realizacao').count(),1,'Recovered proposal example is present');
+          assert.equal(await areaPage.locator('img[src="/manual-exemplos/proposta-de-realizacao.webp"]').count(),1,'Recovered proposal image is present');
           const comparisonSources=await areaPage.locator('img[data-comp-slot="A"]').evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src')));
           assert.ok(comparisonSources.length>=15 && new Set(comparisonSources).size===1,'All comparative photographs use one source');
           const imageSlots=await areaPage.locator('[data-comp-slot]').evaluateAll(nodes=>[...new Set(nodes.map(node=>node.dataset.compSlot))]);

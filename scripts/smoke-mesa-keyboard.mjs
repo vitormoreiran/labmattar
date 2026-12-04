@@ -75,29 +75,24 @@ export async function testMesaKeyboard(browser,base=preview){
     await button(lab,'Abrir arquivo').waitFor({state:'hidden'});
     await assertFocus(file);
 
-    const overview=editor.locator('#mesa-page-overview');
-    const textTab=button(overview,'Texto'), background=button(overview,'Fundo');
+    const sections=editor.getByRole('group',{name:'Seções do inspetor'});
+    const textTab=button(sections,'Texto'), background=button(sections,'Fundo');
     const backgroundTools=editor.getByRole('group',{name:'Tipo de fundo'});
     const imageTab=button(backgroundTools,'Imagem'), videoTab=button(backgroundTools,'Vídeo');
     const inspectorTrigger=button(lab,'Inspetor');
     if(await inspectorTrigger.getAttribute('aria-pressed')==='false')await inspectorTrigger.press('Enter');
-    const back=button(editor,'Visão da página');
-    if(await back.isVisible())await back.press('Enter');
-    await textTab.press('ArrowDown');
+    await textTab.press('ArrowRight');
     await assertFocus(background);
-    await background.press('Enter');
     await videoTab.press('ArrowLeft');
     await assertFocus(imageTab);
     assert.equal(await imageTab.getAttribute('aria-pressed'),'true');
     await page.keyboard.press('End');
     await assertFocus(videoTab);
     await videoTab.press('Escape');
-    await assertFocus(background);
-    await background.press('Escape');
     await editor.locator('.lm-lab-inspector').waitFor({state:'hidden'});
     await assertFocus(inspectorTrigger);
     await inspectorTrigger.press('Enter');
-    await assertFocus(textTab);
+    await assertFocus(background);
     console.log('Montar e Compor: seleção, reordenação e foco verificados por teclado em Páginas, Arquivo e Inspetor.');
 
     await page.getByRole('link',{name:'Início',exact:true}).press('Enter');

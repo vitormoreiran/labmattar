@@ -91,11 +91,8 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     await button(lab,'Ajustar à área').click();
     assert.ok(Math.abs(await zoom()-fit)<.02);
     const inspectorGroup=label=>editor.locator('.mesa-compor-adjust > summary').filter({hasText:label});
-    const back=button(editor,'Visão da página');
-    const enter=async name=>{
-      if(await back.isVisible())await back.click();
-      await button(editor,name).click();
-    };
+    const sections=editor.getByRole('group',{name:'Seções do inspetor'});
+    const enter=name=>button(sections,name).click();
     await enter('Texto');
     await button(editor,'Bloco').click();
     await inspectorGroup('Animação do texto').click();

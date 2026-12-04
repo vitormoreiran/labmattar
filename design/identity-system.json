@@ -134,8 +134,7 @@
           "/identidade/entalhe-inferior.svg",
           "/identidade/curva-entalhe-quadrado.svg"
         ],
-        "referenceScale": "Horizontal and square demonstration scales retained. Vertical notches use half the previous demonstration scale to preserve photographic content; exact scale is not a mandatory rule.",
-        "verticalScaleRelativeToPreviousStudy": 0.5
+        "referenceScale": "shorter reference dimension in demonstration; the exact scale is not a mandatory rule"
       }
     }
   },

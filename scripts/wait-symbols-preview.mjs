@@ -1,5 +1,7 @@
 import {chromium} from 'playwright';
-import {checkLaboratoryLinks} from './laboratory-readiness.mjs';
+import {readFileSync} from 'node:fs';
+const manifest=JSON.parse(readFileSync(new URL('../design/identity-system.json',import.meta.url),'utf8'));
+const workspace=manifest.sections.find(section=>section.id==='laboratory').workspacePreview;
 const base='https://labmattar-identidade-previa.vitormoreiran.workers.dev';
 const browser=await chromium.launch();
 const page=await browser.newPage();
@@ -23,12 +25,10 @@ try {
     await page.locator('#laboratorio').count()===0&&
     await page.locator('main a[href="/laboratorio.html"]').count()===1;
   const laboratory=await page.goto(base+'/laboratorio.html?publication='+stamp,{waitUntil:'domcontentloaded',timeout:30000});
-  const toolLinks=await page.locator('a.lm-lab-tool').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
-  const tools=checkLaboratoryLinks(toolLinks,base);
-  const labReady=laboratory.status()===200&&
-    tools.ready&&
-    await page.locator('a[href="/motion/matriz/index.html"]').count()===1&&
-    await page.locator('a[href="/montar.html"]').count()===1&&
+  const toolLinks=await page.locator('main a.lm-lab-tool-action').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+  const tools={expected:[workspace],actual:toolLinks,ready:toolLinks.length===1&&toolLinks[0]===workspace};
+  const labReady=laboratory.status()===200&&tools.ready&&
+    await page.locator('main a[href="/motion/matriz/index.html"], main a[href="/montar.html"]').count()===0&&
     await page.locator('#labArtboard').count()===0;
   const compositionTool=await page.goto(base+'/compor.html?publication='+stamp,{waitUntil:'domcontentloaded',timeout:30000});
   const compositionReady=compositionTool.status()===200&&
@@ -37,7 +37,7 @@ try {
   const editor=await page.goto(base+'/editor?publication='+stamp,{waitUntil:'domcontentloaded',timeout:30000});
   if(correct&&constructionReady&&labReady&&compositionReady&&editor.status()===200){
    await page.waitForSelector('.lm-root[aria-busy="false"]',{timeout:60000});
-   ready=true;console.log('Published laboratory index points to the current Matrix; isolated Compor and the preserved contour editor are ready.');break;
+   ready=true;console.log('Published Laboratory points to Mesa Unificada; isolated Compor and the preserved contour editor are ready.');break;
   }
   console.log('Published assets not yet consistent:',JSON.stringify({manual:correct,manualVersion,construction:constructionReady,laboratory:labReady,composition:compositionReady,editor:editor.status(),tools}));
   await page.waitForTimeout(5000);

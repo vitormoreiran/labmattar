@@ -514,16 +514,32 @@ try {
     assert.equal(await motionPage.locator('.motion-card video').count(),8);
     assert.equal(await motionPage.locator('.motion-status,[data-status]').count(),0);
     assert.equal(await motionPage.locator('video[data-motion-ink][muted][loop][playsinline]:not([controls])').count(),8);
-    assert.equal(await motionPage.locator('.motion-card video').evaluateAll(videos=>videos.every(v=>v.paused&&!v.autoplay)),true);
-    await motionPage.locator('.motion-card .motion-ink-toggle').first().click();
-    await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').currentTime>0.1);
+    await motionPage.waitForSelector('.motion-card .motion-click-player');
+    assert.equal(await motionPage.locator('.motion-click-player').count(),8);
+    assert.equal(await motionPage.locator('.motion-card .motion-ink-toggle').count(),0);
+    const motionFrame=motionPage.locator('.motion-click-player').first();
+    await motionFrame.scrollIntoViewIfNeeded();
+    await motionPage.waitForFunction(()=>{const v=document.querySelector('.motion-card video');return !v.paused&&v.currentTime>0.1;});
+    await motionFrame.click();
+    await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').paused);
+    await motionPage.evaluate(()=>window.scrollTo(0,0));
+    await motionFrame.scrollIntoViewIfNeeded();
+    assert.equal(await motionFrame.locator('video').evaluate(v=>v.paused),true,'Manual pause survives scrolling');
+    await motionFrame.press('Enter');
+    await motionPage.waitForFunction(()=>!document.querySelector('.motion-card video').paused);
+    await motionPage.evaluate(()=>window.scrollTo(0,0));
+    await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').paused);
+    await motionFrame.scrollIntoViewIfNeeded();
+    await motionPage.waitForFunction(()=>!document.querySelector('.motion-card video').paused);
+    await motionFrame.click();
+    await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').paused);
     assert.match(await motionPage.locator('main').innerText(),/PRINCÍPIOS DE TRANSFORMAÇÃO/,'Approved transformations are explained');
     for(const width of [1440,390]){
       await motionPage.setViewportSize({width,height:900});
       assert.equal(await motionPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No Motion document overflow');
       await motionPage.screenshot({path:`symbols-proof/${phase}-motion-gallery-${width}.png`,fullPage:true});
     }
-    report.motion={groups:[1,4,3],players:8,statusLabels:false,readerInitiatedPlayback:true};
+    report.motion={groups:[1,4,3],players:8,statusLabels:false,visibleAutoplay:true,clickPause:true,overlayButtons:false};
   }finally{await motionPage.close();}
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('header.top').count(),0,'Obsolete local navigation removed');

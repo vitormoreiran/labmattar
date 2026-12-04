@@ -13,3 +13,7 @@
 .motion-symbol-preview video{display:block;width:100%;height:auto;background:transparent}
 @media(max-width:760px){.motion-grid,.motion-reading{grid-template-columns:1fr}.motion-grid{gap:36px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* O proprio quadro e o controle de reproducao da galeria. */
+.motion-card .motion-click-player{cursor:pointer}
+.motion-card .motion-click-player:focus-visible{outline:1px solid currentColor;outline-offset:4px}

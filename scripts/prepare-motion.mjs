@@ -37,7 +37,7 @@ function cards(ids){return ids.map(id=>catalog.find(entry=>entry.id===id)).map(e
   const duration=entry.duration.toLocaleString('pt-BR',{maximumFractionDigits:2});
   const ratio=entry.aspect.replace(':',' / ');
   const title=entry.displayTitle||entry.title;
-  const content=entry.video?`<video data-motion-ink muted loop playsinline preload="auto" poster="${entry.poster}" aria-label="${esc(title)}"><source src="${entry.video}" type="video/mp4"><a href="${entry.video}">Baixar vídeo</a></video>`:'<p class="detail">Prévia local: exportação pendente.</p>';
+  const content=entry.video?`<video data-motion-ink data-motion-gallery data-motion-controls="false" muted loop playsinline preload="auto" poster="${entry.poster}" aria-label="${esc(title)}"><source src="${entry.video}" type="video/mp4"><a href="${entry.video}">Baixar vídeo</a></video>`:'<p class="detail">Prévia local: exportação pendente.</p>';
   return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><div class="motion-meta detail"><span>${duration} s · ${entry.aspect}</span>${entry.cut!==null?`<span>Corte sugerido: ${entry.cut.toLocaleString('pt-BR')} s em 1×</span>`:''}</div><div class="motion-frame" style="aspect-ratio:${ratio}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.project}" download>BAIXAR ROTEIRO JSON</a><a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
 }).join('\n');}
 const groups=[
@@ -56,7 +56,7 @@ const displayNames={
   'forma-intervalo':'ROTAÇÃO DO RECIPIENTE'
 };
 for(const entry of catalog)entry.displayTitle=displayNames[entry.id]||entry.title;
-const gallery=groups.map(group=>`<section class="chapter lm-manual-section" id="${group.id}" data-motion-group="${group.id}"><div class="inner"><h2 class="lm-manual-section-title">${group.title}</h2><p>${group.description}</p><div class="motion-grid">${cards(group.ids)}</div></div></section>`).join('\n');
+const gallery=groups.map(group=>`<section class="chapter lm-manual-section" id="${group.id}" data-motion-group="${group.id}"><div class="inner"><h2 class="lm-manual-section-title">${group.title}</h2><p>${group.description}</p>${group.id==='roteiros'?'<p class="detail motion-playback-hint">Clique no vídeo para pausar ou retomar.</p>':''}<div class="motion-grid">${cards(group.ids)}</div></div></section>`).join('\n');
 
 await writeFile(path.join(root,'public/motion/catalog.json'),JSON.stringify({schemaVersion:1,items:catalog},null,2)+'\n');
 const template=await readFile(path.join(root,'design/motion.html'),'utf8');

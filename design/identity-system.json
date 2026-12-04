@@ -252,6 +252,14 @@
   "motionApplication": {
     "playback": "reader-initiated",
     "sound": false,
-    "ink": "black with paper removed in the application renderer; approved source videos unchanged"
+    "ink": "black with paper removed in the application renderer; approved source videos unchanged",
+    "galleryPlayback": {
+      "status": "approved",
+      "approvedRevision": "2026-12-04",
+      "mode": "autoplay-muted-loop-when-visible",
+      "interaction": "click or keyboard on video to pause or resume; no overlay playback buttons",
+      "manualPause": "preserved when scrolling",
+      "reducedMotion": "no automatic playback"
+    }
   }
 }

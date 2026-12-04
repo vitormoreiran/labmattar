@@ -534,8 +534,8 @@ async function changeDraftFromCard(draft,action,trigger){
   trigger.disabled=true;
   try{
     await libraryChangeCard(draft,action);
-    await showDrafts('montar-inicio');
     showDraftActionNotice(draftActionNotice[action],true);
+    await showDrafts('montar-inicio',{sync:false});
   }catch(error){
     showDraftActionNotice(error.message);
     trigger.disabled=false;
@@ -552,8 +552,8 @@ function confirmDraftDelete(draft){
     try{
       await libraryChangeCard(draft,'delete');
       draftDelete.dialog.close();
-      await showDrafts('montar-inicio');
       showDraftActionNotice(draftActionNotice.delete,true);
+      await showDrafts('montar-inicio',{sync:false});
     }catch(error){
       draftDelete.status.textContent=error.message;
       cancel.disabled=false;

@@ -421,6 +421,8 @@ try {
   assert.equal(await page.locator('#uso .lm-symbol-minima .lm-minimum-frame').count(),3);
   assert.equal(await page.locator('#uso .lm-recipient-examples .lm-symbol-mask').count(),4);
   assert.equal(await page.locator('#uso .lm-geometry-proof').count(),3);
+  assert.equal(await page.locator('#uso .lm-entalhe-proof').count(),3);
+  assert.ok((await page.locator('#uso .lm-entalhe-proof svg').evaluateAll(items=>items.map(el=>el.getBoundingClientRect().width))).every(w=>w>0),'Entalhe derivation diagrams remain visible');
   const signatureImages=page.locator('#uso .lm-signature-artifact img');
   assert.deepEqual(await signatureImages.evaluateAll(els=>els.map(e=>e.getAttribute('src'))),['/manual-exemplos/proposta-de-realizacao.webp','/identidade/email/cartao-preview.png']);
   for(const image of await signatureImages.all()){

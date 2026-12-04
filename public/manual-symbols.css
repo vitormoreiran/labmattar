@@ -163,3 +163,8 @@ html body #uso .lm-signature-artifact img{display:block;width:100%;height:auto;m
 #uso .lm-signature-artifacts figcaption .copy{margin-top:8px;max-width:60ch}
 #uso .lm-signature-artifact:focus-visible{outline:1px solid currentColor;outline-offset:4px}
 @media(max-width:850px){#uso .lm-signature-artifacts{grid-template-columns:minmax(0,1fr);gap:32px}#uso .lm-signature-artifacts>figure:first-child{max-width:460px;width:100%}}
+
+/* Diagramas de derivação: mesmos quadros e escala de leitura das provas de geometria. */
+#uso .lm-entalhe-proof{border:1px solid var(--line);aspect-ratio:16/10;display:grid;place-items:center;padding:clamp(12px,2vw,24px);min-width:0;background:var(--paper)}
+#uso .lm-entalhe-proof>svg{display:block;width:100%;height:auto;max-height:100%}
+@media(max-width:700px){#uso .lm-entalhe-proof{aspect-ratio:16/9}}

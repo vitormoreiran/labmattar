@@ -8,7 +8,7 @@ assert 'id="estrutura"' in html and '<div class="symbol-row">' in html
 
 a = html.index('<section class="chapter" id="estrutura">')
 b = html.index('<div class="symbol-row">', a)
-intro = '<div class="lm-reading-intro"><h2 class="lm-manual-section-title"><span class="line">M E</span><span class="line perpetua">MATTAR</span></h2><p>O M é o elemento estruturante: identifica e assina autonomamente, como vetor, máscara ou elemento gráfico. MATTAR é o logotipo institucional oficial, preferencial nas comunicações externas e em aplicações com outras marcas. Não precisam aparecer juntos.</p></div>'
+intro = '<div class="lm-reading-intro"><h2 class="lm-manual-section-title"><span class="line">M E</span><span class="line perpetua">MATTAR</span></h2><p>O M é o símbolo estruturante da identidade. Pode assinar autonomamente; sua geometria dá origem aos entalhes e às curvas que constroem as superfícies. MATTAR é o logotipo institucional, preferencial nas comunicações externas e em aplicações com outras marcas. M e MATTAR não precisam aparecer juntos.</p></div>'
 html = html[:a] + '<section class="chapter" id="estrutura"><div class="inner">' + intro + html[b:]
 html = re.sub(r'<h1 class="title(?: lm-manual-page-title)?">.*?</h1>', '<h1 class="title lm-manual-page-title"><span class="lm-cover-title-content"><span class="line">SISTEMA DE</span><span class="line perpetua">SÍMBOLOS</span></span></h1>', html, count=1, flags=re.S)
 html = html.replace('Sistema de identidade / Elementos gráficos / 2026', 'LABMATTAR / IDENTIDADE VISUAL / 01 — SÍMBOLOS', 1)

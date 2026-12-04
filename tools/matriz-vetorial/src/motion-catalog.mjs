@@ -62,6 +62,14 @@ export function motionProjects() {
       cut: 1.45,
       project: reviewProjects["forma-intervalo"],
     },
+    {
+      id: "retorno-m",
+      title: "Retorno ao M",
+      status: "review",
+      group: "transicoes",
+      cut: 0.62,
+      project: reviewProjects["retorno-m"],
+    },
   ];
   return entries.map((entry) => ({ ...entry, duration: compileProject(entry.project).duration }));
 }

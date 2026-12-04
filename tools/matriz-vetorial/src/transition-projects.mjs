@@ -1,6 +1,7 @@
 import profile from "./roteiros/03-perfil-corte.json" with { type: "json" };
 import handoff from "./roteiros/04-passagem-bastao.json" with { type: "json" };
 import interval from "./roteiros/05-forma-intervalo.json" with { type: "json" };
+import returnToM from "./roteiros/06-retorno-m.json" with { type: "json" };
 
 export const transitionOptions = [
   {
@@ -26,6 +27,14 @@ export const transitionOptions = [
     duration: "2,2",
     cut: "1,45",
     preview: "forma",
+  },
+  {
+    key: "retorno-m",
+    name: "Retorno ao M",
+    project: returnToM,
+    duration: "1,7",
+    cut: "0,62",
+    preview: "perfil",
   },
 ];
 export const transitionProjects = Object.fromEntries(

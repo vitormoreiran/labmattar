@@ -7,7 +7,6 @@
 .motion-frame p{padding:24px}
 .motion-links{display:flex;flex-wrap:wrap;gap:12px 24px;margin-block:16px}
 .motion-card a,main a{color:inherit;text-underline-offset:4px}
-.motion-meta{display:flex;flex-wrap:wrap;gap:8px 20px}
 .motion-group-links{display:flex;flex-wrap:wrap;gap:12px 24px;margin-block:28px}
 .motion-symbol-preview{max-width:720px;margin-block:40px 24px}
 .motion-symbol-preview video{display:block;width:100%;height:auto;background:transparent}
@@ -27,5 +26,14 @@
 .motion-principles .motion-reading,.motion-application{gap:32px clamp(24px,4vw,64px);margin-block:40px}
 .motion-matrix-access{border-top:1px solid var(--line,#cbc9c4);padding-top:24px;margin-top:48px}
 .motion-matrix-access .motion-group-links{margin-top:24px}
-@media(min-width:761px){[data-motion-group="transicoes"] .motion-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.motion-principles .motion-reading,.motion-application{gap:24px;margin-block:28px}.motion-rule-sequence{padding:12px 0}}
+
+/* Quadros alinhados em pares, sem recortar o arquivo original. */
+[data-motion-group="assinaturas"] .motion-card,
+[data-motion-group="transicoes"] .motion-card{display:flex;flex-direction:column}
+[data-motion-group="assinaturas"] .motion-frame,
+[data-motion-group="transicoes"] .motion-frame{aspect-ratio:16/9!important;margin-top:auto}
+.motion-card h3,.motion-reading h3{color:var(--ink,#181818)}
+.motion-reading .motion-rule{border-top-color:var(--ink,#181818)}
+.motion-rule-sequence{border-bottom:1px solid var(--line,#cbc9c4);margin-bottom:16px!important}
+@media(max-width:760px){[data-motion-group="assinaturas"] .motion-frame,[data-motion-group="transicoes"] .motion-frame{margin-top:12px}}

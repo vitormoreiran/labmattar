@@ -1,0 +1,62 @@
+{
+  "format": "mattar-spatial",
+  "version": 2,
+  "id": "21f611c2-4874-4a96-a255-5c58213ac9b1",
+  "name": "Transição · Retorno ao M",
+  "color": "#181814",
+  "background": "#f2efe7",
+  "aspect": "1:1",
+  "geometry": "volume",
+  "speed": 1,
+  "loop": false,
+  "tracks": [
+    {
+      "id": "2b65bcba-5c61-4d20-a587-f9cf08b5946f",
+      "name": "P8 → M",
+      "startAsset": "P8",
+      "startAngle": 0,
+      "delay": 0,
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "scale": 0.8,
+      "enabled": true,
+      "steps": [
+        {
+          "id": "853dca1b-520b-5696-83f6-153a9afe6b52",
+          "type": "hold",
+          "duration": 0.24,
+          "easing": "polished"
+        },
+        {
+          "id": "6b5eb871-1468-5052-8b17-80786efc47d3",
+          "type": "rotate",
+          "duration": 0.38,
+          "easing": "polished",
+          "degrees": 90
+        },
+        {
+          "id": "05d33dab-889b-5bf9-9436-67ea7dedd1b9",
+          "type": "morph",
+          "duration": 0.52,
+          "easing": "polished",
+          "target": "M"
+        },
+        {
+          "id": "eacf5baa-78b0-5f69-af97-a00c266f2baf",
+          "type": "rotate",
+          "duration": 0.38,
+          "easing": "polished",
+          "degrees": -90
+        },
+        {
+          "id": "0cf46bf2-777e-5131-9a2e-aee9dfd1c768",
+          "type": "hold",
+          "duration": 0.18,
+          "easing": "polished"
+        }
+      ]
+    }
+  ]
+}

@@ -106,6 +106,13 @@ try {
           assert.ok(comparisonSources.length>=15 && new Set(comparisonSources).size===1,'All comparative photographs use one source');
           const imageSlots=await areaPage.locator('[data-comp-slot]').evaluateAll(nodes=>[...new Set(nodes.map(node=>node.dataset.compSlot))]);
           assert.equal(imageSlots.length,21,'Every editorial image slot is present');
+           for(const [slot,asset] of [['B02','entalhe-superior.svg'],['B03','curva-entalhe-quadrado.svg'],['B04','entalhe-superior.svg']]){
+             const target=areaPage.locator('[data-comp-slot="'+slot+'"]');
+             const mask=await target.evaluate(e=>getComputedStyle(e).maskImage);
+             assert.ok(mask.includes(asset),'Identity framing mask for '+slot);
+           }
+           const vessel=await areaPage.locator('[data-comp-slot="B05"]').evaluate(e=>getComputedStyle(e).maskImage);
+           assert.ok(!vessel.includes('entalhe-superior.svg')&&!vessel.includes('curva-entalhe-quadrado.svg'),'Vessel preserves its independent mask');
            assert.equal(await areaPage.locator('#m-composicao .lm-form-sign.lm-form-wordmark').count(),3,'One consistent MATTAR signature across the three compositional conditions');
            assert.equal(await areaPage.locator('#formatos .lm-format-sign').count(),3,'Format comparison preserves the signature');
           if([1440,390].includes(viewportWidth)){
@@ -381,6 +388,7 @@ try {
     assert.equal(await socialPage.locator('.lm-site-nav a[data-area="redes"][aria-current="page"]').count(),1,'Social nav active');
     assert.equal(await socialPage.locator('main>section.chapter').count(),6,'Cover and five application-led sections');
     assert.equal(await socialPage.locator('.profile-preview').count(),1,'One profile study');
+    assert.ok((await socialPage.locator('.rs-image-field').first().evaluate(e=>getComputedStyle(e).maskImage)).includes('entalhe-superior.svg'),'Social editorial framing uses the same entalhe geometry');
     assert.equal(await socialPage.locator('.profile-posts > figure').count(),12,'The final profile groups twelve illustrative publications');
     assert.equal(await socialPage.locator('.rs-reel-motion video').count(),1,'Original motion applied within a vertical study');
     assert.equal(await socialPage.locator('main a[href="/motion.html"]').count(),1,'Editorial link to the motion chapter');

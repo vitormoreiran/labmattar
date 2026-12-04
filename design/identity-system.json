@@ -111,6 +111,31 @@
       "approval": "40% is the preferred starting point; adjust to the actual image and verify final-size reading.",
       "notes": "New compositions start at 40%. Existing projects retain their saved intensity or legacy 20%. The section shares its treatment.",
       "preferredOpacity": 0.4
+    },
+    "framing": {
+      "status": "approved-principle",
+      "approvedRevision": "2026-12-04",
+      "source": "M.svg",
+      "rectangular": "Upper and lower entalhes from the master geometry, scaled uniformly; documentary images may remain integral.",
+      "square": "Corners use the upper entalhe curve, not a generic circular rounding.",
+      "vessel": "Independent vessel mask; preserves its original geometry.",
+      "implementation": {
+        "status": "study-for-visual-review",
+        "referenceHeight": 627,
+        "topDepth": 147.67225,
+        "bottomDepth": 99.178,
+        "upperCurveSubrange": [
+          0.1518499798363025,
+          0.8481500201636976
+        ],
+        "cornerExtent": 12.862955774156491,
+        "assets": [
+          "/identidade/entalhe-superior.svg",
+          "/identidade/entalhe-inferior.svg",
+          "/identidade/curva-entalhe-quadrado.svg"
+        ],
+        "referenceScale": "shorter reference dimension in demonstration; the exact scale is not a mandatory rule"
+      }
     }
   },
   "colors": {
@@ -153,15 +178,20 @@
       "pictogramHeightPx": 32,
       "wordmarkWidthPx": 120
     },
-    "signatureClearSpace": "Upper central indentation depth of the original M (X), repeated on all four sides of the actual vector bounds when M is used as a signature; does not constrain compositional bleed.",
+    "signatureClearSpace": "Upper entalhe depth of the original M (X), repeated on all four sides of the actual vector bounds when M is used as a signature; does not constrain compositional bleed.",
     "signatureClearSpaceModule": {
       "reference": "M.svg",
-      "origin": "top edge to deepest point of upper central indentation",
+      "origin": "top edge to deepest point of upper entalhe",
       "vectorUnits": 147.67225,
       "referenceHeight": 627,
       "appliesTo": "M as signature",
       "approvedRevision": "2026-12-04",
       "supersedes": "one quarter of symbol height"
+    },
+    "terminology": {
+      "entalhe": "Upper and lower central notches of the original M",
+      "curvaDoEntalhe": "A 90-degree subcurve of the upper notch Bézier, rotated and reflected without changing its proportions",
+      "moduloX": "Depth of the upper entalhe; clear space for M as signature"
     }
   },
   "governance": {

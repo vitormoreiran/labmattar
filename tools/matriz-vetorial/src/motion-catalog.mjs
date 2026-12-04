@@ -62,6 +62,14 @@ export function motionProjects() {
       cut: 1.45,
       project: reviewProjects["forma-intervalo"],
     },
+    {
+      id: "corte-simultaneo",
+      title: "Corte simultâneo",
+      status: "review",
+      group: "transicoes",
+      cut: 0.74,
+      project: reviewProjects["corte-simultaneo"],
+    },
   ];
   return entries.map((entry) => ({ ...entry, duration: compileProject(entry.project).duration }));
 }

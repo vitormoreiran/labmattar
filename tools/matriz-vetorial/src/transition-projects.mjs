@@ -2,6 +2,8 @@ import profile from "./roteiros/03-perfil-corte.json" with { type: "json" };
 import handoff from "./roteiros/04-passagem-bastao.json" with { type: "json" };
 import interval from "./roteiros/05-forma-intervalo.json" with { type: "json" };
 
+import simultaneous from "./roteiros/06-corte-simultaneo.json" with { type: "json" };
+
 export const transitionOptions = [
   {
     key: "perfil-corte",
@@ -26,6 +28,14 @@ export const transitionOptions = [
     duration: "2,2",
     cut: "1,45",
     preview: "forma",
+  },
+  {
+    key: "corte-simultaneo",
+    name: "Corte simultâneo",
+    project: simultaneous,
+    duration: "1,48",
+    cut: "0,74",
+    preview: "palavra",
   },
 ];
 export const transitionProjects = Object.fromEntries(

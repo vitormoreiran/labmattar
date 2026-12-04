@@ -68,3 +68,7 @@ Os workflows preparam Motion antes de compilar o manual. Testar também importa�
 O workflow **Exportar roteiros Motion** abre uma instância isolada da própria Matriz e usa seus botões para exportar os oito JSON, PNG e MP4 em 1080 px / 30 fps. Valida os arquivos com o mesmo registrador, verifica reprodução na galeria em desktop e celular e disponibiliza o pacote como artefato do Actions.
 
 O job tem apenas `contents: read`: não envia commits, não publica e não acessa um perfil de navegador local. Depois de baixar o artefato, copie `public/motion/videos/`, `public/motion/posters/` e `public/motion/exports.json` para o checkout e rode o preparo estrito. Os arquivos finais são integrados pelo fluxo normal de revisão do repositório.
+
+## Estudo em revisão: corte simultâneo
+
+O nono roteiro é um estudo em revisão, não uma aprovação. As seis letras de MATTAR giram juntas até o perfil, fazem uma pausa comum para o corte e retornam à frente. Não há transformação nem mudança das geometrias. O corte de referência é 0,74 s em 1×. A publicação permanece bloqueada até a exportação e a validação visual do novo vídeo.

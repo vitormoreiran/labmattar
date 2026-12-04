@@ -47,12 +47,13 @@ const descriptions={
   'abertura-fecho':'A assinatura alterna transformação e permanência do logotipo para abrir ou encerrar uma sequência.',
   'perfil-corte':'O perfil do M marca a passagem para a próxima imagem, durante a transformação em recipiente.',
   'passagem-bastao':'As letras se transformam em sucessão, criando uma passagem ritmada entre composições.',
-  'forma-intervalo':'O recipiente surge a partir de uma linha, gira e volta à linha; a passagem acontece durante o intervalo.'
+  'forma-intervalo':'O recipiente surge a partir de uma linha, gira e volta à linha; a passagem acontece durante o intervalo.',
+  'corte-simultaneo':'As seis letras giram juntas, permanecem de perfil no ponto de corte e retornam à posição frontal.'
 };
 const groups=[
   {id:'roteiros',title:'SÍMBOLO EM MOVIMENTO',description:'O giro altera a orientação do volume; a transformação altera sua forma no perfil de correspondência. O M assume a forma de um recipiente e retorna à sua geometria original.',ids:['m-form']},
   {id:'assinaturas',title:'ASSINATURAS ANIMADAS',description:'As letras de MATTAR se transformam nos recipientes correspondentes. A organização dos tempos distingue os roteiros. Toda assinatura termina com o logotipo completo e legível.',ids:['mattar-rhythm','composition','acervo-mattar','abertura-fecho']},
-  {id:'transicoes',title:'TRANSIÇÕES',description:'Os giros e as transformações articulam a passagem entre imagens, cenas e composições. Cada roteiro oferece um gesto e um ponto de corte próprio, a ser utilizado na edição. Os tempos exatos permanecem na Matriz.',ids:['perfil-corte','passagem-bastao','forma-intervalo']},
+  {id:'transicoes',title:'TRANSIÇÕES',description:'Os giros e as transformações articulam a passagem entre imagens, cenas e composições. Cada roteiro oferece um gesto e um ponto de corte próprio, a ser utilizado na edição. Os tempos exatos permanecem na Matriz.',ids:['perfil-corte','passagem-bastao','forma-intervalo','corte-simultaneo']},
 ];
 const displayNames={
   'm-form':'GIRO E TRANSFORMAÇÃO',
@@ -62,7 +63,8 @@ const displayNames={
   'abertura-fecho':'ABERTURA E FECHO',
   'perfil-corte':'CORTE NO PERFIL',
   'passagem-bastao':'DESDOBRAMENTO DE MATTAR',
-  'forma-intervalo':'ROTAÇÃO DO RECIPIENTE'
+  'forma-intervalo':'ROTAÇÃO DO RECIPIENTE',
+  'corte-simultaneo':'CORTE SIMULTÂNEO'
 };
 for(const entry of catalog)entry.displayTitle=displayNames[entry.id]||entry.title;
 const gallery=groups.map(group=>`<section class="chapter lm-manual-section" id="${group.id}" data-motion-group="${group.id}"><div class="inner"><h2 class="lm-manual-section-title">${group.title}</h2><p>${group.description}</p>${group.id==='roteiros'?'<p class="detail motion-playback-hint">Clique no vídeo para pausar ou retomar.</p>':''}<div class="motion-grid">${cards(group.ids)}</div></div></section>`).join('\n');

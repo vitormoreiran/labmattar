@@ -1,5 +1,5 @@
 import { findModel } from '/mesa-editor/modelos-data.mjs';
-import { libraryAccount, libraryArchived, libraryChange, libraryGet, libraryHistory, libraryImportLocal, libraryList } from '/lab-project-library.mjs';
+import { libraryArchived, libraryChange, libraryGet, libraryHistory, libraryImportLocal, libraryList, requireMesaWorkspace } from '/lab-project-library.mjs';
 import { installMesaTeam, makeDialog } from './team.mjs';
 import { assetURL, libraryVideoURL } from '/mesa-editor/acervo-reference.mjs';
 import { formatRatioFor } from '/composicao-document.mjs';
@@ -271,21 +271,16 @@ function frameFor(screen) {
 async function showDrafts(screen) {
   const homeRequest=screen==='inicio'?++homeDraftRequest:null;
   try {
-    const account=await libraryAccount();
+    const workspace=await requireMesaWorkspace();
     if(screen==='montar-inicio'){
-      get('montar-workspace-access').hidden=Boolean(account);
-      get('montar-workspace-name').textContent=account?.spaceName||'';
+      get('drafts-title').textContent=workspace.guest?'Rascunhos':'Rascunhos do espaço';
+      get('montar-workspace-name').textContent=workspace.spaceName||'';
       get('montar-draft-tools').hidden=true;
-    }
-    if(!account){
-      if(screen==='montar-inicio')get('montar-drafts').replaceChildren();
-      else if(homeRequest===homeDraftRequest)showHomeDrafts([],'Entre no espaço para ver os rascunhos recentes da equipe.');
-      return;
     }
     const records=await libraryList();
     const drafts=records.filter(record=>!record.archivedAt).sort((a,b)=>b.updatedAt-a.updatedAt);
     if(screen==='montar-inicio'){
-      fillDraftRows('montar-drafts',drafts,'Nenhum rascunho no espaço.');
+      fillDraftRows('montar-drafts',drafts,'Nenhum rascunho salvo.');
       const [archived,local]=await Promise.allSettled([libraryArchived(),libraryList({local:true})]);
       const archivedDrafts=archived.status==='fulfilled'?archived.value:[];
       const copied=new Set([...drafts,...archivedDrafts].map(draft=>draft.id));
@@ -301,7 +296,7 @@ async function showDrafts(screen) {
     if(homeRequest===homeDraftRequest)showHomeDrafts(drafts);
   } catch(error) {
     if(screen==='montar-inicio'){
-      get('montar-workspace-access').hidden=false;
+      get('montar-draft-tools').hidden=true;
       get('montar-drafts').replaceChildren(node('p',error.message,'creation-empty'));
     }
     else if(homeRequest===homeDraftRequest)showHomeDrafts([],'Não foi possível carregar os rascunhos.');
@@ -755,19 +750,8 @@ function setContext(screen,action) {
   }
 }
 
-async function render(event) {
-  const hash=location.hash;
-  const destination=route();
-  if(destination.screen==='montar'||destination.screen==='nova'){
-    const allowed=await libraryAccount().catch(()=>null);
-    if(hash!==location.hash)return;
-    if(!allowed){
-      renderScreen(event,{area:'montar',screen:'montar-inicio'});
-      get('montar-enter-workspace').click();
-      return;
-    }
-  }
-  if(hash===location.hash)renderScreen(event,destination);
+function render(event) {
+  renderScreen(event,route());
 }
 
 function renderScreen(event,{area,screen,action}) {
@@ -852,13 +836,7 @@ function finishWork(error,id) {
   } else if (!error && active.screen==='montar-inicio') showDrafts('montar-inicio');
 }
 
-async function canCreateInWorkspace(){
-  if(await libraryAccount().catch(()=>null))return true;
-  get('montar-enter-workspace').click();
-  return false;
-}
-
-window.addEventListener('message',async event=>{
+window.addEventListener('message',event=>{
   if (event.origin!==location.origin) return;
   const data = event.data;
   if(event.source===frames.get('matriz')?.contentWindow&&data?.type==='mesa:matrix-video'){
@@ -868,11 +846,6 @@ window.addEventListener('message',async event=>{
   if (event.source===frames.get('acervo')?.contentWindow && data?.type==='mesa:create-from-model') {
     const {id,name,request} = data;
     if (pendingModel || !findModel(id) || typeof name!=='string' || !name.trim() || name.length>120 || typeof request!=='string') return;
-    if(!await canCreateInWorkspace()){
-      post('acervo',{type:'mesa:model-result',request,error:'Entre no espaço de trabalho para criar a apresentação.'});
-      return;
-    }
-    if(pendingModel)return;
     pendingModel = {id,name:name.trim(),request,timer:setTimeout(()=>finishModel('Montar demorou para abrir. Tente novamente.'),45_000)};
     location.hash = 'montar/editar';
     forwardModel();
@@ -887,18 +860,12 @@ window.addEventListener('message',async event=>{
       setContext('obra',{id:data.id});
     }
     if (data?.type==='mesa:compose-image' && typeof data.url==='string' && data.url.startsWith('/mesa-media/')) {
-      if(!await canCreateInWorkspace())return;
       pendingImage = data;
       location.hash = 'montar/editar';
       forwardImage();
     }
     if (data?.type==='mesa:create-from-work' && !pendingWork && !pendingDraft && !pendingModel &&
       typeof data.request==='string' && route().action?.id===data.payload?.project?.id && route().screen==='obra') {
-      if(!await canCreateInWorkspace()){
-        post('obra',{type:'mesa:work-result',request:data.request,error:'Entre no espaço de trabalho para criar a apresentação.'});
-        return;
-      }
-      if(pendingDraft||pendingWork||pendingModel)return;
       pendingWork={request:data.request,payload:data.payload,timer:setTimeout(()=>finishWork('Montar demorou para abrir. Tente novamente.'),60_000)};
       prepareDraftFrame();
       forwardWork();

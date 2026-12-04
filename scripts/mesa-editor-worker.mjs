@@ -7,6 +7,8 @@ import { getMesaAccount, routeMesaAccount } from './mesa-account-worker.mjs';
 import { MesaWorkspace, sharedDraftLimit } from './mesa-workspace-data.mjs';
 
 const COOKIE = '__Host-labmattar-mesa';
+const GUEST_COOKIE = '__Host-labmattar-guest';
+const guestSession = request=>request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-guest=([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:;|$)/)?.[1];
 const legacySession = request=>request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
 const MAX_JSON = 900_000;
 const MEDIA_LIMIT = 12 * 1024 * 1024;
@@ -270,6 +272,16 @@ export async function routeMesa(request, env) {
   let account;
   try{account=await getMesaAccount(request,env);}
   catch(failure){return json({error:failure.status?failure.message:'Contas indisponíveis na prévia.'},failure.status||503);}
+  const guest=guestSession(request);
+  if(url.pathname==='/mesa-api/drafts/session'){
+    if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}});
+    if(account)return json({workspace:account});
+    const id=guest||legacySession(request)||crypto.randomUUID();
+    const scope=env.MESA_EDITOR.idFromName(id).toString();
+    const response=json({workspace:{id:scope,space:scope,guest:true}});
+    response.headers.set('Set-Cookie',`${GUEST_COOKIE}=${id}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${180 * DAY}`);
+    return response;
+  }
   const headers=new Headers(request.headers);
   headers.delete('x-mesa-workspace-actor');
   headers.delete('x-mesa-legacy-session');
@@ -279,9 +291,14 @@ export async function routeMesa(request, env) {
     if(legacy&&/^\/mesa-api\/drafts\/project-[a-z0-9-]+\/import$/.test(url.pathname)&&request.method==='POST')headers.set('x-mesa-legacy-session',legacy);
     return env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName('workspace:'+account.space)).fetch(new Request(request,{headers}));
   }
-  if(/^\/mesa-api\/(drafts|approvals|approval-items)(\/|$)/.test(url.pathname)||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao')||
-    request.headers.get('cookie')?.includes('__Host-labmattar-account='))return json({error:'Entre na sua conta para acessar este espaço.'},401);
-  let id = legacySession(request);
+  if(/^\/mesa-api\/drafts(?:\/|$)/.test(url.pathname)){
+    if(!guest||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao'))return json({error:'Inicie o Montar para acessar seus rascunhos.'},401);
+    headers.set('x-mesa-workspace-actor',encodeURIComponent(JSON.stringify({name:'Visitante',role:'guest'})));
+    return env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName(guest)).fetch(new Request(request,{headers}));
+  }
+  if(/^\/mesa-api\/(approvals|approval-items)(\/|$)/.test(url.pathname)||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao')||
+    (!guest&&request.headers.get('cookie')?.includes('__Host-labmattar-account=')))return json({error:'Entre na sua conta para acessar este espaço.'},401);
+  let id = guest||legacySession(request);
   const fresh = !id;
   if (fresh && (!readOnly || ![...editorialScopes.map(scope=>'/mesa-api/'+scope), '/mesa-api/portfolio/state', '/mesa-api/acervo', '/mesa-api/reviews'].includes(url.pathname))) {
     return json({ error: 'Abra o Editor para iniciar a sessão de prévia.' }, 403);

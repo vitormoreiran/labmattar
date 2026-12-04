@@ -1,6 +1,6 @@
 const name='labmattar-presentation-library-v1';
 const versions=new Map(),writes=new Map();
-let opening,session;
+let opening,session,workspaceSession;
 
 function database(){
   if(!opening)opening=new Promise((resolve,reject)=>{
@@ -48,10 +48,16 @@ export function libraryAccount(){
   return session;
 }
 
-export async function requireMesaWorkspace(){
-  const account=await libraryAccount();
-  if(!account)throw Object.assign(Error('Entre no espaço de trabalho para acessar os rascunhos.'),{status:401,shared:true});
-  return account;
+export function requireMesaWorkspace(){
+  if(!workspaceSession){
+    const start=()=>request('/mesa-api/drafts/session',{method:'POST'}).then(data=>data.workspace);
+    // Montar and its editor may start in separate frames or tabs.
+    workspaceSession=(navigator.locks?navigator.locks.request('mesa-draft-session',start):start()).catch(error=>{
+      workspaceSession=undefined;
+      throw error;
+    });
+  }
+  return workspaceSession;
 }
 
 export async function libraryList({local=false}={}){
@@ -77,7 +83,7 @@ export function libraryChange(id,action,etag,version){
 }
 
 export async function libraryImportLocal(id){
-  if(!await libraryAccount())throw Error('Entre na sua conta para importar o rascunho.');
+  await requireMesaWorkspace();
   const record=(await localList()).find(item=>item.id===id&&id.startsWith('project-'));
   if(!record)throw Error('Rascunho indisponível neste navegador.');
   const saved=await request('/mesa-api/drafts/'+encodeURIComponent(id)+'/import',{
@@ -97,8 +103,7 @@ export async function libraryGet(id,{local=false,trackVersion=true}={}){
 }
 
 export async function libraryRecovery(id){
-  const account=await libraryAccount();
-  if(!account)return null;
+  const account=await requireMesaWorkspace();
   const db=await database();
   return new Promise((resolve,reject)=>{
     const request=db.transaction('projects','readonly').objectStore('projects').get('recovery:'+account.space+':'+id);

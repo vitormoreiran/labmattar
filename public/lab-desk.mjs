@@ -62,7 +62,8 @@ function syncSaveState(){
   const dirty=hasUnsavedChanges();
   const savedLocally=records.some(record=>record.id===currentKey);
   $('saveState').textContent=saving?'Salvando alterações…':dirty?'Alterações pendentes':
-    savedDraft?.shared?'Salvo no espaço compartilhado':savedLocally?'Rascunho salvo neste navegador':'Sem alterações pendentes';
+    savedDraft?.shared?(teamAccount?.guest?'Salvo online':'Salvo no espaço compartilhado'):
+    savedLocally?'Rascunho salvo neste navegador':'Sem alterações pendentes';
   const save=$('montar-save-changes');
   if(save)save.disabled=saving||!dirty;
 }

@@ -418,7 +418,6 @@ export function installMesaTeam(){
     if(!profile.dialog.open)profile.dialog.showModal();
   }
   profileButton.onclick=openProfile;
-  document.getElementById('montar-enter-workspace').onclick=openProfile;
   document.addEventListener('click',event=>{
     const trigger=event.target.closest('[data-mesa-approvals]');
     if(trigger)openApprovals(trigger.dataset.mesaApprovals,trigger.dataset.reviewTarget||null,false,trigger.dataset.reviewTitle);

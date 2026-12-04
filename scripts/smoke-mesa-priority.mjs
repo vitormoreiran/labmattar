@@ -165,6 +165,7 @@ async function testDraftConflict(owner,editor,base,stamp){
   assert.equal(await resume.getAttribute('href'),hash);
   await button(versions,'Fechar gerenciar rascunho').click();
   console.log('Início: rascunho arquivado sai da retomada e volta com o mesmo endereço ao reativar.');
+  return id;
 }
 
 async function openReview(page,target){
@@ -270,6 +271,38 @@ async function revokeEditor(owner,editor,base){
   console.log('Equipe: revogação encerrou a sessão da editora e bloqueou o acesso aos rascunhos.');
 }
 
+async function testGuestDrafts(browser,otherBrowser,settings,base,stamp,teamDraft){
+  const [visitor,otherVisitor]=await Promise.all([browser.newContext(settings),otherBrowser.newContext(settings)]);
+  try{
+    const title='Apresentação visitante '+stamp;
+    const guest=await visitor.newPage();
+    assert.equal((await guest.request.get(base+'/mesa-api/drafts')).status(),401);
+    await guest.goto(base+'/mesa-unificada#montar/nova/apresentacao');
+    await guest.locator('#draft-name').fill(title);
+    await button(guest,'Criar rascunho').click();
+    await guest.waitForURL(/#montar\/rascunho\/project-/);
+    await desk(guest).locator('#saveState').filter({hasText:'Salvo online'}).waitFor({state:'attached'});
+    assert.equal(await account(guest).count(),0);
+    assert.equal((await (await guest.request.get(base+'/mesa-api/account')).json()).account,null);
+    const id=new URL(guest.url()).hash.split('/').at(-1);
+    const endpoint=base+'/mesa-api/drafts/';
+    assert.equal((await guest.request.get(endpoint+teamDraft)).status(),404);
+    assert.equal((await guest.request.get(base+'/mesa-api/approvals')).status(),401);
+    const stored=await (await guest.request.get(endpoint+id)).json();
+    assert.equal(stored.document.name,title);
+    const tab=await visitor.newPage();
+    await openMesa(tab,base,'montar');
+    await tab.locator('#montar-drafts').getByText(title,{exact:true}).waitFor();
+    await guest.reload({waitUntil:'domcontentloaded'});
+    await desk(guest).getByRole('heading',{name:title,exact:true}).waitFor();
+    const other=await otherVisitor.newPage();
+    await openMesa(other,base,'montar');
+    await text(other,'Nenhum rascunho salvo.').waitFor();
+    assert.equal((await other.request.get(endpoint+id)).status(),404);
+    console.log('Montar sem conta: criação, gravação no servidor, retomada em outra aba e isolamento de outros visitantes e da equipe.');
+  }finally{await Promise.all([visitor.close(),otherVisitor.close()]);}
+}
+
 export async function testMesaPriority(ownerBrowser,editorBrowser,base=preview){
   const url=new URL(base);
   assert.ok(url.origin===preview||url.hostname==='127.0.0.1','Use somente a prévia da Mesa ou a execução local.');
@@ -285,15 +318,8 @@ export async function testMesaPriority(ownerBrowser,editorBrowser,base=preview){
     })));
     const stamp=randomUUID().slice(0,8);
     await createTeam(owner,editor,url.origin,stamp);
-    const signedOut=await ownerBrowser.newContext(settings);
-    try{
-      const guest=await signedOut.newPage();
-      await guest.goto(url.origin+'/mesa-unificada#montar/nova/apresentacao');
-      await guest.getByRole('dialog',{name:'Conta',exact:true}).getByRole('button',{name:'Entrar na conta',exact:true}).waitFor();
-      assert.equal(await guest.locator('iframe[title="Laboratório de Composição"]').count(),0);
-      assert.equal((await guest.request.get(url.origin+'/mesa-api/drafts')).status(),401);
-    }finally{await signedOut.close();}
-    await testDraftConflict(owner,editor,url.origin,stamp);
+    const teamDraft=await testDraftConflict(owner,editor,url.origin,stamp);
+    await testGuestDrafts(ownerBrowser,editorBrowser,settings,url.origin,stamp,teamDraft);
     await testApprovals(owner,editor,url.origin,stamp);
     await revokeEditor(owner,editor,url.origin);
   }finally{await Promise.all([ownerContext.close(),editorContext.close()]);}

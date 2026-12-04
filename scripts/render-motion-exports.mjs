@@ -75,11 +75,13 @@ try{
     try{
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.goto(base+'/motion.html',{waitUntil:'networkidle'});
-      assert.equal(await page.locator('.motion-card').count(),8);
+      assert.equal(await page.locator('.motion-card').count(),motionProjects().length);
       assert.equal(await page.locator('.motion-status, .motion-card[data-status]').count(),0);
       assert.equal(await page.locator('[data-motion-group]').count(),3);
-      assert.equal(await page.locator('.motion-card video').count(),8);
-      assert.equal(await page.locator('video[data-motion-gallery][muted][loop][playsinline]:not([controls])').count(),8);
+      assert.equal(await page.locator('[data-motion-group="transicoes"] .motion-card').count(),4);
+      assert.equal(await page.locator('.motion-card .motion-meta').count(),0);
+      assert.equal(await page.locator('.motion-card video').count(),motionProjects().length);
+      assert.equal(await page.locator('video[data-motion-gallery][muted][loop][playsinline]:not([controls])').count(),motionProjects().length);
       await page.waitForSelector('.motion-click-player');
       assert.equal(await page.locator('.motion-card .motion-ink-toggle').count(),0);
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
@@ -95,7 +97,7 @@ try{
       await page.waitForFunction(()=>document.querySelector('.motion-card video').paused);
       assert.deepEqual(errors,[],'Erro na galeria');
       await page.screenshot({path:path.join(output,`gallery-${viewport.width}.png`),fullPage:true});
-      report.gallery.push({width:viewport.width,players:8,groups:3,playback:true});
+      report.gallery.push({width:viewport.width,players:motionProjects().length,groups:3,playback:true});
     }finally{await page.close();}
   }
   console.log('MOTION_EXPORTS_VERIFIED',report.exports.length);

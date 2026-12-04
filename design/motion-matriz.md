@@ -5,9 +5,9 @@ A área `/motion.html` reúne a Matriz atual e os roteiros exportados. Motion te
 ## Fontes de verdade
 
 - `tools/matriz-vetorial/`: versão atual da ferramenta, com dependências e CSS isolados. O site publica seu build em `/motion/matriz/index.html`.
-- `tools/matriz-vetorial/src/motion-catalog.mjs`: catálogo dos oito percursos e seus estados editoriais.
+- `tools/matriz-vetorial/src/motion-catalog.mjs`: catálogo dos nove percursos e seus estados editoriais.
 - `tools/matriz-vetorial/src/timeline.mjs`: pares preparados, presets, tempos e orientação acumulada.
-- `tools/matriz-vetorial/src/roteiros/`: cinco projetos complementares. Os três primeiros percursos vêm dos presets existentes.
+- `tools/matriz-vetorial/src/roteiros/`: seis projetos complementares. Os três primeiros percursos vêm dos presets existentes.
 - `design/motion.html`, `public/motion.css` e `public/motion.js`: estrutura, apresentação e reprodução da galeria.
 - `public/motion/exports.json`: vínculo verificável entre cada MP4 e o projeto que o gerou.
 - `scripts/prepare-motion.mjs`: valida os exports, gera a página e os downloads JSON, e copia o build da Matriz para o manual.
@@ -22,11 +22,11 @@ Na Matriz, escolha o roteiro à esquerda. Esta letra controla destino, duração
 
 ## Organização da galeria
 
-A sequência pública segue a função: Símbolo em movimento (M + Forma); Assinaturas e aberturas (Onda e resposta, Composição MATTAR, Acervo vira MATTAR e Abertura e fecho); Transições (Perfil · corte, Passagem de bastão e Forma · intervalo). A galeria não exibe status, cores de aprovação, duração, proporção ou tempos de corte. Esses parâmetros permanecem nos roteiros e na Matriz. Cada exemplo apresenta uma descrição de sua função. Os controles e estados internos da Matriz são preservados.
+A sequência pública segue a função: Símbolo em movimento (M + Forma); Assinaturas e aberturas (Onda e resposta, Composição MATTAR, Acervo vira MATTAR e Abertura e fecho); Transições (Perfil · corte, Passagem de bastão, Forma · intervalo e Retorno ao M). A galeria não exibe status, cores de aprovação, duração, proporção ou tempos de corte. Esses parâmetros permanecem nos roteiros e na Matriz. Cada exemplo apresenta uma descrição de sua função. Os controles e estados internos da Matriz são preservados.
 
 ## Estados editoriais internos
 
-Em 4 de novembro de 2026, o autor aprovou os oito roteiros: M + Forma, Onda e resposta, Composição MATTAR, Acervo vira MATTAR, Abertura e fecho, Perfil · corte, Passagem de bastão e Forma · intervalo. O catálogo e os cartões da Matriz registram a aprovação; a galeria pública apresenta somente os grupos por função.
+Em 4 de novembro de 2026, o autor aprovou os oito roteiros: M + Forma, Onda e resposta, Composição MATTAR, Acervo vira MATTAR, Abertura e fecho, Perfil · corte, Passagem de bastão e Forma · intervalo. Retorno ao M é um nono estudo pendente de validação editorial. O catálogo e os cartões da Matriz registram a aprovação; a galeria pública apresenta somente os grupos por função.
 
 Assinaturas devem encerrar com uma leitura reconhecível e uma pausa adequada. Transições precisam ser testadas entre conteúdos reais: o vídeo da Matriz fornece o gesto; o corte A→B acontece na edição.
 
@@ -57,14 +57,14 @@ node scripts/prepare-motion.mjs
 python3 design/integrate-areas.py motion.html
 ```
 
-O registro verifica H.264, formato, duração e correspondência do projeto com o catálogo. O preparo exige oito exports válidos e seus pôsteres: se um roteiro mudar, o build rejeita seu vídeo antigo. `--allow-pending-exports` existe apenas para revisão local e não é utilizado na publicação.
+O registro verifica H.264, formato, duração e correspondência do projeto com o catálogo. O preparo exige nove exports válidos e seus pôsteres: se um roteiro mudar, o build rejeita seu vídeo antigo. `--allow-pending-exports` existe apenas para revisão local e não é utilizado na publicação.
 
 Somente os exports web otimizados, menores que 20 MiB cada, são versionados em `public/motion/videos/`. Os vídeos originais do acervo e os arquivos de produção grandes continuam fora do Git. Não subir `node_modules/`, saídas compiladas, dados pessoais de navegador ou identidade de outro Site.
 
-Os workflows preparam Motion antes de compilar o manual. Testar também importação e edição pelos oito links, reprodução automática da galeria quando visível, pausa pelo quadro, preferência por movimento reduzido, loop silencioso e recorte transparente da tinta, download dos arquivos e leitura em desktop e celular. A publicação validada segue pelo GitHub para a prévia e para o domínio oficial, conforme `site-oficial/README.md`. A Matriz atual é a referência; `/editor/` permanece identificado como legado.
+Os workflows preparam Motion antes de compilar o manual. Testar também importação e edição pelos nove links, reprodução automática da galeria quando visível, pausa pelo quadro, preferência por movimento reduzido, loop silencioso e recorte transparente da tinta, download dos arquivos e leitura em desktop e celular. A publicação validada segue pelo GitHub para a prévia e para o domínio oficial, conforme `site-oficial/README.md`. A Matriz atual é a referência; `/editor/` permanece identificado como legado.
 
 ## Exportação reproduzível em CI
 
-O workflow **Exportar roteiros Motion** abre uma instância isolada da própria Matriz e usa seus botões para exportar os oito JSON, PNG e MP4 em 1080 px / 30 fps. Valida os arquivos com o mesmo registrador, verifica reprodução na galeria em desktop e celular e disponibiliza o pacote como artefato do Actions.
+O workflow **Exportar roteiros Motion** abre uma instância isolada da própria Matriz e usa seus botões para exportar os nove JSON, PNG e MP4 em 1080 px / 30 fps. Valida os arquivos com o mesmo registrador, verifica reprodução na galeria em desktop e celular e disponibiliza o pacote como artefato do Actions.
 
 O job tem apenas `contents: read`: não envia commits, não publica e não acessa um perfil de navegador local. Depois de baixar o artefato, copie `public/motion/videos/`, `public/motion/posters/` e `public/motion/exports.json` para o checkout e rode o preparo estrito. Os arquivos finais são integrados pelo fluxo normal de revisão do repositório.

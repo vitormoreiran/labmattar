@@ -19,7 +19,7 @@ Este repositório contém código de dois produtos com **deploys independentes**
 ## Referências vigentes
 
 - Manual: capítulos 00 Introdução, 01 Tipografia, 02 Cores, 03 Símbolos, 04 Motion, 05 Composição, 06 Redes Sociais e 07 Laboratório. A ordem vem de [design/identity-system.json](design/identity-system.json).
-- Matriz atual: /motion/matriz/index.html; código em tools/matriz-vetorial/. Os oito roteiros aprovados e suas geometrias são a referência. A interface não é reconstruída pelo Laboratório.
+- Matriz atual: /motion/matriz/index.html; código em tools/matriz-vetorial/. Os oito roteiros aprovados e suas geometrias são a referência. Retorno ao M é um estudo complementar em revisão. A interface não é reconstruída pelo Laboratório.
 - /editor/ e o editor de contornos são legados preservados para abrir trabalhos anteriores. Não são o acesso principal à Matriz atual.
 - Laboratório: /laboratorio.html é a entrada para a Mesa Unificada, mantida separadamente. A prévia atual é https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio. O endereço definitivo deverá ser confirmado antes da entrega oficial.
 - Compor: /compor.html?studio=1. O acesso direto preserva a ferramenta e os trabalhos anteriores; não constitui uma segunda mesa no manual.

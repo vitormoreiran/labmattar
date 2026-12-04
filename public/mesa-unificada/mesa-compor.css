@@ -43,39 +43,15 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-studio-launch :
 }
 
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector > .lm-composition-module-index,
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector:not([data-workspace-context="edit"]) > .mesa-flow-context {
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector:not([data-workspace-context="edit"]) > :is(.mesa-flow-context,.mesa-compor-study) {
   display:none !important;
 }
-.mesa-flow-context { grid-row:3; padding:6px 18px 10px; border-bottom:1px solid var(--mesa-control-line); }
+.mesa-flow-context { grid-row:2; min-width:0; padding:6px 12px 10px; border-bottom:1px solid var(--mesa-control-line); }
+.mesa-flow-context #mesa-inspector-sections { margin:10px 0 0; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-context h2 {
   margin:0 !important; color:var(--mesa-control-text) !important;
   font:300 22px/1.2 var(--mesa-sans) !important; text-transform:none !important; letter-spacing:0 !important;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-back {
-  display:inline-flex; align-items:center; gap:8px; min-height:36px; margin:0 0 2px;
-  padding:4px 3px; color:var(--mesa-control-muted) !important; background:transparent !important;
-  border:0 !important; text-transform:none !important; letter-spacing:0 !important; text-decoration:none;
-}
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-back[hidden] { display:none !important; }
-.mesa-flow-back::before,.mesa-flow-item::after {
-  content:""; width:7px; height:7px; border:solid currentColor; border-width:1px 1px 0 0;
-  transform:rotate(45deg); display:block;
-}
-.mesa-flow-back::before { transform:rotate(-135deg); margin-left:2px; }
-.mesa-flow-list { display:grid; gap:6px; }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-item {
-  width:100%; min-width:0; min-height:62px; box-sizing:border-box; display:grid !important;
-  grid-template-columns:minmax(0,1fr) 12px; grid-template-rows:auto auto; column-gap:12px; row-gap:4px;
-  align-content:center; margin:0; text-align:start; padding:10px 12px;
-  color:var(--mesa-control-text) !important; background:var(--mesa-work-paper) !important;
-  border:1px solid var(--mesa-control-line) !important; border-radius:var(--mesa-control-radius);
-  text-transform:none !important; letter-spacing:0 !important;
-}
-.mesa-flow-label { font:300 16px/1.15 var(--mesa-sans) !important; grid-area:1/1; }
-.mesa-flow-summary { min-width:0; color:var(--mesa-control-muted); font:300 13px/1.3 var(--mesa-sans) !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; grid-area:2/1; }
-.mesa-flow-item :is(.mesa-flow-label,.mesa-flow-summary) { text-transform:none !important; letter-spacing:0 !important; }
-.mesa-flow-item::after { grid-area:1/2/span 2; align-self:center; }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-item:hover { background:var(--mesa-control-hover) !important; }
 .mesa-flow-pane { display:grid; gap:12px; min-width:0; }
 .mesa-flow-switch {
   display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px; margin:0 0 16px; padding:3px;
@@ -98,13 +74,16 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-primary 
   font:300 15px/1.2 var(--mesa-sans); text-transform:none !important; letter-spacing:0 !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-primary:hover { background:var(--mesa-action-hover) !important; }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-flow-back,.mesa-flow-item,.mesa-flow-switch button,.mesa-flow-primary):focus-visible {
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-inspector-sections button {
+  min-height:44px; padding-inline:2px; font-size:13px !important;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio :is(.mesa-flow-switch button,.mesa-flow-primary):focus-visible {
   outline:2px solid var(--mesa-focus) !important; outline-offset:-2px !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[data-workspace-context="edit"] {
   display:grid !important;
   grid-template-columns:minmax(0,1fr) !important;
-  grid-template-rows:auto auto auto minmax(0,1fr) !important;
+  grid-template-rows:auto auto auto minmax(0,1fr) auto !important;
   gap:0 !important;
   overflow:hidden !important;
 }
@@ -122,7 +101,7 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector >
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector > #labSectionScope:not([hidden]) {
   grid-column:1 !important;
-  grid-row:2 !important;
+  grid-row:3 !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector[data-workspace-context="edit"] > #mesa-compor-content {
   grid-column:1; grid-row:4;
@@ -166,6 +145,20 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-
   letter-spacing:0 !important;
 }
 .mesa-compor-study-actions { display:grid; gap:6px; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study {
+  grid-column:1; grid-row:5; min-width:0; margin:0; padding:0 12px; border:0;
+  border-top:1px solid var(--mesa-control-line); overflow:auto; max-block-size:min(38vh,250px);
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study > summary {
+  min-height:40px; align-content:center; cursor:pointer;
+  color:var(--mesa-control-muted); font:300 13px/1.25 var(--mesa-sans); text-transform:none;
+}
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-actions { padding-bottom:8px; }
+html body.lm-studio-open[data-mesa-compor] #mesa-page-images .lab-gallery-tools { margin:0; padding:0; border:0; }
+html body.lm-studio-open[data-mesa-compor] #labGalleryLayer [data-gallery-occurrence] { pointer-events:auto; cursor:pointer; }
+html body.lm-studio-open[data-mesa-compor] #laboratorio:has([data-mesa-module="images"]) [data-mesa-image-selected] {
+  outline:2px solid var(--mesa-focus); outline-offset:-2px;
+}
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-actions > button:not(:disabled):hover {
   background:var(--mesa-control-active) !important;
 }

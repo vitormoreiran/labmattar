@@ -12,7 +12,7 @@ import {gripMarkup,sortable} from './mesa-unificada/mesa-sort.mjs';
 import {createPortfolioDraft} from './mesa-editor/portfolio-creation.mjs';
 import {installMesaReviews} from './mesa-unificada/mesa-reviews.mjs';
 import {libraryGet,libraryList,libraryRecovery,librarySave,requireMesaWorkspace} from './lab-project-library.mjs';
-import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=workbench';
+import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=secoes';
 import {resizePane} from './mesa-unificada/mesa-pane-resize.mjs';
 import {createThumbnailEngine,waitForPageEngine} from './mesa-unificada/mesa-thumbnail.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -509,7 +509,7 @@ for(const project of (await manifest)?.projects||[])for(const page of project.pa
   knownThumbs.set(page.id,page.image);
 }
 const style=host.document.createElement('style');style.textContent='#labStudioToggle{display:none!important}';host.document.head.append(style);host.document.querySelector('[data-workspace-view=pages]').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();run(backToPages);},true);
-if(inMesa)mesaCompor=installMesaCompor(host,()=>setCompositionInspector(false));
+if(inMesa)mesaCompor=installMesaCompor(host,setCompositionInspector);
 for(const id of ['labDeliveryDialog','labStoryDialog'])host.document.getElementById(id).addEventListener('close',()=>{if(mode==='export'||mode==='section'){setMode('desk');scheduleRead();}});
 host.addEventListener('labmattar:pages-commit',scheduleRead);new MutationObserver(()=>{const status=host.document.getElementById('labExportStatus');if(status.textContent)$('operationStatus').textContent=status.textContent;if(previewBusy&&status.textContent)$('presentationStatus').textContent=status.textContent;if(status.dataset.state==='error')toast(status.textContent,true);}).observe(host.document.getElementById('labExportStatus'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-state']});
 read();

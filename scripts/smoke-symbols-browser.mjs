@@ -419,6 +419,11 @@ try {
     'Six approved application units remain in Symbols');
   assert.equal(await page.locator('#uso .lm-protection-diagram').count(),3);
   assert.equal(await page.locator('#uso .lm-symbol-minima .lm-minimum-frame').count(),3);
+  assert.equal(await page.locator('#uso .lm-symbol-crop').count(),0,'Integral M is not clipped at the edges');
+  assert.equal(await page.locator('#uso .lm-symbol-edge-entalhes').count(),1,'Edge condition uses entalhe geometry');
+  assert.ok((await page.locator('#uso .lm-symbol-edge-entalhes').evaluate(e=>getComputedStyle(e).maskImage)).includes('entalhe-superior.svg'));
+  const vesselSpecimens=await page.locator('#uso :is(.lm-recipient-examples,.lm-colour-examples) [style*="vaso_"]').evaluateAll(els=>els.map(el=>el.getAttribute('style').match(/vaso_\d+\.svg/)?.[0]));
+  assert.ok(new Set(vesselSpecimens).size>=5,'Different recipients across comparisons');
   assert.equal(await page.locator('#uso .lm-recipient-examples .lm-symbol-mask').count(),4);
   assert.equal(await page.locator('#uso .lm-geometry-proof').count(),3);
   assert.equal(await page.locator('#uso .lm-entalhe-proof').count(),3);

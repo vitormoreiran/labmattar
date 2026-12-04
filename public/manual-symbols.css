@@ -110,14 +110,12 @@ html body main section.lm-identity-application .lm-geometry-examples{grid-templa
 .lm-minimum-frame .lm-minimum-1{height:32px!important;width:auto!important}
 .lm-minimum-frame .lm-minimum-2{width:120px!important;height:auto!important}
 .lm-symbol-enlarge{padding:0}.lm-symbol-enlarge .lm-symbol-mark{width:94%;height:90%}
-.lm-symbol-crop{padding:0}.lm-symbol-crop .lm-symbol-mark{width:170%;height:125%;max-width:none;flex:none}
 @media(max-width:950px){html body main section.lm-identity-application .lm-geometry-examples{grid-template-columns:minmax(0,1fr)!important}.lm-geometry-examples .lm-application-integral,.lm-geometry-examples .lm-application-expanded{height:clamp(160px,36vw,240px)}}
 @media(max-width:600px){.lm-symbol-pair,.lm-symbol-minima{grid-template-columns:minmax(0,1fr)}.lm-symbol-context{aspect-ratio:4/3}.lm-minimum-frame{aspect-ratio:3/1}}
 
 /* Same reference height: expansion changes only the lateral fields. */
 .lm-geometry-examples .lm-application-expanded{align-items:center}
 .lm-geometry-examples .lm-expanded-field,.lm-geometry-examples .lm-expanded-center{height:76%}
-.lm-symbol-crop .lm-symbol-mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 
 /* Legendas normativas permanecem no fluxo da figura, fora do quadro. */
 html body #uso .lm-geometry-examples figcaption.detail{position:static;inset:auto;color:inherit;z-index:auto}
@@ -168,3 +166,10 @@ html body #uso .lm-signature-artifact img{display:block;width:100%;height:auto;m
 #uso .lm-entalhe-proof{border:1px solid var(--line);aspect-ratio:16/10;display:grid;place-items:center;padding:clamp(12px,2vw,24px);min-width:0;background:var(--paper)}
 #uso .lm-entalhe-proof>svg{display:block;width:100%;height:auto;max-height:100%}
 @media(max-width:700px){#uso .lm-entalhe-proof{aspect-ratio:16/9}}
+
+/* Escala: o M integral não sangra. Na borda, a forma dá lugar aos entalhes. */
+#uso .lm-symbol-edge-field{padding:0}
+#uso .lm-symbol-edge-entalhes{position:absolute;inset:0;background:#181818;mask-image:linear-gradient(#fff,#fff),url('/identidade/entalhe-superior.svg'),url('/identidade/entalhe-inferior.svg');mask-repeat:no-repeat;mask-position:center,center top,center bottom;mask-size:100% 100%,auto 23.552193%,auto 15.8178628%;mask-composite:exclude,exclude}
+/* Cada recipiente conserva a proporção de seu próprio vetor. */
+#uso .lm-reused-crop>:is(.lm-symbol-mask,.lm-crop-vessel){width:44%;height:72%;aspect-ratio:auto}
+#uso .lm-reused-crop-sign .lm-symbol-mark[aria-label="Recipiente"]{aspect-ratio:1}

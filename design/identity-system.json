@@ -192,6 +192,13 @@
       "entalhe": "Upper and lower central notches of the original M",
       "curvaDoEntalhe": "A 90-degree subcurve of the upper notch Bézier, rotated and reflected without changing its proportions",
       "moduloX": "Depth of the upper entalhe; clear space for M as signature"
+    },
+    "edgeBehavior": {
+      "status": "approved",
+      "approvedRevision": "2026-12-04",
+      "integral": "The complete M remains inside the format without touching any edge; enlargement must not crop the silhouette.",
+      "edge": "When M reaches any edge of the format, use entalhe-based surface geometry rather than clipping the integral M.",
+      "source": "M.svg and canonical entalhe assets"
     }
   },
   "governance": {
@@ -238,7 +245,7 @@
     }
   },
   "composition": {
-    "mElement": "secondary composition; horizontal axis retained, vertical position adjustable, optional left-aligned Detail caption below",
+    "mElement": "secondary composition; horizontal axis retained, vertical position adjustable, optional left-aligned Detail caption below; integral M remains inside the format, use entalhe-based surface geometry when reaching any edge",
     "signatureScope": "document",
     "exportLowContrast": "warn and confirm study export"
   },

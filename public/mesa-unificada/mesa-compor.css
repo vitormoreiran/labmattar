@@ -457,13 +457,13 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-conten
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .lm-ctrl-photos .lm-ctrl-meta { display:none !important; }
 body[data-mesa-compor] .lm-ctrl-photo-fallback { display:grid; place-content:center; height:100%; text-align:center; font-size:12px; }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content :is(.mesa-media-center,#labBackgroundVideoRemove,[data-lab-choice=background],.lab-background-frame-actions button) {
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content :is(#mesa-compor-video .mesa-media-center,#labBackgroundVideoRemove,[data-lab-choice=background],.lab-background-frame-actions button) {
   min-height:44px !important; height:auto !important; padding:6px 9px !important;
   border:1px solid var(--mesa-control-line) !important; border-radius:var(--mesa-control-radius) !important;
   background:var(--mesa-control-fill) !important; color:var(--mesa-control-text) !important;
   white-space:normal; overflow-wrap:break-word;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content :is(.mesa-media-center,#labBackgroundVideoRemove,[data-lab-choice=background],.lab-background-frame-actions button):hover:not(:disabled) {
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content :is(#mesa-compor-video .mesa-media-center,#labBackgroundVideoRemove,[data-lab-choice=background],.lab-background-frame-actions button):hover:not(:disabled) {
   background:var(--mesa-control-hover) !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content [data-lab-choice=background]::before { display:none !important; }
@@ -485,6 +485,17 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-conten
   margin-inline:auto; padding:3px 5px; text-align:center; font-size:12px;
   background:#181818db; color:#fff; text-transform:none !important; letter-spacing:0 !important;
 }
+.mesa-framing-actions { display:flex; align-items:center; flex-wrap:wrap; gap:0 8px; }
+.mesa-framing-hint { color:var(--mesa-control-muted); font:300 13px/1.3 var(--mesa-sans); }
+html body.lm-studio-open[data-mesa-compor] #labPanel-imagem .lm-ctrl-focus-label,
+body[data-mesa-compor] #mesa-compor-video .mesa-framing-hint { display:none !important; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #labPanel-imagem .mesa-media-center {
+  min-height:44px; margin:0 0 0 auto; padding:4px 0;
+  border:0 !important; background:transparent !important; color:var(--mesa-control-text) !important;
+  font-size:13px !important; text-transform:none !important; text-decoration:underline;
+  text-underline-offset:3px;
+}
+.mesa-media-framing .mesa-framing-actions + .mesa-compor-adjust { margin-top:0 !important; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .lab-background-frame-actions { display:flex; flex-wrap:wrap; gap:6px; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content #labBackgroundFrame { width:7.5rem; max-width:100%; padding:5px 8px !important; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content #labBackgroundFrameHint { color:var(--mesa-control-muted) !important; text-transform:none !important; }

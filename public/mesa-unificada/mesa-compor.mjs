@@ -381,7 +381,9 @@ export function installMesaCompor(host,setInspectorOpen) {
       control.dispatchEvent(new host.Event('input',{bubbles:true}));
     }
   };
-  framingFields.append(focus,center,precision);
+  const framingActions = make('div','','mesa-framing-actions');
+  framingActions.append(make('span','Arraste na prévia','mesa-framing-hint'),center);
+  framingFields.append(focus,framingActions,precision);
   get('labPhotoContrastField').querySelector('label').textContent = 'Escurecimento para leitura';
   get('labPhotoEffectTitle').textContent = 'Acabamento';
   const photoEffects = get('labPhotoEffects');

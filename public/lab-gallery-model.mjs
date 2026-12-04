@@ -1,8 +1,19 @@
 // Images are stored once in the document and referenced by each occurrence.
-// Their natural ratio, not a user-entered box ratio, controls every renderer.
+// Occurrences can share an image with independent framing.
 const check=(value,message)=>{if(!value)throw Error('Galeria incompatível: '+message);};
 const identifier=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(value);
 const keys=(value,allowed)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>allowed.includes(key));
+export const imageFrameDefaults=Object.freeze({x:0,y:0,scale:100,format:'original',notches:false,focusX:50,focusY:50});
+const frameRatios={horizontal:16/9,quadrado:1,vertical:9/16};
+function normalizeImageFrame(frame){
+ if(frame===undefined)return undefined;
+ check(keys(frame,Object.keys(imageFrameDefaults)),'campos do enquadramento');
+ const value={...imageFrameDefaults,...frame};
+ const valid=(key,min,max)=>Number.isFinite(value[key])&&value[key]>=min&&value[key]<=max;
+ check(valid('x',-100,100)&&valid('y',-100,100)&&valid('scale',25,200)&&valid('focusX',0,100)&&valid('focusY',0,100),'posição, escala ou foco');
+ check(['original',...Object.keys(frameRatios)].includes(value.format)&&typeof value.notches==='boolean','formato ou entalhes');
+ return value;
+}
 export function normalizeImageAssets(value=[]){
  check(Array.isArray(value)&&value.length<=300,'quantidade de imagens');const ids=new Set();
  return value.map(asset=>{
@@ -19,11 +30,12 @@ export function normalizeGallery(value,assets){
  check(Array.isArray(value.items)&&value.items.length>0&&value.items.length<=12,'quantidade na página');
  const ids=new Set(),known=new Set(assets.map(asset=>asset.id));
  const items=value.items.map(item=>{
-  check(keys(item,['id','assetId','caption','sourceId'])&&identifier(item.id)&&!ids.has(item.id),'ocorrência da imagem');ids.add(item.id);
+  check(keys(item,['id','assetId','caption','sourceId','frame'])&&identifier(item.id)&&!ids.has(item.id),'ocorrência da imagem');ids.add(item.id);
   check(known.has(item.assetId),'imagem não cadastrada');
   check(typeof item.caption==='string'&&item.caption.length<=220,'legenda');
   check(item.sourceId===undefined||identifier(item.sourceId),'referência de origem');
-  return {id:item.id,assetId:item.assetId,caption:item.caption,...(item.sourceId!==undefined?{sourceId:item.sourceId}:{})};
+  const frame=normalizeImageFrame(item.frame);
+  return {id:item.id,assetId:item.assetId,caption:item.caption,...(item.sourceId!==undefined?{sourceId:item.sourceId}:{}),...(frame?{frame}:{})};
  });
  return {columns:value.columns,items};
 }
@@ -48,11 +60,44 @@ export function galleryCells(gallery,width,height,{margin=8,text=null,top=null,b
  return gallery.items.map((item,index)=>{
   const caption=item.caption?Math.min(cellH*.3,Math.max(28,54*width/1280)):0;
   const x=region.x+(index%columns)*(cellW+gap),y=region.y+Math.floor(index/columns)*(cellH+gap);
-  return {item,x,y,w:cellW,h:Math.max(1,cellH-caption),captionY:y+cellH-caption,captionH:caption};
+  return {item,x,y,w:cellW,h:Math.max(1,cellH-caption),captionY:y+cellH-caption,captionH:caption,...(item.frame?{region}:{})};
  });
 }
 export function containImage(width,height,box){
  const scale=Math.min(box.w/width,box.h/height);return {x:box.x+(box.w-width*scale)/2,y:box.y+(box.h-height*scale)/2,w:width*scale,h:height*scale};
+}
+export function placedImage(cell,asset){
+ const {frame}=cell.item;
+ if(!frame)return containImage(asset.width,asset.height,cell);
+ const ratio=frameRatios[frame.format]??asset.width/asset.height;
+ const {region,captionH}=cell;
+ const h=Math.min(cell.h*frame.scale/100,cell.w/ratio*frame.scale/100,region.h-captionH,region.w/ratio);
+ const w=h*ratio;
+ function move(origin,min,max,offset){
+  const anchor=Math.max(min,Math.min(max,origin));
+  return anchor+(offset<0?anchor-min:max-anchor)*offset/100;
+ }
+ const x=move(cell.x+(cell.w-w)/2,region.x,region.x+region.w-w,frame.x);
+ const y=move(cell.y+(cell.h-h)/2,region.y,region.y+region.h-h-captionH,frame.y);
+ return {x,y,w,h};
+}
+
+// Coordinates from the official M entalhes and square mask. Both notches
+// are scaled uniformly, using the short side as in the Manual de Identidade.
+export function imageNotchPath(w,h){
+ if(Math.abs(w/h-1)<.0001){
+  const r=w*12.8629558/627,c=w*4.9840544/627;
+  return `M${r} 0H${w-r}C${w-c} 0 ${w} ${c} ${w} ${r}V${h-r}C${w} ${h-c} ${w-c} ${h} ${w-r} ${h}H${r}C${c} ${h} 0 ${h-c} 0 ${h-r}V${r}C0 ${c} ${c} 0 ${r} 0Z`;
+ }
+ const s=Math.min(w,h)/627;
+ const a=x=>w/2+(x-411)*s,t=y=>y*s,b=y=>h+(y-627)*s;
+ return `M0 0H${w}V${h}H0Z M${a(291.277)} 0H${a(530.723)}
+ C${a(517.489)} 0 ${a(501.034)} ${t(9.40694)} ${a(494.16)} ${t(20.8978)}
+ L${a(423.499)} ${t(139.054)} C${a(416.625)} ${t(150.545)} ${a(405.375)} ${t(150.545)} ${a(398.501)} ${t(139.054)}
+ L${a(327.84)} ${t(20.8978)} C${a(320.966)} ${t(9.40694)} ${a(304.511)} 0 ${a(291.277)} 0Z
+ M${a(235.926)} ${h} C${a(249.16)} ${h} ${a(268.861)} ${b(620.689)} ${a(279.704)} ${b(612.978)}
+ L${a(391.286)} ${b(533.606)} C${a(402.129)} ${b(525.894)} ${a(419.871)} ${b(525.894)} ${a(430.714)} ${b(533.606)}
+ L${a(542.296)} ${b(612.978)} C${a(553.139)} ${b(620.689)} ${a(572.84)} ${h} ${a(586.074)} ${h}Z`.replace(/\s+/g,' ');
 }
 export function galleryMarkup(gallery,assets){
  if(!gallery)return '';

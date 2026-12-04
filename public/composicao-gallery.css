@@ -16,6 +16,16 @@
 .lab-gallery-item-actions{display:flex;gap:6px;grid-column:1/-1}
 .lab-gallery-item-actions button{min-width:44px;min-height:44px}
 .lab-gallery-item-actions button:last-child{margin-left:auto}
+.lab-gallery-select{padding:0;min-width:0;border:0;background:transparent;cursor:pointer}
+.lab-gallery-select img{display:block;width:100%;height:64px;object-fit:contain}
+.lab-gallery-framing{display:grid;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--mesa-control-line,currentColor)}
+.lab-gallery-framing[hidden],.lab-gallery-framing [hidden]{display:none!important}
+.lab-gallery-framing h3{margin:0}
+.lab-gallery-framing label:not(.lab-gallery-notch-toggle){display:grid;gap:5px}
+.lab-gallery-framing .lab-gallery-framing-range{grid-template-columns:minmax(0,1fr) auto}
+.lab-gallery-framing-range input{grid-column:1/-1;width:100%}
+.lab-gallery-notch-toggle{display:flex;align-items:center;gap:8px;min-height:36px}
+.lab-gallery-framing .lab-gallery-reset{justify-self:start}
 .lab-gallery-tools>output{display:block;margin-top:12px}
 .lab-gallery-tools>output[data-state=error]{color:#b31918}
 .lm-lab-inspector[data-mobile-module=m] .lab-gallery-tools{display:none!important}

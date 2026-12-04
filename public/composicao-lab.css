@@ -563,6 +563,18 @@ body.lm-studio-open .lm-lab-inspector[data-mobile-module="m"] #labPhotoEffects{d
   object-fit:cover!important;
 }
 
+.lm-lab-board :is(#labAmbientPhoto,#labMarkerPhoto,#labMaskPhoto) {
+  --photo-bleed:0%;
+}
+.lm-lab-board[data-backdrop="blur"] #labAmbientPhoto,
+.lm-lab-board[data-marker-focus="blur"] #labMarkerPhoto { --photo-bleed:7%; }
+.lm-lab-board :is(#labAmbientPhoto,#labMarkerPhoto,#labMaskPhoto) {
+  left:calc(-1 * var(--photo-bleed) + (1 - var(--lab-photo-zoom,1)) * var(--lab-focus-x)) !important;
+  top:calc(-1 * var(--photo-bleed) + (1 - var(--lab-photo-zoom,1)) * var(--lab-focus-y)) !important;
+  width:calc(100% * var(--lab-photo-zoom,1) + 2 * var(--photo-bleed)) !important;
+  height:calc(100% * var(--lab-photo-zoom,1) + 2 * var(--photo-bleed)) !important;
+}
+
 
 /* M element ends at 99%. Its entire outline stays visible inside the
    composition, independent of portrait or landscape format. At 100% the

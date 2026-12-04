@@ -43,7 +43,7 @@
     return result;
   }
   const defaultMetadata={
-    photoContrast:40,photoEffect:"auto",photoBlur:50,photoGlass:50,autoInkVersion:2,mPositionY:50,mExpandedPositionY:50,textPositionY:50,mCaption:"",titleFonts:[],
+    photoContrast:40,photoEffect:"auto",photoBlur:50,photoGlass:50,photoZoom:100,autoInkVersion:2,mPositionY:50,mExpandedPositionY:50,textPositionY:50,mCaption:"",titleFonts:[],
     subtitle:"",
     kicker:"LABMATTAR / 2026",
     footerLeft:"GASTROPERFORMANCE & FOOD DESIGN",
@@ -218,6 +218,7 @@
       .filter(field=>typeof field?.label==="string"&&field.label.trim()&&typeof field.value==="string")
       .map(({label,value})=>({label:label.replace(/[\r\n]+/g," ").slice(0,48),value:value.replace(/[\r\n]+/g," ").slice(0,120)}));
     if(data.photoContrast===undefined)result.photoContrast=20;
+    if(Number.isFinite(data.photoZoom))result.photoZoom=Math.max(100,Math.min(200,data.photoZoom));
     // M antigo expandido não tinha escala editável; conservar sua aparência ao migrar.
     if(data.mContinuousVersion!==1&&result.mPresentation==='completo'){
       result.mScale=200;
@@ -370,6 +371,8 @@
       focusPreview.setAttribute("aria-label","Enquadramento da imagem: foco horizontal "+state.focusX+"%, vertical "+state.focusY+"%. Use as setas ou arraste.");
       by("labFocusImage").style.backgroundImage="url('"+photos[state.photo]+"')";
       by("labFocusImage").style.backgroundPosition=state.focusX+"% "+state.focusY+"%";
+      by("labFocusImage").style.transformOrigin=state.focusX+"% "+state.focusY+"%";
+      by("labFocusImage").style.scale=String(state.photoZoom/100);
       by("labFocusPointer").style.left=state.focusX+"%";
       by("labFocusPointer").style.top=state.focusY+"%";
     }
@@ -508,6 +511,7 @@
     board.style.setProperty("--lab-m-element-fraction",String(state.mScale/199));
     board.style.setProperty("--lab-focus-x",state.focusX+"%");
     board.style.setProperty("--lab-focus-y",state.focusY+"%");
+    board.style.setProperty("--lab-photo-zoom",String(state.photoZoom/100));
     board.style.setProperty("--lab-photo-contrast",String(state.photoContrast/100));
     board.style.setProperty("--lab-m-x","50%");
     board.style.setProperty("--lab-m-y","50%");
@@ -581,6 +585,13 @@
   });
   window.LabProductionBridge={
     snapshot:()=>({state:JSON.parse(JSON.stringify(state)),photoCatalog:{...photos}}),
+    updatePhotoZoom:value=>{
+      if(!Number.isFinite(value)||window.LabPages?.isBusy())return;
+      state.photoZoom=Math.max(100,Math.min(200,value));
+      activePreset="";
+      render();
+      save();
+    },
     updateBodyField:(index,value)=>{
       if(!state.bodyFields?.[index]||typeof value!=="string"||typeof window.LabPages?.isBusy==="function"&&window.LabPages.isBusy())return;
       state.bodyFields[index].value=value.replace(/[\r\n]+/g," ").slice(0,120);

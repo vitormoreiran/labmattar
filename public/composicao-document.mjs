@@ -115,6 +115,7 @@ function captureState(state,photoCatalog){
     photoEffect:enumValue(state.photoEffect??"auto",["auto","blur","glass"],"efeito da imagem"),
     photoBlur:bounded(state.photoBlur??50,0,100,"intensidade do desfoque"),
     photoGlass:bounded(state.photoGlass??50,0,100,"reflexo do vidro"),
+    ...(state.photoZoom!==undefined&&state.photoZoom!==100?{photoZoom:bounded(state.photoZoom,100,200,"ampliação da fotografia")}:{}),
     margin:bounded(state.margin,4,16,"margem"),
     guides:enumValue(state.guides,CHOICES.guides,"guias"),
     marker:text(state.marker,40,"marcadores"),
@@ -185,7 +186,7 @@ export function createProductionDocument({state,photoCatalog,maxEdge=3840}){
         body:{role:"body",value:s.body,visible:s.bodyMode==="visivel",...(s.bodyFields?{fields:s.bodyFields}:{})},
         detail:{role:"detail",metadata:{kicker:s.kicker,footerLeft:s.footerLeft,footerRight:s.footerRight},signature:s.signature}
       },
-      media:{photoAssetId:"photo:"+s.photo,photoKey:s.photo,photoContrastPercent:s.photoContrast,photoEffect:s.photoEffect,photoBlurPercent:s.photoBlur,photoGlassPercent:s.photoGlass,focalPoint:{x:s.focusX,y:s.focusY}},
+      media:{photoAssetId:"photo:"+s.photo,photoKey:s.photo,photoContrastPercent:s.photoContrast,photoEffect:s.photoEffect,photoBlurPercent:s.photoBlur,photoGlassPercent:s.photoGlass,focalPoint:{x:s.focusX,y:s.focusY},...(s.photoZoom!==undefined?{photoZoomPercent:s.photoZoom}:{})},
       m:{maskAssetId:"identity:m-mask",content:s.mContent,presentation:s.mPresentation,
         ...(s.mContinuousVersion===1?{continuousVersion:1}:{}),
         scalePercent:s.mScale,positionYPercent:s.mPositionY,expandedPositionYPercent:s.mExpandedPositionY,caption:s.mCaption,marker:s.marker,markerFocus:s.markerFocus,legacySymbol:s.symbol}
@@ -215,7 +216,7 @@ export function readProductionDocument(doc,photoCatalog){
     guides:page.surface.guides,marker:m.marker,markerFocus:m.markerFocus??"blur",textWidth:page.reading?.widthPercent,textPositionY:page.reading?.positionYPercent??50,
     titleScale:t.title?.scalePercent,titleFonts:t.title?.wordFonts??[],type:t.title?.treatment,background:page.surface.background,
     mContent:m.content,mPresentation:m.presentation,mContinuousVersion:m.continuousVersion===1?1:undefined,photo:media.photoKey,mScale:m.scalePercent,mPositionY:m.positionYPercent??50,mExpandedPositionY:m.expandedPositionYPercent??50,mCaption:m.caption??"",
-    focusX:media.focalPoint?.x,focusY:media.focalPoint?.y,symbol:m.legacySymbol,
+    focusX:media.focalPoint?.x,focusY:media.focalPoint?.y,photoZoom:media.photoZoomPercent,symbol:m.legacySymbol,
     title:t.title?.value,body:t.body?.value,bodyMode:t.body?.visible===true?"visivel":"oculto",
     ...(t.subtitle===undefined?{}:{subtitle:t.subtitle?.value}),
     ...(t.body?.fields===undefined?{}:{bodyFields:t.body.fields}),

@@ -298,7 +298,8 @@
         }
         const source=pixels(box.w,box.h,frame,ctx=>{
           const img=maskNode.querySelector(hasVideo?"video":"img");
-          drawCover(ctx,img,0,0,box.w,box.h,focal(img));
+          const photo=hasVideo?box:photoRectangle(img,frame);
+          drawCover(ctx,img,photo.x-box.x,photo.y-box.y,photo.w,photo.h,focal(img));
           if(board.dataset.mText==="true"){ctx.fillStyle="rgba(0,0,0,"+Number(getComputedStyle(board).getPropertyValue("--lab-photo-contrast"))+")";ctx.fillRect(0,0,box.w,box.h);}
         });
         items.push({kind:"group",...(hasVideo?{layer:"video-bg-m"}:{}),

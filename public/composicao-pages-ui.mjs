@@ -16,7 +16,9 @@ import {moveSectionTo} from './lab-desk-model.mjs';
 const by=id=>document.getElementById(id),copy=value=>JSON.parse(JSON.stringify(value));
 const board=by('labArtboard'),bridge=()=>window.LabProductionBridge;
 const key='labmattar-pages-v1';
-const thumbnailMode=new URLSearchParams(location.search).get('thumbnail')==='1';
+const params=new URLSearchParams(location.search);
+const thumbnailMode=params.get('thumbnail')==='1';
+const mesaGalleryEditor=params.get('embedded')==='mesa'&&params.get('workspace')==='edit';
 const uid=prefix=>prefix+'-'+crypto.randomUUID();
 const notify=(message,error=false)=>{by('labPagesStatus').textContent=message;by('labPagesStatus').dataset.state=error?'error':'idle';by('labExportStatus').textContent=message;by('labExportStatus').dataset.state=error?'error':busy?'busy':'idle';};
 let imageAssets=[],galleryEditor=null,story=null,storyEditor=null;
@@ -152,7 +154,7 @@ function syncSectionBackground(){
   if(candidate.mode==='photo'&&(snapshot.state.mContent==='photo'||pages.some((page,index)=>index!==current&&page.sectionId===section.id&&page.composition.pages[0].m.content==='photo')))candidate.treatment='blur';
   const changed=JSON.stringify(candidate)!==JSON.stringify(section.background);section.background=candidate;
   const expected=sectionState(snapshot.state,section);
-  if(['background','color','photo','focusX','focusY','mContent','photoContrast','photoEffect','photoBlur','photoGlass'].some(key=>snapshot.state[key]!==expected[key])){
+  if(['background','color','photo','focusX','focusY','mContent','photoContrast','photoEffect','photoBlur','photoGlass','photoZoom'].some(key=>snapshot.state[key]!==expected[key])){
     const previous=switching;switching=true;try{bridge().restore(expected);}finally{switching=previous;}
   }
   if(changed)for(let index=0;index<pages.length;index++){
@@ -816,6 +818,7 @@ async function init(){
     selectPage:id=>switchPage(pages.findIndex(page=>page.id===id)),
     pageNumber:()=>current+1,
     workspace:setWorkspaceView,thumbnail:deskThumbnail,isBusy:deliveryBusy,
+    selectGalleryImage:id=>galleryEditor?.select(id),
     export:exportSequence,openDelivery,kind:SEQUENCE_KIND};
   try{
     const saved=thumbnailMode?null:JSON.parse(localStorage.getItem(key)||'null');
@@ -823,7 +826,7 @@ async function init(){
       switching=true;story=result.story||null;pageListKey='';imageAssets=result.imageAssets||[];sections=result.sections||null;registerPhotos(result.photoCatalog);pages=result.pages.map(({state,...page})=>page);documentSignature=copy(result.signature||result.pages[0].state.signature);pages=applyDocumentSignature(pages,documentSignature,result.photoCatalog);name=result.name;enabled=saved.enabled;current=Math.min(Number(saved.current)||0,pages.length-1);
       bridge().restore({...result.pages[current].state,signature:documentSignature});by('labExportSize').value=String(pages[current].composition.output.maxEdge);switching=false;await settled();}
   }catch{switching=false;let recovered=false;try{localStorage.setItem(key+'-recovery',localStorage.getItem(key)||'');recovered=true;}catch{}notify('O rascunho anterior não pôde ser reaberto.'+(recovered?' Uma cópia de recuperação foi preservada neste navegador.':' Abra seu projeto JSON para recuperar a sequência.'),true);}
-  galleryEditor=installGalleryEditor({board,container:by('labPanel-imagem'),
+  galleryEditor=installGalleryEditor({board,container:by('labPanel-imagem'),editFrames:mesaGalleryEditor,
     getState:()=>({pageId:pages[current]?.id,gallery:pages[current]?.gallery||null,assets:imageAssets,state:bridge().snapshot().state}),
     onError:message=>notify(message,true),
     onChange:async({pageId,gallery,assets,create})=>{

@@ -1,5 +1,6 @@
 import {resizePane} from './mesa-pane-resize.mjs';
 import {formatRatioFor} from '../composicao-document.mjs';
+import {imageNotchPath} from '../lab-gallery-model.mjs';
 
 export function installMesaCompor(host,setInspectorOpen) {
   const doc = host.document;
@@ -98,6 +99,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   guides.querySelector('summary').textContent = 'Guias de construção';
   guides.querySelector('.lm-inspector-extra').classList.remove('lm-inspector-extra');
   get('labFormatTitle').textContent = 'Proporção da página';
+  surfacePanel.querySelector('[aria-labelledby="labFormatTitle"]').classList.add('mesa-page-options');
   const margin = get('labMargin');
   const marginField = margin.closest('.lm-lab-field');
   renameRange('labMargin','margin','Margem de leitura');
@@ -110,9 +112,23 @@ export function installMesaCompor(host,setInspectorOpen) {
   cornerControls.append(...Array.from(signatureControls.children).filter(item=>item!==signaturePresets));
   signaturePresets.querySelector('p.detail').remove();
   get('labSignaturePresetsTitle').classList.add('mesa-compor-sr-only');
-  const corners = disclosure('Cantos e escala',cornerControls,'page');
-  signatureControls.append(disclosure('Modelos de assinatura',signaturePresets,'page'),corners);
-  signatureControls.prepend(make('p','A assinatura vale para todas as páginas.','mesa-document-help'));
+  cornerControls.querySelector('#labSignaturePositionTitle').textContent = 'Canto da assinatura';
+  cornerControls.querySelector('label[for=labSignatureScale]').textContent = 'Escala dos símbolos no documento';
+  const signatureModels = disclosure('Modelos de assinatura',signaturePresets);
+  signatureControls.append(signatureModels,cornerControls);
+  signatureControls.prepend(make('p','Os ajustes de assinatura valem para todas as páginas.','mesa-document-help'));
+  function selectOccupiedCorner(){
+    const map = signatureControls.querySelector('.lm-signature-map');
+    const active = map.querySelector('[aria-pressed="true"]');
+    if(active?.dataset.empty!=='true')return;
+    map.querySelector('[data-empty="false"]:not(:disabled)')?.click();
+  }
+  signaturePresets.addEventListener('click',event=>{
+    if(!event.target.closest('[data-signature-preset]'))return;
+    selectOccupiedCorner();
+    signatureModels.open=false;
+    signatureControls.querySelector('[data-signature-corner][aria-pressed="true"]')?.focus({preventScroll:true});
+  });
 
   const textPanel = get('labPanel-texto');
   const textSettings = textPanel.querySelector('.lm-inspector-primary');
@@ -293,6 +309,28 @@ export function installMesaCompor(host,setInspectorOpen) {
 
   const mediaPanel = get('labPanel-imagem');
   const board = get('labArtboard');
+  const mOptions = get('labMPresentationField').querySelector('.lm-lab-m-application-grid');
+  mOptions.setAttribute('aria-label','Aplicação do M na página');
+  mOptions.classList.add('mesa-page-options','mesa-m-options');
+  const mLabels={elemento:'M integral',completo:'M expandido',off:'Sem M'};
+  for(const control of mOptions.querySelectorAll('button[data-lab-choice]')){
+    const value=control.dataset.value;
+    const label=control.querySelector('.lm-ctrl-name')||control.appendChild(make('span','','lm-ctrl-name'));
+    label.textContent=mLabels[value];
+    const sample=make('span','','mesa-m-sample');
+    sample.setAttribute('aria-hidden','true');
+    if(value==='elemento'){
+      const shape=make('img');shape.src='/identidade/M.svg';shape.alt='';sample.append(shape);
+    }else if(value==='completo'){
+      const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 60 30');
+      const path=doc.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d',imageNotchPath(60,30));path.setAttribute('fill-rule','evenodd');path.setAttribute('fill','currentColor');
+      svg.append(path);sample.append(svg);
+    }
+    control.prepend(sample);
+  }
+  mOptions.querySelector('[data-value="off"]').after(mOptions.querySelector('[data-value="elemento"]'),mOptions.querySelector('[data-value="completo"]'));
   const imagePanel = make('section','','lm-composition-module');
   imagePanel.id = 'mesa-page-images';
   const gallery = mediaPanel.querySelector('.lab-gallery-tools');
@@ -384,6 +422,13 @@ export function installMesaCompor(host,setInspectorOpen) {
   const framingActions = make('div','','mesa-framing-actions');
   framingActions.append(make('span','Arraste na prévia','mesa-framing-hint'),center);
   framingFields.append(focus,framingActions,precision);
+  const photoZoomField = make('label','','mesa-photo-zoom');
+  const photoZoom = make('input');
+  photoZoom.type='range';photoZoom.min='100';photoZoom.max='200';
+  const photoZoomValue = make('output');
+  photoZoomField.append(make('span','Ampliação do recorte'),photoZoomValue,photoZoom);
+  photoZoom.oninput = ()=>host.LabProductionBridge.updatePhotoZoom(Number(photoZoom.value));
+  framingActions.after(photoZoomField);
   get('labPhotoContrastField').querySelector('label').textContent = 'Escurecimento para leitura';
   get('labPhotoEffectTitle').textContent = 'Acabamento';
   const photoEffects = get('labPhotoEffects');
@@ -412,6 +457,10 @@ export function installMesaCompor(host,setInspectorOpen) {
   function syncMediaControls(){
     const hasVideo=board.dataset.videoBackground==='true';
     const hasImage=!hasVideo&&background.value==='photo';
+    photoZoomField.hidden=!hasImage;
+    const zoom=host.LabProductionBridge.snapshot().state.photoZoom??100;
+    photoZoom.value=String(zoom);
+    photoZoomValue.textContent=zoom+'%';
     imageStatus.textContent=hasVideo?'Vídeo em uso nesta página':hasImage?photo.selectedOptions[0]?.textContent||'Imagem em uso':'Fundo de cor';
     imageLaunch.textContent=hasImage?'Trocar imagem':hasVideo?'Trocar por imagem':'Escolher imagem';
     videoLaunch.textContent=hasVideo?'Trocar vídeo':'Escolher vídeo';
@@ -516,6 +565,7 @@ export function installMesaCompor(host,setInspectorOpen) {
     if (changed) {
       currentModule = name;
       scroll.scrollTop = 0;
+      if(name==='assinatura')selectOccupiedCorner();
       if(name==='video'||name==='fundo'){
         (name==='video'?videoFraming:photoFraming).append(framingFields);
         (name==='video'?videoTone:photoTone).append(toneFields);
@@ -552,40 +602,18 @@ export function installMesaCompor(host,setInspectorOpen) {
       nativeModule('texto').click();
     }
   });
-  let selectedImage;
   const galleryList = get('labGalleryList');
-  const galleryLayer = get('labGalleryLayer');
-  function markImage() {
-    for(const item of galleryList.children)item.toggleAttribute('data-mesa-image-selected',item.dataset.galleryItem===selectedImage);
-    for(const figure of galleryLayer.children)figure.toggleAttribute('data-mesa-image-selected',figure.dataset.galleryOccurrence===selectedImage);
-  }
-  function selectImage(id) {
-    selectedImage=id;
-    markImage();
-  }
-  if(galleryList&&galleryLayer){
-    const galleryObserver = new MutationObserver(markImage);
-    galleryObserver.observe(galleryList,{childList:true});
-    host.addEventListener('pagehide',()=>galleryObserver.disconnect(),{once:true});
-    const trackImage = event=>{
-      const item=event.target.closest('[data-gallery-item]');
-      if(item)selectImage(item.dataset.galleryItem);
-    };
-    galleryList.addEventListener('focusin',trackImage);
-    galleryList.addEventListener('click',trackImage);
-  }
   board.addEventListener('click',event=>{
     if(event.target.closest('[contenteditable],button,a,video,#labPageVideos')||host.getSelection()?.type==='Range')return;
     const figure=event.target.closest('[data-gallery-occurrence]');
-    if(figure&&galleryList&&galleryLayer){
+    if(figure&&galleryList){
       selectModule('images');
       if(doc.body.hasAttribute('data-mesa-properties-hidden'))setInspectorOpen(true);
-      selectImage(figure.dataset.galleryOccurrence);
-      const item=Array.from(galleryList.children).find(row=>row.dataset.galleryItem===selectedImage);
-      if(item){
-        item.tabIndex=-1;
-        item.focus({preventScroll:true});
-        item.scrollIntoView({block:'nearest',inline:'nearest'});
+      host.LabPages.selectGalleryImage(figure.dataset.galleryOccurrence);
+      const frameSettings=get('labGalleryFrameTitle')?.parentElement;
+      if(frameSettings){
+        frameSettings.querySelector('select').focus({preventScroll:true});
+        frameSettings.scrollIntoView({block:'nearest',inline:'nearest'});
       }
       return;
     }

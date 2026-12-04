@@ -55,7 +55,7 @@ export function moveStoryPhoto(input,topicId,pageId,delta,baseCatalog){
  const first=project.pages.find(page=>page.id===pageId),second=project.pages.find(page=>page.id===topic.photoPageIds[target]),a=stateOf(first,catalog),b=stateOf(second,catalog);
  // Move the complete visual between stable page slots. Reading stays in order,
  // and PDF/PNG/MP4 inherit exactly the same photograph order as the website.
- const visual=['format','background','color','photo','photoContrast','photoEffect','photoBlur','photoGlass','focusX','focusY','mContent','mPresentation','mScale','mPositionY','mExpandedPositionY','mCaption','marker','markerFocus','symbol','mContinuousVersion'];
+ const visual=['format','background','color','photo','photoContrast','photoEffect','photoBlur','photoGlass','photoZoom','focusX','focusY','mContent','mPresentation','mScale','mPositionY','mExpandedPositionY','mCaption','marker','markerFocus','symbol','mContinuousVersion'];
  const nextA={...a},nextB={...b};for(const key of visual){if(Object.hasOwn(b,key))nextA[key]=b[key];else delete nextA[key];if(Object.hasOwn(a,key))nextB[key]=a[key];else delete nextB[key];}
  const captionA=topic.captionPageIds.includes(first.id)?a.body:'',captionB=topic.captionPageIds.includes(second.id)?b.body:'';
  topic.captionPageIds=topic.captionPageIds.filter(id=>id!==first.id&&id!==second.id);if(captionB)topic.captionPageIds.push(first.id);if(captionA)topic.captionPageIds.push(second.id);nextA.body=captionB;nextA.bodyMode=captionB?'visivel':'oculto';nextB.body=captionA;nextB.bodyMode=captionA?'visivel':'oculto';

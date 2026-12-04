@@ -8,6 +8,7 @@ import { MesaWorkspace, sharedDraftLimit } from './mesa-workspace-data.mjs';
 
 const COOKIE = '__Host-labmattar-mesa';
 const GUEST_COOKIE = '__Host-labmattar-guest';
+const PREVIEW_DRAFTS = 'preview:montar';
 const guestSession = request=>request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-guest=([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:;|$)/)?.[1];
 const legacySession = request=>request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-labmattar-mesa=([0-9a-f-]{36})(?:;|$)/)?.[1];
 const MAX_JSON = 900_000;
@@ -277,8 +278,8 @@ export async function routeMesa(request, env) {
     if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}});
     if(account)return json({workspace:account});
     const id=guest||legacySession(request)||crypto.randomUUID();
-    const scope=env.MESA_EDITOR.idFromName(id).toString();
-    const response=json({workspace:{id:scope,space:scope,guest:true}});
+    const scope=env.MESA_EDITOR.idFromName(PREVIEW_DRAFTS).toString();
+    const response=json({workspace:{id,space:scope,guest:true,preview:true}});
     response.headers.set('Set-Cookie',`${GUEST_COOKIE}=${id}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${180 * DAY}`);
     return response;
   }
@@ -286,24 +287,45 @@ export async function routeMesa(request, env) {
   headers.delete('x-mesa-workspace-actor');
   headers.delete('x-mesa-legacy-session');
   const legacy=legacySession(request);
-  if(legacy&&(account||guest!==legacy)&&/^\/mesa-api\/drafts\/project-[a-z0-9-]+\/import$/.test(url.pathname)&&request.method==='POST'){
-    headers.set('x-mesa-legacy-session',legacy);
-  }
+  const draftRoute=/^\/mesa-api\/drafts(?:\/|$)/.test(url.pathname);
+  const importRoute=/^\/mesa-api\/drafts\/project-[a-z0-9-]+\/import$/.test(url.pathname)&&request.method==='POST';
+  const sharedMedia=/^\/mesa-api\/acervo(?:\/|$)/.test(url.pathname);
+  const actor=value=>headers.set('x-mesa-workspace-actor',encodeURIComponent(JSON.stringify(value)));
   const editorFor=id=>env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName(id));
-  async function fromEditor(id){
-    const result=await editorFor(id).fetch(new Request(request,{headers}));
-    if(!readOnly||!mediaRoute||result.status!==404||!legacy||id===legacy)return result;
-    await result.body?.cancel();
-    return editorFor(legacy).fetch(new Request(request,{headers}));
+  const fromEditor=id=>editorFor(id).fetch(new Request(request,{headers}));
+  const transfer=/^\/mesa-api\/drafts\/(project-[a-z0-9-]+)\/copy-to-preview$/.exec(url.pathname);
+  if(transfer&&request.method==='POST'&&(account||guest)){
+    if(account&&account.role!=='responsavel')return json({error:'Somente o responsável pode copiar um rascunho deste espaço.'},403);
+    const scope=account?'workspace:'+account.space:guest;
+    actor({name:account?.name||'Visitante',role:account?.role||'guest'});
+    const source=await editorFor(scope).fetch(new Request(new URL('/mesa-api/drafts/'+transfer[1],url),{headers}));
+    if(!source.ok)return source;
+    const record=await source.json();
+    headers.set('x-mesa-legacy-session',scope);
+    return editorFor(PREVIEW_DRAFTS).fetch(new Request(new URL('/mesa-api/drafts/'+transfer[1]+'/import',url),{
+      method:'POST',headers,body:JSON.stringify({record:{id:record.id,document:record.document,source:record.source}}),
+    }));
   }
   if(account){
-    headers.set('x-mesa-workspace-actor',encodeURIComponent(JSON.stringify({id:account.id,name:account.name,role:account.role})));
-    return fromEditor('workspace:'+account.space);
+    const id='workspace:'+account.space;
+    actor({id:account.id,name:account.name,role:account.role});
+    if(legacy&&importRoute)headers.set('x-mesa-legacy-session',legacy);
+    const result=await fromEditor(id);
+    if(!readOnly||!mediaRoute||result.status!==404||!legacy)return result;
+    await result.body?.cancel();
+    return fromEditor(legacy);
   }
-  if(/^\/mesa-api\/drafts(?:\/|$)/.test(url.pathname)){
-    if(!guest||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao'))return json({error:'Inicie o Montar para acessar seus rascunhos.'},401);
-    headers.set('x-mesa-workspace-actor',encodeURIComponent(JSON.stringify({name:'Visitante',role:'guest'})));
-    return env.MESA_EDITOR.get(env.MESA_EDITOR.idFromName(guest)).fetch(new Request(request,{headers}));
+  if(draftRoute){
+    if(!guest||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao'))return json({error:'Inicie o Montar para acessar a grade da prévia.'},401);
+    actor({name:'Visitante',role:'guest'});
+    if(importRoute)headers.set('x-mesa-legacy-session',guest);
+    if(readOnly&&url.pathname==='/mesa-api/drafts'&&url.searchParams.get('previous')==='1')return fromEditor(guest);
+    return fromEditor(PREVIEW_DRAFTS);
+  }
+  if(guest&&(sharedMedia||mediaRoute)){
+    const result=await fromEditor(PREVIEW_DRAFTS);
+    if(!readOnly||!mediaRoute||result.status!==404)return result;
+    await result.body?.cancel();
   }
   if(/^\/mesa-api\/(approvals|approval-items)(\/|$)/.test(url.pathname)||url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao')||
     (!guest&&request.headers.get('cookie')?.includes('__Host-labmattar-account=')))return json({error:'Entre na sua conta para acessar este espaço.'},401);

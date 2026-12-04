@@ -72,6 +72,32 @@ export async function libraryArchived(){
   return drafts;
 }
 
+export function libraryCopyToPreview(id){
+  return request('/mesa-api/drafts/'+encodeURIComponent(id)+'/copy-to-preview',{method:'POST'});
+}
+
+let syncingPreview;
+export function librarySyncPreviewDrafts(active,archived,local){
+  if(syncingPreview)return syncingPreview;
+  syncingPreview=(async()=>{
+    const {drafts:previous}=await request('/mesa-api/drafts?previous=1');
+    const known=new Set([...active,...archived].map(draft=>draft.id));
+    let changed=false;
+    const push=async(id,save)=>{
+      if(known.has(id))return;
+      try{await save();changed=true;known.add(id);}
+      catch(error){if(error.status===409){changed=true;known.add(id);}}
+    };
+    for(const draft of previous)await push(draft.id,()=>libraryCopyToPreview(draft.id));
+    for(const draft of local)await push(draft.id,()=>request('/mesa-api/drafts/'+encodeURIComponent(draft.id)+'/import',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({record:{id:draft.id,document:draft.document,source:draft.source}}),
+    }));
+    return changed;
+  })().finally(()=>{syncingPreview=undefined;});
+  return syncingPreview;
+}
+
 export function libraryHistory(id){
   return request('/mesa-api/drafts/'+encodeURIComponent(id)+'/history');
 }

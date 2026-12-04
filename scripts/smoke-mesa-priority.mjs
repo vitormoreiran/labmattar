@@ -280,6 +280,7 @@ async function revokeEditor(owner,editor,base,teamDraft){
 
 async function testGuestDrafts(browser,otherBrowser,settings,base,stamp,teamDraft){
   const [visitor,otherVisitor]=await Promise.all([browser.newContext(settings),otherBrowser.newContext(settings)]);
+  const testDrafts=[];
   try{
     const title='Apresentação visitante '+stamp;
     const guest=await visitor.newPage();
@@ -292,6 +293,7 @@ async function testGuestDrafts(browser,otherBrowser,settings,base,stamp,teamDraf
     assert.equal(await account(guest).count(),0);
     assert.equal((await (await guest.request.get(base+'/mesa-api/account')).json()).account,null);
     const id=new URL(guest.url()).hash.split('/').at(-1);
+    testDrafts.push(id);
     const endpoint=base+'/mesa-api/drafts/';
     assert.equal((await guest.request.get(endpoint+teamDraft)).status(),404);
     assert.equal((await guest.request.get(base+'/mesa-api/approvals')).status(),401);
@@ -301,50 +303,55 @@ async function testGuestDrafts(browser,otherBrowser,settings,base,stamp,teamDraf
     await openMesa(tab,base,'montar');
     await tab.locator('#montar-drafts').getByText(title,{exact:true}).waitFor();
     const legacyId='project-rascunho-'+stamp;
+    testDrafts.push(legacyId);
     const legacyTitle='Apresentação anterior '+stamp;
     await tab.evaluate(async record=>{
       const {librarySave}=await import('/lab-project-library.mjs');
       await librarySave(record,{local:true});
     },{id:legacyId,name:legacyTitle,updatedAt:Date.now(),document:{...stored.document,name:legacyTitle}});
+    const sync=tab.waitForResponse(res=>new URL(res.url()).pathname===`/mesa-api/drafts/${legacyId}/import`&&res.request().method()==='POST');
     await tab.reload({waitUntil:'domcontentloaded'});
+    assert.equal((await sync).status(),201);
     const card=tab.locator('#montar-drafts .draft-card').filter({hasText:legacyTitle});
     await card.waitFor();
     await tab.bringToFront();
     await card.scrollIntoViewIfNeeded();
     await text(card,'16:9 horizontal').waitFor();
-    try{
-      await card.locator('.draft-visual[data-preview-state="ready"] img').waitFor({timeout:75_000});
-    }catch(error){
-      const preview=await card.locator('.draft-visual').evaluate(element=>({
-        state:element.dataset.previewState,text:element.textContent,visible:element.checkVisibility(),
-      }));
-      const engine=await tab.locator('#mesa-draft-engine').count();
-      throw Error('A capa do rascunho anterior não ficou pronta: '+JSON.stringify({preview,engine}),{cause:error});
-    }
-    assert.equal((await tab.request.get(endpoint+legacyId)).status(),404);
-    await card.click();
-    await desk(tab).getByRole('heading',{name:legacyTitle,exact:true}).waitFor();
-    const firstSave=tab.waitForResponse(res=>new URL(res.url()).pathname===`/mesa-api/drafts/${legacyId}/import`&&res.request().method()==='POST');
-    await editCover(tab,'Capa revisada');
-    assert.equal((await firstSave).status(),201);
-    await desk(tab).locator('#saveState').filter({hasText:'Salvo online'}).waitFor({state:'attached'});
-    assert.equal((await (await tab.request.get(endpoint+legacyId)).json()).document.name,legacyTitle);
+    await card.locator('.draft-visual[data-preview-state="ready"] img').waitFor({timeout:75_000});
     assert.equal(await tab.evaluate(async id=>{
       const {libraryGet}=await import('/lab-project-library.mjs');
       return (await libraryGet(id,{local:true})).name;
     },legacyId),legacyTitle);
-    await openMesa(tab,base,'montar');
-    await card.waitFor();
     assert.equal(await card.count(),1);
-    console.log('Rascunho anterior: capa e formato na grade, abertura direta, primeiro salvamento online e original preservado.');
-    await guest.reload({waitUntil:'domcontentloaded'});
-    await desk(guest).getByRole('heading',{name:title,exact:true}).waitFor();
+
     const other=await otherVisitor.newPage();
     await openMesa(other,base,'montar');
-    await text(other,'Nenhum rascunho salvo.').waitFor();
-    assert.equal((await other.request.get(endpoint+id)).status(),404);
-    console.log('Montar sem conta: criação, gravação no servidor, retomada em outra aba e isolamento de outros visitantes e da equipe.');
-  }finally{await Promise.all([visitor.close(),otherVisitor.close()]);}
+    const otherCard=other.locator('#montar-drafts .draft-card').filter({hasText:legacyTitle});
+    await otherCard.waitFor();
+    await otherCard.scrollIntoViewIfNeeded();
+    await otherCard.locator('.draft-visual[data-preview-state="ready"] img').waitFor({timeout:75_000});
+    await otherCard.click();
+    await desk(other).getByRole('heading',{name:legacyTitle,exact:true}).waitFor();
+    assert.equal(await profile(other),null);
+    assert.equal((await other.request.get(endpoint+teamDraft)).status(),404);
+    assert.equal((await other.request.get(endpoint+id)).status(),200);
+    const update=other.waitForResponse(res=>new URL(res.url()).pathname===`/mesa-api/drafts/${legacyId}`&&res.request().method()==='PUT');
+    await editCover(other,'Capa revisada');
+    assert.equal((await update).status(),200);
+    const revised=await (await tab.request.get(endpoint+legacyId)).json();
+    assert.ok(JSON.stringify(revised.document).includes('Capa revisada'));
+    console.log('Grade da prévia: rascunho anterior sincronizado, capa visível em dois navegadores e edição retomada sem conta.');
+  }finally{
+    try{
+      for(const id of testDrafts){
+        const url=base+'/mesa-api/drafts/'+id;
+        const found=await visitor.request.get(url);
+        if(!found.ok())continue;
+        const {etag}=await found.json();
+        await visitor.request.post(url+'/history',{headers:{Origin:base},data:{action:'archive',etag}});
+      }
+    }finally{await Promise.all([visitor.close(),otherVisitor.close()]);}
+  }
 }
 
 export async function testMesaPriority(ownerBrowser,editorBrowser,base=preview){

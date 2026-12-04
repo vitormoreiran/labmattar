@@ -1,5 +1,5 @@
 import { findModel } from '/mesa-editor/modelos-data.mjs';
-import { libraryArchived, libraryChange, libraryGet, libraryHistory, libraryList, requireMesaWorkspace } from '/lab-project-library.mjs';
+import { libraryArchived, libraryChange, libraryCopyToPreview, libraryGet, libraryHistory, libraryList, librarySyncPreviewDrafts, requireMesaWorkspace } from '/lab-project-library.mjs';
 import { installMesaTeam, makeDialog } from './team.mjs';
 import { assetURL, libraryVideoURL } from '/mesa-editor/acervo-reference.mjs';
 import { formatRatioFor } from '/composicao-document.mjs';
@@ -268,7 +268,7 @@ function frameFor(screen) {
   return frame;
 }
 
-async function showDrafts(screen) {
+async function showDrafts(screen,{sync=true}={}) {
   const homeRequest=screen==='inicio'?++homeDraftRequest:null;
   const workspace=requireMesaWorkspace();
   const [session,active,archived,local]=await Promise.allSettled([
@@ -283,7 +283,7 @@ async function showDrafts(screen) {
   const unavailable=active.status==='rejected'&&!drafts.length?'Não foi possível carregar os rascunhos online.':undefined;
   const space=session.status==='fulfilled'?session.value:null;
   if(screen==='montar-inicio'){
-    get('drafts-title').textContent=space&&!space.guest?'Rascunhos do espaço':'Rascunhos';
+    get('drafts-title').textContent=space?.preview?'Rascunhos da prévia':space?.spaceName?'Rascunhos do espaço':'Rascunhos';
     get('montar-workspace-name').textContent=space?.spaceName||'';
     fillDraftRows('montar-drafts',drafts,unavailable||'Nenhum rascunho salvo.');
     get('montar-archives').hidden=!archivedDrafts.length&&archived.status==='fulfilled';
@@ -291,6 +291,12 @@ async function showDrafts(screen) {
     fillDraftRows('montar-archived-drafts',archivedDrafts,archived.status==='fulfilled'?'Nenhum rascunho arquivado.':'Não foi possível carregar os arquivados.');
   }else if(homeRequest===homeDraftRequest){
     showHomeDrafts(drafts,unavailable,space?.guest);
+  }
+  if(sync&&space?.preview&&active.status==='fulfilled'){
+    try{
+      if(await librarySyncPreviewDrafts(online,archivedDrafts,fromBrowser)&&
+        route().screen===screen)await showDrafts(screen,{sync:false});
+    }catch{/* A lista atual segue disponível se a sincronização não completar. */}
   }
 }
 
@@ -522,6 +528,20 @@ function drawDraftManager({current,versions},message=''){
   active.append(node('h3',current.archivedAt?'Arquivado':'Versão atual'),node('p',draftCaption(current)+' · '+draftDate.format(current.updatedAt)));
   const toggle=actionButton(current.archivedAt?'Reativar rascunho':'Arquivar rascunho',()=>change(current.archivedAt?'unarchive':'archive',null,toggle));
   active.append(toggle);
+  if(!current.archivedAt)requireMesaWorkspace().then(space=>{
+    if(space.role!=='responsavel')return;
+    const share=actionButton('Adicionar à grade da prévia',async()=>{
+      share.disabled=true;
+      try{
+        await libraryCopyToPreview(current.id);
+        draftManager.status.textContent='Rascunho disponível na grade da prévia.';
+      }catch(error){
+        draftManager.status.textContent=error.status===409?'Este rascunho já está na grade da prévia.':error.message;
+        share.disabled=false;
+      }
+    });
+    active.append(share);
+  }).catch(()=>{});
   const history=node('section','','mesa-approval-section');
   history.append(node('h3','Versões anteriores'));
   if(!versions.length)history.append(node('p','O histórico começa com a próxima alteração salva.','mesa-team-muted'));
@@ -635,6 +655,7 @@ async function receiveMatrixVideo({request,video,ink}){
   }
   matrixUpload=true;
   try{
+    await requireMesaWorkspace();
     const signal=AbortSignal.timeout(50000);
     const session=await fetch('/mesa-api/acervo',{signal});
     if(!session.ok)throw Error('Não foi possível abrir o acervo da Mesa.');

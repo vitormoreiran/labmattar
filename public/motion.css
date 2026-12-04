@@ -1,5 +1,5 @@
 .motion-reading{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,64px);margin-block:32px}
-.motion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 32px;margin-top:40px}
+.motion-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:56px;margin-top:40px}
 .motion-card{min-width:0;border-top:1px solid var(--line,#cbc9c4);padding-top:16px}
 .motion-card h3{margin:12px 0}
 .motion-frame{display:grid;place-items:center;background:transparent;margin-block:16px;overflow:hidden}
@@ -27,5 +27,10 @@
 .motion-principles .motion-reading,.motion-application{gap:32px clamp(24px,4vw,64px);margin-block:40px}
 .motion-matrix-access{border-top:1px solid var(--line,#cbc9c4);padding-top:24px;margin-top:48px}
 .motion-matrix-access .motion-group-links{margin-top:24px}
-@media(min-width:761px){[data-motion-group="transicoes"] .motion-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.motion-principles .motion-reading,.motion-application{gap:24px;margin-block:28px}.motion-rule-sequence{padding:12px 0}}
+
+/* Galeria em sequência: um movimento por linha, com título em uma linha. */
+.motion-card h3{white-space:nowrap;max-width:100%;overflow:visible}
+.motion-card .motion-frame{width:100%;margin-block:20px 12px}
+.motion-card .motion-links{margin-top:12px}
+@media(max-width:760px){.motion-grid{grid-template-columns:minmax(0,1fr);gap:44px}.motion-card h3{white-space:nowrap}}

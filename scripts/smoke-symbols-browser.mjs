@@ -512,6 +512,10 @@ try {
       {id:'roteiros',cards:1},{id:'assinaturas',cards:4},{id:'transicoes',cards:3}
     ]);
     assert.equal(await motionPage.locator('.motion-card video').count(),8);
+    assert.equal(await motionPage.locator('.motion-card a[href$=".json"]').count(),0,'No JSON download links in the manual gallery');
+    assert.equal(await motionPage.locator('.motion-card h3').evaluateAll(items=>items.every(el=>getComputedStyle(el).whiteSpace==='nowrap')),true,'Motion titles stay on one line');
+    assert.equal(await motionPage.locator('[data-motion-group="assinaturas"] .motion-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'Signature motions use one column');
+    assert.equal(await motionPage.locator('[data-motion-group="transicoes"] .motion-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'Transitions use one column');
     assert.equal(await motionPage.locator('.motion-status,[data-status]').count(),0);
     assert.equal(await motionPage.locator('video[data-motion-ink][muted][loop][playsinline]:not([controls])').count(),8);
     await motionPage.waitForSelector('.motion-card .motion-click-player');
@@ -537,6 +541,9 @@ try {
     for(const width of [1440,390]){
       await motionPage.setViewportSize({width,height:900});
       assert.equal(await motionPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No Motion document overflow');
+      await motionPage.evaluate(()=>document.fonts.ready);
+      const headings=await motionPage.locator('.motion-card h3,.motion-reading h3,.lm-motion-subtitle').evaluateAll(nodes=>nodes.map(el=>{const r=document.createRange();r.selectNodeContents(el);return {text:el.textContent,lines:r.getClientRects().length,overflow:el.scrollWidth-el.clientWidth};}));
+      assert.deepEqual(headings.filter(h=>h.lines!==1||h.overflow>1),[],'Subtitles fit on one line at '+width);
       await motionPage.screenshot({path:`symbols-proof/${phase}-motion-gallery-${width}.png`,fullPage:true});
     }
     report.motion={groups:[1,4,3],players:8,statusLabels:false,visibleAutoplay:true,clickPause:true,overlayButtons:false};

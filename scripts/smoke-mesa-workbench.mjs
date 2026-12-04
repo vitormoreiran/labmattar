@@ -1,3 +1,4 @@
+import {enterTestWorkspace} from './mesa-test-workspace.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -40,6 +41,7 @@ export async function testMesaWorkbench(browser,base,{checkVideo=true}={}){
     const page=await context.newPage();
     page.setDefaultTimeout(25000);
     page.on('dialog',dialog=>dialog.accept());
+    await enterTestWorkspace(page,base);
     await page.goto(base+'/mesa-unificada#montar/nova/apresentacao',{waitUntil:'domcontentloaded'});
     await page.getByLabel('Nome do projeto').fill('Validação da mesa');
     await button(page,'Criar rascunho').click();

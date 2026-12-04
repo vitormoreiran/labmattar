@@ -285,6 +285,14 @@ export async function testMesaPriority(ownerBrowser,editorBrowser,base=preview){
     })));
     const stamp=randomUUID().slice(0,8);
     await createTeam(owner,editor,url.origin,stamp);
+    const signedOut=await ownerBrowser.newContext(settings);
+    try{
+      const guest=await signedOut.newPage();
+      await guest.goto(url.origin+'/mesa-unificada#montar/nova/apresentacao');
+      await guest.getByRole('dialog',{name:'Conta',exact:true}).getByRole('button',{name:'Entrar na conta',exact:true}).waitFor();
+      assert.equal(await guest.locator('iframe[title="Laboratório de Composição"]').count(),0);
+      assert.equal((await guest.request.get(url.origin+'/mesa-api/drafts')).status(),401);
+    }finally{await signedOut.close();}
     await testDraftConflict(owner,editor,url.origin,stamp);
     await testApprovals(owner,editor,url.origin,stamp);
     await revokeEditor(owner,editor,url.origin);

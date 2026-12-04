@@ -1,3 +1,4 @@
+import {enterTestWorkspace} from './mesa-test-workspace.mjs';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 
@@ -16,6 +17,7 @@ export async function testMesaMatrixTransfer(browser,base){
   page.setDefaultTimeout(45000);
   let token;
   try{
+    await enterTestWorkspace(page,base);
     await page.goto(base+'/mesa-unificada#inicio',{waitUntil:'domcontentloaded'});
     await link(page,'Editar ficha da Aleteia').click();
     const portfolio=page.frameLocator('iframe[title="Editor do Portfólio"]');
@@ -76,7 +78,7 @@ export async function testMesaMatrixTransfer(browser,base){
     await clip.waitFor();
     await lab.locator('.montar-files summary').click();
     await lab.locator('#montar-save-changes').click();
-    await lab.locator('#saveState').filter({hasText:'Rascunho salvo neste navegador'}).waitFor();
+    await lab.locator('#saveState').filter({hasText:'Salvo no espaço compartilhado'}).waitFor();
     await page.reload({waitUntil:'domcontentloaded'});
     await clip.waitFor({timeout:60000});
     assert.equal(await clip.getAttribute('src'),'/mesa-media/'+key);

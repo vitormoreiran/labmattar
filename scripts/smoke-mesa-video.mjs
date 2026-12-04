@@ -1,3 +1,4 @@
+import {enterTestWorkspace} from './mesa-test-workspace.mjs';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 
@@ -12,6 +13,7 @@ export async function testMesaVideo(browser,base){
   page.setDefaultTimeout(45000);
   let token,invite;
   try{
+    await enterTestWorkspace(page,base);
     await page.goto(base+'/mesa-unificada#inicio',{waitUntil:'domcontentloaded'});
     await page.getByRole('link',{name:'Editar ficha da Aleteia',exact:true}).click();
     const portfolio=page.frameLocator('iframe[title="Editor do Portfólio"]');

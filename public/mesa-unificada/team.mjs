@@ -411,12 +411,14 @@ export function installMesaTeam(){
     profileButton.title=account?.spaceName||'';
   }
   async function syncAccount(){updateAccount((await request('account')).account);}
-  profileButton.onclick=async()=>{
+  async function openProfile(){
     await ready;
     try{await syncAccount();setProfile();}
     catch(error){profile.status.textContent=error.message;}
     if(!profile.dialog.open)profile.dialog.showModal();
-  };
+  }
+  profileButton.onclick=openProfile;
+  document.getElementById('montar-enter-workspace').onclick=openProfile;
   document.addEventListener('click',event=>{
     const trigger=event.target.closest('[data-mesa-approvals]');
     if(trigger)openApprovals(trigger.dataset.mesaApprovals,trigger.dataset.reviewTarget||null,false,trigger.dataset.reviewTitle);

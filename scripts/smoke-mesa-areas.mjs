@@ -1,3 +1,4 @@
+import {enterTestWorkspace} from './mesa-test-workspace.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -104,6 +105,7 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
   try {
     const page=await desktop.newPage();
     page.setDefaultTimeout(35000);
+    await enterTestWorkspace(page,base);
     await go(page,'inicio');
     await heading(page,'Em andamento').waitFor();
     await page.getByText('Nenhum trabalho em andamento.',{exact:false}).waitFor();

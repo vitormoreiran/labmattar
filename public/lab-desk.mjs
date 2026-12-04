@@ -11,7 +11,7 @@ import {pageRows,pageFingerprint,fullCatalog,changeContent,duplicatePage,moveSel
 import {gripMarkup,sortable} from './mesa-unificada/mesa-sort.mjs';
 import {createPortfolioDraft} from './mesa-editor/portfolio-creation.mjs';
 import {installMesaReviews} from './mesa-unificada/mesa-reviews.mjs';
-import {libraryAccount,libraryGet,libraryList,libraryRecovery,librarySave} from './lab-project-library.mjs';
+import {libraryGet,libraryList,libraryRecovery,librarySave,requireMesaWorkspace} from './lab-project-library.mjs';
 import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=workbench';
 import {resizePane} from './mesa-unificada/mesa-pane-resize.mjs';
 import {createThumbnailEngine,waitForPageEngine} from './mesa-unificada/mesa-thumbnail.mjs';
@@ -55,7 +55,7 @@ function syncSaveState(){
 async function saveCurrent({commit=false}={}){
   if(!documentValue||pendingText)return;
   if(inMesa&&!commit){syncSaveState();return;}
-  if(!currentKey){
+  if(!currentKey||inMesa&&currentKey.startsWith('reference:')){
     if(!teamAccount||JSON.stringify(documentValue)===starterDocument)return;
     currentKey='project-'+crypto.randomUUID();
   }
@@ -290,8 +290,10 @@ async function openProject(key,{reload=false}={}){
   $('saveState').textContent='Abrindo projeto…';
   const old=api.snapshot(),oldKey=currentKey;
   try{
-    const saved=teamAccount&&key.startsWith('project-')?await libraryGet(key):records.find(item=>item.id===key);
-    const next=saved?.document||await loadStoryPreset(key.replace('reference:',''));
+    const reference=STORY_PRESETS.find(item=>'reference:'+item.id===key);
+    const saved=inMesa&&!reference?await libraryGet(key):records.find(item=>item.id===key);
+    if(!saved&&!reference)throw Error('Rascunho indisponível neste espaço.');
+    const next=saved?.document||await loadStoryPreset(reference.id);
     await native(()=>api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(page=>page.id===saved?.currentPageId))}));
     if(saved){records=records.filter(item=>item.id!==key);records.push(saved);}
     currentKey=key;draftSource=saved?.source;pendingText=false;history=[];filter='';read();fieldKey='';render();
@@ -480,7 +482,7 @@ async function editStorySection(){
 }
 async function boot(){
 const manifest=fetch('/presentation-models/thumbs/manifest.json').then(r=>r.ok?r.json():null).catch(()=>null);
-teamAccount=inMesa?await libraryAccount():null;
+teamAccount=inMesa?await requireMesaWorkspace():null;
 records=await libraryList({local:!inMesa});
 frame.src='/compor.html?studio=1&workspace=edit&embedded=mesa#laboratorio';
 host=await waitForPageEngine(frame);
@@ -875,4 +877,6 @@ function connectMesaLibrary(){
   });
   window.parent.postMessage({type:'mesa:composition-ready'},location.origin);
 }
-boot().catch(error=>{$('operationStatus').textContent=error.message;toast(error.message,true);document.body.dataset.error='true';});
+if(!inMesa&&location.hostname==='labmattar-mesa-previa.vitormoreiran.workers.dev'){
+  location.replace('/mesa-unificada#montar');
+}else boot().catch(error=>{$('operationStatus').textContent=error.message;toast(error.message,true);document.body.dataset.error='true';});

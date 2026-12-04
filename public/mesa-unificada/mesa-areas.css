@@ -130,6 +130,10 @@ body[data-mesa-controls] #mesa-montar .create-entry > .index-action {
 .create-entry .index-action:not(.primary) small { color:var(--mesa-control-muted); }
 .creation-library { display:grid; gap:var(--section-gap); margin-top:var(--section-gap); }
 .creation-library > section { min-width:0; }
+#montar-workspace-name:empty { display:none; }
+#montar-workspace-name { color:var(--mesa-control-muted); margin:0 0 14px; }
+#montar-workspace-access { margin:0 0 20px; }
+#montar-workspace-access p { margin:0 0 12px; }
 .creation-empty { grid-column:1/-1; padding:17px 0; color:var(--mesa-control-muted); border-top:1px solid var(--mesa-control-line); }
 #montar-drafts .mesa-draft-row {
   display:flex; flex-direction:column; align-items:stretch; gap:0; min-width:0;

@@ -44,16 +44,21 @@ export function libraryAccount(){
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'Não foi possível verificar sua conta.');
     return data.account||null;
-  });
+  }).catch(error=>{session=undefined;throw error;});
   return session;
 }
 
+export async function requireMesaWorkspace(){
+  const account=await libraryAccount();
+  if(!account)throw Object.assign(Error('Entre no espaço de trabalho para acessar os rascunhos.'),{status:401,shared:true});
+  return account;
+}
+
 export async function libraryList({local=false}={}){
-  const account=local?null:await libraryAccount();
-  if(!account)return localList();
+  if(local)return localList();
+  await requireMesaWorkspace();
   const {drafts}=await request('/mesa-api/drafts');
-  const references=(await localList()).filter(record=>record.id.startsWith('reference:'));
-  return [...drafts,...references];
+  return drafts;
 }
 
 export async function libraryArchived(){
@@ -84,8 +89,8 @@ export async function libraryImportLocal(id){
 }
 
 export async function libraryGet(id,{local=false,trackVersion=true}={}){
-  const account=local?null:await libraryAccount();
-  if(!account||!id.startsWith('project-'))return (await localList()).find(record=>record.id===id);
+  if(local)return (await localList()).find(record=>record.id===id);
+  await requireMesaWorkspace();
   const draft=await request('/mesa-api/drafts/'+encodeURIComponent(id));
   if(trackVersion)versions.set(id,{record:draft,serialized:JSON.stringify(draft.document)});
   return draft;
@@ -103,8 +108,8 @@ export async function libraryRecovery(id){
 }
 
 export async function librarySave(record,{local=false}={}){
-  const account=local?null:await libraryAccount();
-  if(!account||!record.id.startsWith('project-'))return storeLocal(record);
+  if(local)return storeLocal(record);
+  const account=await requireMesaWorkspace();
   const id=record.id,serialized=JSON.stringify(record.document);
   const job=(writes.get(id)||Promise.resolve()).catch(()=>{}).then(async()=>{
     const previous=versions.get(id);

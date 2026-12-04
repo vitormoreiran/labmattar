@@ -341,6 +341,7 @@ try {
       assert.equal(response.status(),200,'Introduction HTTP 200');
       assert.equal(await introPage.locator('.lm-site-nav').count(),1,'One shared chapter menu');
       assert.equal(await introPage.locator('body > footer.lm-manual-footer').count(),1);
+      assert.equal(await introPage.locator('body > footer.lm-manual-footer img[src="/identidade/mattar.svg"]').count(),1);
       assert.equal(await introPage.locator('#apresentacao [data-intro-video]').count(),1);
       assert.equal(await introPage.locator('.lm-site-nav [data-area="introducao"][aria-current="page"]').count(),1,'Entire introduction is chapter 00');
       assert.equal(await introPage.locator('.lm-site-nav [aria-current="page"]').count(),1);
@@ -358,10 +359,10 @@ try {
          ['/motion.html','/manual.html#tridimensional'],'REVIEW1: archive keeps only the two editorial resources');
        assert.equal(await introPage.locator('#arquivo video source[src="/motion/videos/m-form.mp4"]').count(),1);
        assert.equal(await introPage.locator('#arquivo .placeholder').count(),0,'REVIEW1: no empty archival placeholders');
-       if(width===1440)assert.equal(await introPage.locator('#sistemas .entry p').evaluateAll(items=>items.every(el=>getComputedStyle(el).whiteSpace==='nowrap')),true,'REVIEW1: index descriptions use one line on desktop');
+       assert.equal(await introPage.locator('body>header,#sistemas>.eyebrow,#arquivo>.eyebrow,#sistemas>.caption,#arquivo .archive-video .caption,#arquivo .archive-video a.link').count(),0,'Editorial redundancies removed');
        assert.ok(await introPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'REVIEW1: no intro horizontal overflow');
       assert.equal(await introPage.locator('main>.section>.eyebrow').filter({hasText:/^0[1-9] \/ /}).count(),0,'Introduction sections do not start new chapters');
-      await introPage.locator('header a[href="#arquivo"]').click();
+      await introPage.goto(new URL('/inicio.html#arquivo',url).href);
       assert.equal(new URL(introPage.url()).hash,'#arquivo');
       assert.equal(await introPage.locator('.lm-site-nav [data-area="introducao"][aria-current="page"]').count(),1,'Acervo remains inside introduction');
       await introPage.evaluate(()=>scrollTo(0,0));await introPage.screenshot({path:'symbols-proof/'+phase+'-introduction-'+width+'.png'});

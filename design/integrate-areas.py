@@ -154,9 +154,8 @@ def add_chapter_footer(source,filename,area):
     assert sep,filename+": missing main"
     # Only the page-level footer, not sample/document footers inside main.
     after=re.sub(r'^\s*<footer\b[^>]*>[\s\S]*?</footer>',"",after,count=1)
-    label=escape(chapter_names[area])
-    secondary='<a href="/identidade.html">ÍNDICE E REGRAS ↗</a>' if area=="introducao" else '<span>IDENTIDADE VISUAL / 2026</span>'
-    footer='<footer class="lm-manual-footer" aria-label="Rodapé do manual"><span>LABMATTAR / '+label+'</span>'+secondary+'</footer>'
+    # Identical chapter footer. Add a privacy link only after the canonical policy is supplied.
+    footer='<footer class="lm-manual-footer" aria-label="Rodapé do manual"><a class="lm-footer-brand" href="/inicio.html" aria-label="LABMATTAR — introdução"><img src="/identidade/mattar.svg" width="822" height="199" alt="MATTAR"></a><span>© LABMATTAR</span></footer>'
     return before+sep+"\n"+footer+"\n"+after
 
 def apply_intro_media(source):

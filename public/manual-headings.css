@@ -219,3 +219,7 @@ html body.lm-studio-open .lm-lab-prep-label{font-size:0!important}
  }
 }
 
+
+/* Equal specimens display the actual characters of each font, including lowercase input. */
+html body #familias .lm-font-specimen [data-lm-text-role="subtitle"]{text-transform:none!important}
+html body #familias .font-card[data-family="perpetua"] .lm-font-specimen [data-lm-text-role="subtitle"]{font-family:var(--lm-type-perpetua)!important}

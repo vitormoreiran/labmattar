@@ -41,9 +41,9 @@ function cards(ids){return ids.map(id=>catalog.find(entry=>entry.id===id)).map(e
   return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><div class="motion-meta detail"><span>${duration} s · ${entry.aspect}</span>${entry.cut!==null?`<span>Corte sugerido: ${entry.cut.toLocaleString('pt-BR')} s em 1×</span>`:''}</div><div class="motion-frame" style="aspect-ratio:${ratio}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.project}" download>BAIXAR ROTEIRO JSON</a><a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
 }).join('\n');}
 const groups=[
-  {id:'roteiros',title:'SÍMBOLO EM MOVIMENTO',description:'O M se transforma em recipiente por meio de um movimento contínuo de rotação e transformação, retornando à sua configuração original.',ids:['m-form']},
-  {id:'assinaturas',title:'MATTAR EM MOVIMENTO',description:'As letras de MATTAR se transformam em recipientes, explorando diferentes relações de ritmo, simultaneidade e sequência.',ids:['mattar-rhythm','composition','acervo-mattar','abertura-fecho']},
-  {id:'transicoes',title:'TRANSIÇÕES',description:'O movimento também atua como elemento de passagem entre imagens, cenas e composições. Os giros e as transformações oferecem pontos de passagem para a construção de sequências audiovisuais.',ids:['perfil-corte','passagem-bastao','forma-intervalo']},
+  {id:'roteiros',title:'SÍMBOLO EM MOVIMENTO',description:'O M gira, assume a forma de um recipiente e retorna à sua geometria original.',ids:['m-form']},
+  {id:'assinaturas',title:'MATTAR EM MOVIMENTO',description:'As letras de MATTAR se transformam nos recipientes correspondentes, em ritmos simultâneos ou sequenciais.',ids:['mattar-rhythm','composition','acervo-mattar','abertura-fecho']},
+  {id:'transicoes',title:'TRANSIÇÕES',description:'Os giros e as transformações definem pontos de passagem entre imagens, cenas e composições. Os cortes seguem os pontos indicados em cada roteiro.',ids:['perfil-corte','passagem-bastao','forma-intervalo']},
 ];
 const displayNames={
   'm-form':'GIRO E TRANSFORMAÇÃO',

@@ -413,4 +413,7 @@ html body > footer.lm-manual-footer{
  color:#181818!important;
 }
 html body > footer.lm-manual-footer a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+html body > footer.lm-manual-footer .lm-footer-brand{display:block;flex:none;text-decoration:none}
+html body > footer.lm-manual-footer .lm-footer-brand img{display:block;width:clamp(120px,13vw,176px);height:auto;filter:brightness(0) saturate(100%);opacity:1}
+html body > footer.lm-manual-footer .lm-footer-brand:focus-visible{outline:1px solid currentColor;outline-offset:4px}
 @media(max-width:700px){html body > footer.lm-manual-footer{align-items:flex-start!important;padding:24px 0 32px!important}}

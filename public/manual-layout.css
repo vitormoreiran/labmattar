@@ -15,7 +15,7 @@
   --lm-layout-local-optical-y:0px;
   --lm-layout-cover-pad-top:clamp(36px,5svh,56px);
   --lm-layout-cover-pad-bottom:clamp(44px,6svh,70px);
-  --lm-layout-cover-body-band:160px;
+  --lm-layout-cover-body-band:176px;
   --lm-layout-title-offset:44px;
   --lm-layout-title-band:214px;
   --lm-layout-after-title:30px;
@@ -93,9 +93,10 @@ html body main section.lm-manual-cover > .inner{
   align-items:start;
   justify-content:normal;
 }
-html body main section.lm-manual-cover > .inner > :first-child{
+html body main section.lm-manual-cover > .inner > :first-child:not(h1){
   grid-column:1 / 13;
   grid-row:1;
+  min-height:calc(var(--lm-type-detail-size) * var(--lm-type-detail-leading));
   margin:0!important;
   padding:0;
   min-width:0;
@@ -348,7 +349,7 @@ html body main section.page .section-head > p:nth-child(2){
     grid-template-columns:minmax(0,1fr)!important;
     column-gap:0!important;
   }
-  html body main section.lm-manual-cover > .inner > :first-child,
+  html body main section.lm-manual-cover > .inner > :first-child:not(h1),
   html body main section.lm-manual-cover > .inner > h1,
   html body main section.lm-manual-cover > .inner > :is(.bottomline,.cover-bottom,.intro-bottom,.intro){
     grid-column:1!important;
@@ -392,3 +393,27 @@ html body main section.page .section-head > p:nth-child(2){
   --lm-layout-cover-pad-top:42px;
   --lm-layout-cover-pad-bottom:30px;
 }}
+
+/* Consistent chapter close. This is not the footer inside any composition. */
+html body > footer.lm-manual-footer{
+ box-sizing:border-box!important;
+ display:flex!important;
+ flex-wrap:wrap;
+ justify-content:space-between!important;
+ align-items:flex-end!important;
+ gap:16px 32px!important;
+ width:min(calc(100% - 2 * var(--lm-layout-gutter)),var(--lm-layout-frame))!important;
+ max-width:var(--lm-layout-frame)!important;
+ min-height:0!important;
+ margin:0 auto!important;
+ padding:32px 0 44px!important;
+ border:0!important;
+ border-top:1px solid #c9c8c2!important;
+ background:transparent!important;
+ color:#181818!important;
+}
+html body > footer.lm-manual-footer a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+html body > footer.lm-manual-footer .lm-footer-brand{display:block;flex:none;text-decoration:none}
+html body > footer.lm-manual-footer .lm-footer-brand img{display:block;width:clamp(120px,13vw,176px);height:auto;filter:brightness(0) saturate(100%);opacity:1}
+html body > footer.lm-manual-footer .lm-footer-brand:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+@media(max-width:700px){html body > footer.lm-manual-footer{align-items:flex-start!important;padding:24px 0 32px!important}}

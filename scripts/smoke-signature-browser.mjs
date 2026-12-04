@@ -1,7 +1,8 @@
 import {chromium,webkit} from "playwright";
+import {selectInspectorModule} from './studio-test-controls.mjs';
 
 const engine=process.env.COMPOSITION_BROWSER==="webkit"?webkit:chromium;
-const base=process.env.COMPOSITION_URL||"http://127.0.0.1:8765/laboratorio.html";
+const base=process.env.COMPOSITION_URL||"http://127.0.0.1:8765/compor.html";
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
 const errors=[];
@@ -24,7 +25,7 @@ const chooseCorner=async name=>page.locator('[data-signature-corner="'+name+'"]'
 try{
   await page.goto(base+"?studio=1#laboratorio",{waitUntil:"load",timeout:60000});
   await page.evaluate(()=>document.fonts.ready);
-  await page.locator('button[data-mobile-module="assinatura"]').click();
+  await selectInspectorModule(page,'assinatura',{fine:true});
   assert(await page.locator("#labPanel-assinatura").isVisible(),"Assinatura needs its own inspector panel");
   assert(await page.locator("#labPanel-imagem").isHidden(),"Signature must not expose image and M controls");
   assert(await page.locator("#labSignatureKind").isVisible(),"Corner content type must be editable");
@@ -74,12 +75,12 @@ try{
     "Each corner must retain its own icon and label");
   await page.locator("#labSignatureScale").fill("120");
   await page.locator("#labSignatureScale").dispatchEvent("input");
-  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("labmattar-composicao-lab-v1"))?.signature);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("labmattar-pages-v1"))?.document.signature);
   assert(saved?.scale===120&&saved?.slots?.tr?.text==="CAPÍTULOS"&&
     saved?.slots?.bl?.symbol==="vaso_09.svg","Composition must persist as the same editor draft");
 
   for(const format of ["vertical","horizontal","quadrado","editorial"]){
-    await page.locator('button[data-mobile-module="superficie"]').click();
+    await selectInspectorModule(page,'superficie');
     await page.locator('[data-lab-choice="format"][data-value="'+format+'"]').click();
     await page.waitForTimeout(110);
     const geometry=await frame().evaluate(board=>{
@@ -117,10 +118,11 @@ try{
   const only=await inspect();
   assert(only.slots.length===1&&only.slots[0].kind==="symbol",
     "Symbol-only preset must not force metadata or a footer");
+  page.once("dialog",dialog=>dialog.accept());
   await page.locator("#labReset").click();
   const reset=await inspect();
-  assert(reset.slots.some(x=>x.corner==="tl"&&x.kind==="text"),
-    "Reset must restore the canonical editorial signature");
+  assert(reset.slots.length===1&&reset.slots[0].kind==="symbol",
+    "Restoring a page study must retain the document signature");
   assert(errors.length===0,"Browser errors: "+errors.join("; "));
   console.log("LABMATTAR signature composer browser OK");
 }finally{

@@ -18,9 +18,15 @@ Esta é a referência de manutenção da identidade, não um conjunto de exemplo
 
 **Estados que devem existir no canvas:** `data-backdrop` (color, photo, blur), `data-m-content` (off, solid, photo), `data-m-presentation` (elemento, completo), `data-marker-blur`, `data-format` e os atributos de contraste e guias. A preferência de fundo é salva separadamente de sua apresentação efetiva.
 
-**Estados que não devem retornar:** `data-image`, `data-m-mode`, `data-relation` e modos de posição personalizados. Não reintroduzir selects invisíveis de compatibilidade nem regras específicas de blur por modo do M. A régua editorial é única; quando o conteúdo não couber, registrar a condição e rever a composição, sem reduzir automaticamente um título.
+**Estados que não devem retornar:** `data-image`, `data-m-mode`, `data-relation` e os antigos modos de relação entre texto e M. Não reintroduzir selects invisíveis de compatibilidade nem regras específicas de blur por modo do M. A régua editorial é única; quando o conteúdo não couber, registrar a condição e rever a composição, sem reduzir automaticamente um título.
 
 **Critério de manutenção:** uma correção só é oficial quando preservar a identidade visível, passar a validação estrutural e os testes de navegador do Laboratório, inclusive nos quatro formatos e na prévia móvel. As alterações são feitas sobre a fonte real em `design/` ou `public/`, nunca somente sobre uma cópia compilada.
+
+## Fechamento editorial de Composição (02/12/2026)
+
+A página pública `design/composicao.html` apresenta seis seções: Estrutura; Organização da leitura; M na composição; Imagem, cor e camadas; Enquadramentos e conjuntos de imagem; Adaptação e aplicações. As provas são estáticas, com as ampliações dos estudos documentais preservadas. A ferramenta de produção permanece no Laboratório.
+
+A curadoria é registrada em `design/composicao-imagens.json`, com 21 campos de imagem, compilados pelo processo existente de integração. A fonte A é compartilhada entre as comparações; B01–B15 identificam fotografias independentes, mas relacionadas ao mesmo projeto; C01–C05 identificam páginas completas de aplicações. As referências existentes permanecem provisórias até a seleção final. Alterar caminho, foco e descrição no registro, sem editar a geometria, as máscaras ou a tipografia. Ao substituir uma aplicação, conferir também sua legenda e os créditos. A curadoria e a revisão visual no tamanho final são necessárias antes de aprovar o capítulo.
 
 ## Interface do Laboratório
 
@@ -33,13 +39,13 @@ O inspetor é uma ferramenta de edição, não uma repetição do manual.
 
 ## O que permanece
 
-- Os únicos tratamentos de texto são **Título**, **Corpo** e **Detalhe** com Univers e Perpetua; a escala proporcional à superfície é aplicada por `manual-headings.css`, não por fontes adicionais.
+- Os únicos tratamentos de texto são **Título**, **Subtítulo**, **Corpo** e **Detalhe** com Univers e Perpetua; a escala proporcional à superfície é aplicada por `manual-headings.css`, não por fontes adicionais.
 - A origem horizontal, o alinhamento e a margem de leitura são únicos em toda a página.
-- O M conserva vetor, proporções e eixo central. A fotografia pode ser reenquadrada, nunca o vetor.
-- O preto de 20% pertence à fotografia sob o texto e acompanha o recorte do M; o modo 0% existe só para comparação, jamais como nova norma.
+- O M conserva vetor, proporções e eixo central. A fotografia pode ser reenquadrada. Em Elemento, o M permite posição vertical controlada e legenda em Detalhe, sem deformação.
+- O tratamento de leitura pertence à fotografia sob o texto e acompanha o recorte do M. A intensidade é ajustável de 0% a 80%, com atalhos 0%, 20%, 40% e 60%, com preferência e valor inicial de 40% para novas composições. Projetos anteriores mantêm 20%. A escolha deve ser conferida no tamanho final; os atalhos não certificam legibilidade.
 - **Relação entre camadas:** sempre que um M ou qualquer marcador estiver ativo, a camada de fundo exibe **a mesma imagem selecionada, ampliada e desfocada (blur)**. O conteúdo interior do M pode ser fotográfico ou sólido; em ambos os casos, a camada inferior não fica como cor plana nem vazia. A geometria não muda.
 - A opção de fundo (Cor ou Fotografia) continua como preferência salva. Ela só determina a superfície quando M e marcadores estiverem desligados. Desligar o último elemento restaura a escolha original, sem perda de foto, foco ou escala.
-- O blur do fundo e o véu preto de 20% são recursos diferentes: o blur define a camada inferior; o véu depende da sobreposição de texto à fotografia.
+- O blur do fundo e o tratamento preto ajustável são recursos diferentes: o blur define a camada inferior; o véu depende da sobreposição de texto à fotografia.
 
 ## Horizontal e vertical — uma estrutura comum
 
@@ -55,10 +61,10 @@ Em `16:9`, o núcleo ocupa uma coluna proporcional ao formato. Em `9:16`, essa c
 
 Todas as superfícies (**16:9, 9:16, 1:1 e editorial**) oferecem duas aplicações do **mesmo vetor oficial** (990,08 × 743,18). Não são símbolos distintos nem deformações do M:
 
-- **Elemento** (padrão, inclusive para composições salvas anteriormente): M inteiro, centralizado no eixo da página, com a escala manual do Laboratório preservada. É o comportamento já existente na ferramenta e na segunda referência.
+- **Elemento** (padrão, inclusive para composições salvas anteriormente): composição secundária com o M inteiro, centrado horizontalmente e ajustável verticalmente, com a escala manual do Laboratório preservada. É o comportamento já existente na ferramenta e na segunda referência.
 - **Completo**: M ocupa exatamente **100% da altura de qualquer canvas**; sua largura decorre do aspecto original (aproximadamente **133,222% da altura**). Em 9:16, sangra simetricamente pelas laterais e mostra os recortes das extremidades; em formatos largos, a lateral pode permanecer livre. Não esticar, achatar ou converter em outro vetor.
 
-A seleção é apresentada em **04 / Composição** e no **05 / Laboratório** para todos os formatos. Alterar a proporção não muda a escolha do M. A geometria é recalculada a partir da altura real da nova superfície; o tamanho salvo de Elemento permanece intocado.
+A seleção é apresentada em **05 / Composição** e no **06 / Laboratório** para todos os formatos. Alterar a proporção não muda a escolha do M. A geometria é recalculada a partir da altura real da nova superfície; o tamanho salvo de Elemento permanece intocado.
 
 No modo Completo, em qualquer formato, o controle de escala e os marcadores adicionais do M ficam temporariamente inativos para não criar recortes duplicados. Ao retornar para Elemento, a escala e os marcadores anteriormente escolhidos voltam sem perda dos valores. Foto, contraste normativo e campos de texto permanecem independentes do modo do M.
 
@@ -67,7 +73,7 @@ No modo Completo, em qualquer formato, o controle de escala e os marcadores adic
 - **Camadas:** Campo → Máscara → Página. As duas primeiras fases mostram a imagem sem tipografia.
 - **Formato:** Horizontal (16:9) / Vertical (9:16). Recompõe os campos; não estica um cartão existente.
 - **Leitura:** Resultado / Estrutura. No Resultado o estudo está completo. Estrutura retira a fotografia e contorna os próprios elementos de texto, revelando quatro campos reais (identificação; título; corpo; créditos). Não se usa um retângulo verde de segurança.
-- **Contraste:** 0% / 20%. Comparação disponível na Página em modo Resultado, sem modificar disposição dos elementos.
+- **Contraste:** 0% / 20% / 40% / 60%. Comparação disponível na Página em modo Resultado, sem modificar disposição dos elementos.
 
 A lateral da demonstração explica o estado escolhido, sem comentários redundantes. Os contornos do modo Estrutura correspondem a elementos reais no DOM, portanto se adaptam ao formato.
 
@@ -84,3 +90,25 @@ Validar navegador em desktop (1440×900) e celular (390×844, 320×640), em 16:9
 - Nenhuma mudança afeta o funcionamento do Laboratório nem as cinco capas do manual.
 
 **Não usar ajustes por elemento para resolver colisões:** corrigir a régua compartilhada e os conteúdos editoriais quando necessário.
+
+## Escolhas confirmadas em 06/11/2026
+
+A assinatura é única por documento. Univers e Perpetua podem se misturar entre palavras da mesma linha do Título, sem criar outro tratamento de texto. A legenda do Elemento usa Detalhe e começa na borda esquerda do elemento. A exportação de combinações sólidas com contraste baixo avisa e exige confirmação como estudo. Referências digitais: M 24 px, pictogramas 32 px e assinatura 120 px; proteção da assinatura isolada de ¼ da altura do símbolo.
+
+
+## Prioridade visual do M expandido — 10/11/2026
+
+O M expandido é a apresentação principal na capa do Laboratório de Composição, nas demonstrações estáticas de Composição e na abertura de um novo rascunho. A capa da Matriz Vetorial mantém a composição de M e pictogramas para mostrar a relação entre as formas. O controle **Expandido** aparece antes de **Elemento** e **Sem M**. Ele ocupa toda a altura da superfície com escala uniforme; as laterais seguem o recorte de cada formato.
+
+A referência interna continua sendo `mPresentation: "completo"`, preservando a compatibilidade com os documentos existentes. Elemento e Sem M continuam disponíveis. Rascunhos e apresentações salvos conservam a configuração de autoria; a prioridade só define o ponto de partida quando não existe rascunho. Restaurar estudo usa esse ponto de partida e mantém a cópia de recuperação anterior.
+
+Essa prioridade não substitui as geometrias originais da Matriz nem as dimensões próprias da assinatura de e-mail.
+
+
+## Exceções de posição vertical por página — 10/11/2026
+
+O centro (50%) continua como ponto de partida. Em Texto, **Posição vertical do bloco** move título e corpo juntos na área útil, conservando largura, fontes, entrelinhas e distância entre título e corpo. Em M, o controle move o elemento sem alterar a escala; no Expandido, desloca a forma e seu recorte na página. **Centralizar** restaura 50% em cada controle.
+
+A configuração pertence à página, mesmo quando várias páginas compartilham o fundo de uma seção. A assinatura dos quatro cantos permanece fixa. JSON, PNG, PDF, MP4 e HTML guardam essa escolha; no HTML com seções, o bloco se posiciona na área disponível da página responsiva.
+
+`textPositionY` é salvo em `reading.positionYPercent`; o Elemento conserva `mPositionY` em `m.positionYPercent`, e o Expandido usa `mExpandedPositionY` em `m.expandedPositionYPercent`. Os dois campos novos são opcionais em documentos anteriores e assumem 50%, para não reinterpretar a posição antiga do M expandido.

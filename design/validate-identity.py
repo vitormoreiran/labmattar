@@ -1,42 +1,58 @@
 from pathlib import Path
+import re
 import json
 
 root=Path("design")
 manifest=json.loads((root/"identity-system.json").read_text(encoding="utf-8"))
 assert manifest["schemaVersion"]=="1.0.0"
-assert len(manifest["sections"])==7
-assert [section["id"] for section in manifest["sections"][:5]]==["symbols","typography","color","composition","laboratory"],"Manual must end at 05 / LABORATÓRIO"
+assert len(manifest["sections"])==8
+assert [section["id"] for section in manifest["sections"]]==["introduction","typography","color","symbols","motion","composition","social","laboratory"],"Identity chapter order must match the shared navigation"
 assert not any(section["id"]=="image" for section in manifest["sections"]),"Imagem is not an independent chapter"
 assert len(manifest["symbols"]["vessels"])==9
 assert manifest["image"]["textContrast"]["veilColor"]=="#000000"
-assert manifest["image"]["textContrast"]["veilOpacity"]==0.2
+assert manifest["image"]["textContrast"]["legacyDefaultOpacity"]==0.2
+assert manifest["image"]["textContrast"]["presetsPercent"]==[0,20,40,60]
 assert manifest["image"]["textContrast"]["otherwise"]=="no automatic veil"
 assert len(set(manifest["colors"]["palette"].values()))==5
-for name in ("manual.html","tipografia.html","cores.html","composicao.html","laboratorio.html"):
+for name in ("manual.html","tipografia.html","cores.html","composicao.html","laboratorio.html","compor.html"):
  page=Path("public")/name
  assert page.exists(),f"Missing page: {page}"
  text=page.read_text(encoding="utf-8")
  assert '<nav class="lm-site-nav"' in text,f"Missing shared navigation in {name}"
- for expected in ("/manual.html","/tipografia.html","/cores.html","/composicao.html","/laboratorio.html"):
+ for expected in ("/manual.html","/motion.html","/tipografia.html","/cores.html","/composicao.html","/laboratorio.html"):
   assert expected in text,f"Missing navigation link {expected} in {name}"
  assert '/imagem.html' not in text,f"Obsolete image chapter link in {name}"
 # The five manual areas use one normative stylesheet, not independent font faces.
 typography=(Path("public")/"manual-headings.css").read_text(encoding="utf-8")
 for font in ("univers-lt-std-45-light.otf","perpetua-titling-light.ttf"):
  assert typography.count(font)==1,f"Missing or duplicate official font in normative CSS: {font}"
-for page in ("manual.html","tipografia.html","cores.html","composicao.html","laboratorio.html"):
+for page in ("manual.html","tipografia.html","cores.html","composicao.html","laboratorio.html","compor.html"):
  text=(Path("public")/page).read_text(encoding="utf-8")
  assert text.count('href="/manual-headings.css')==1,f"{page} must use one normative typography stylesheet"
  assert text.count('src="/manual-type-roles.js')==1,f"{page} must use one text role classifier"
  assert text.count('href="/manual-layout.css')==1,f"{page} must use one shared grid stylesheet"
  assert text.count('lm-manual-cover')==1,f"{page} must have exactly one canonical cover"
 construction=(Path("public")/"composicao.html").read_text(encoding="utf-8")
-composition=(Path("public")/"laboratorio.html").read_text(encoding="utf-8")
-assert 'id="contraste"' in construction and ("PRETO 20%" in construction or "20% DE PRETO" in construction)
-assert ".lm-case-image::after" in construction, "Mask must carry its own text contrast veil"
+laboratory_index=(Path("public")/"laboratorio.html").read_text(encoding="utf-8")
+composition=(Path("public")/"compor.html").read_text(encoding="utf-8")
+# Chapter 07 presents one workspace; the separate tools remain accessible at their direct routes.
+laboratory_section=next(section for section in manifest["sections"] if section["id"]=="laboratory")
+laboratory_actions=re.findall(r'<a\b[^>]*\bclass="lm-lab-tool-action"[^>]*\bhref="([^"]+)"', laboratory_index)
+assert laboratory_actions==[laboratory_section["workspacePreview"]], "Laboratory index must present exactly one action to the canonical Mesa Unificada"
+assert not re.search(r'href="/(?:motion/matriz/index\.html|montar\.html|editor/)(?:[?#][^"]*)?"', laboratory_index), "Legacy tools must not return as competing Laboratory entries"
+assert 'id="labArtboard"' not in laboratory_index, "The composition editor must not be embedded in the Laboratory index"
+assert 'id="contraste"' in construction, "Composition must explain photographic reading treatment"
+proofs=re.findall(r'<div class="lm-case-frame lm-case-static[^"]*"[^>]*>', construction)
+assert proofs, "Composition must show static visual proofs"
+for opacity in ("0", "0.4", "0.8"):
+ assert any('data-step="completa"' in proof and re.search(r'--case-contrast-opacity:'+re.escape(opacity)+r'(?:;|")', proof) for proof in proofs), f"Missing comparison at {opacity}"
+assert 'data-step="campo"' in construction and 'data-step="mascara"' in construction
+assert 'data-m-presentation="elemento"' in construction and 'data-m-presentation="completo"' in construction
+assert "--proof-mask" in construction and ".lm-case-veil" in construction, "Static proof must retain expanded mask and reading treatment"
+assert not re.search(r'data-case-(?:step|format|view|contrast|m-presentation)=', construction), "Interactive editor controls belong in Compor"
 assert 'id="construcao"' in construction and 'id="laboratorio"' in composition
-assert 'href="/composicao-lab.css"' in composition
-assert 'src="/composicao-lab.js"' in composition
+assert re.search(r'href="/composicao-lab\.css(?:\?v=[A-Za-z0-9_-]+)?"', composition)
+assert re.search(r'src="/composicao-lab\.js(?:\?v=[A-Za-z0-9_-]+)?"', composition)
 assert 'href="/composicao-lab-controls.css"' in composition, "Illustrated control stylesheet missing"
 assert 'href="/composicao-studio.css"' in composition, "Viewport studio stylesheet missing"
 assert 'href="/composicao-editor-clean.css"' in composition, "Focused editor treatment missing"
@@ -46,7 +62,7 @@ studio_js=(Path("public")/"composicao-studio.js").read_text(encoding="utf-8")
 lab_css=(Path("public")/"composicao-lab.css").read_text(encoding="utf-8")
 lab_js=(Path("public")/"composicao-lab.js").read_text(encoding="utf-8")
 
-assert 'src="/composicao-studio.js"' in composition, "Viewport studio behavior missing"
+assert re.search(r'src="/composicao-studio\.js(?:\?v=[A-Za-z0-9_-]+)?"', composition), "Viewport studio behavior missing"
 assert 'id="labStudioToggle"' in composition, "Focused editing entry must be visible"
 assert "lm-unified-studio" in studio_js and "lm-studio-open" in studio_js
 assert "data-studio-tool" not in studio_js, "Focused mode must not build a second tool architecture"
@@ -61,7 +77,9 @@ assert 'data-backdrop="blur"' in lab_css and "data-m-content=solid" in lab_css, 
 for stale in (".lm-studio-detail", ".lm-studio-tool", ".lm-studio-image-block",
               ".lm-lab-presets", ".lm-inspector-tabs", ".lm-ctrl-preset-visual"):
  for name,stylesheet in (("studio",studio_css),("editor",clean_css),("controls",(Path("public")/"composicao-lab-controls.css").read_text(encoding="utf-8"))):
-  assert stale not in stylesheet,f"Deprecated selector {stale} returned to {name}"
+  # Match the complete CSS class: the current .lm-studio-details controls are
+  # distinct from the deprecated .lm-studio-detail interface.
+  assert re.search(re.escape(stale)+r"(?![\w-])",stylesheet) is None,f"Deprecated selector {stale} returned to {name}"
 assert 'data-image=' not in lab_css and 'data-m-mode=' not in lab_css
 assert lab_css.count('data-backdrop="blur"')>=2, "Photograph blur needs one canonical background state"
 assert composition.count('data-lab-choice="mPresentation"')==2, "Only Elemento/Completo are allowed"
@@ -69,9 +87,9 @@ assert composition.count('data-lab-choice="mPresentation"')==2, "Only Elemento/C
 assert "m-publicado.svg" in lab_css
 assert 'id="regras-de-composicao"' in construction, "Composition rules section missing"
 for rule in ("Régua","Margem","Eixo","M central","Marcadores","Adaptação"):
- assert rule in construction,f"Missing composition rule: {rule}"
+ assert rule.casefold() in construction.casefold(),f"Missing composition rule: {rule}"
 assert 'data-lab-choice="mMode"' not in composition, "Invented M usage modes must not be exposed"
-assert ".20" in lab_css, "Fixed 20% must be preserved"
+assert "--lab-photo-contrast" in lab_css, "The selected intensity must reach the image layer"
 assert "state.mMode" not in lab_js and "dataset.image" not in lab_js, "Deprecated M and image mode states must not survive"
 assert "lm-composition-module" in clean_css and "lm-composition-submodule" in clean_css
 
@@ -98,6 +116,9 @@ assert "labPrecision-" in lab_js and "number.type=\"number\"" in lab_js
 assert "setFieldVisible" in lab_js and "selectPanel(activePanel)" in lab_js
 # Guidance is contextual; no instructions or numbered pseudo-steps clutter the UI.
 assert 'id="labOverviewHelp"' in composition
+assert 'id="labTourStudioHelp"' in composition, "The focused editor must expose Dúvidas"
+assert 'const tourSteps=[' in lab_js and 'tourNext.textContent' in lab_js, "Seven-step guided Laboratory help must exist"
+assert 'lm-case-facts' not in construction and 'lm-case-aside' not in construction, "Old static instruction columns must not return"
 assert '<strong>01 / Tipografia</strong>' not in composition
 for field in ("labFormat","labMargin","labTitleScale","labType","labBackground","labMContent",
               "labMPresentation","labMarker","labMScale","labFocalPreview","labSymbol"):
@@ -113,7 +134,7 @@ assert ".lm-lab>.lm-lab-legend" in controls
 assert "labHelp-overview" in lab_js
 
 assert "const inlineEditors=" in lab_js
-assert "rgba(0,0,0,.20)" in (Path("public")/"composicao-lab.css").read_text(encoding="utf-8")
+assert "var(--lab-photo-contrast,.2)" in (Path("public")/"composicao-lab.css").read_text(encoding="utf-8")
 
 for deprecated in ("labPlacement","labMPosition","labImage","labMMode","labRelation","labGap"):
  assert 'id="'+deprecated+'"' not in composition,f"Inactive legacy field remains: {deprecated}"
@@ -152,8 +173,8 @@ assert "UMA COMPOSIÇÃO" not in composition, "Static slogan must not occupy ins
 assert "lm-composition-module-index" in composition
 assert "data-lab-preset" not in composition, "Presets must not define composition types"
 assert "lm-inspector-tabs" not in composition, "Contextual tabs must not divide the single composition"
-assert "rgba(0,0,0,.20)" in lab_css, "Photo contrast must remain at 20 percent"
-assert "labContrast" not in composition, "Approved veil opacity must not be an uncontrolled experiment"
+assert "var(--lab-photo-contrast,.2)" in lab_css, "Selected photo contrast must remain shared"
+assert 'id="labPhotoContrast"' in composition, "Photo contrast control must be explicit"
 
 print("LABMATTAR system foundations validated")
 

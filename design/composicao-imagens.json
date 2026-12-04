@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "status": "preparado-para-curadoria",
+  "chapter": "05 / Composição",
+  "instructions": "Editar source e focus, e alt quando mudar a imagem. Arquivos locais dentro de public/. A é uma única fotografia compartilhada pelas comparações. B contém recortes e séries de um mesmo projeto. C contém aplicações completas; C01–C03 são páginas da mesma apresentação. As referências atuais são provisórias; não constituem aprovação editorial.",
+  "slots": {
+    "A": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "original horizontal; recomposições 16:9, 1:1 e 9:16",
+      "direction": "Uma fotografia do Box do Sentir com textura, contraste e assunto reconhecível nos recortes central, vertical e quadrado. Não pré-aplicar máscara, blur, filtro, texto ou cor. A mesma fonte em todos os campos, marcadores, percentuais e formatos. A referência atual é vertical; na curadoria final, selecionar a fotografia horizontal prevista sem alterar as comparações.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B01": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "recorte livre",
+      "direction": "Legenda e crédito: detalhe legível em faixa horizontal.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B02": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "16:10",
+      "direction": "Contexto: preservar obra, espaço e gesto.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B03": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "1:1",
+      "direction": "Motivo que se mantém legível no quadrado.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B04": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "4:5",
+      "direction": "Gesto, corpo ou objeto vertical.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B05": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "máscara oficial de recipiente",
+      "direction": "Matéria legível dentro do recipiente, sem vetor incorporado ao arquivo.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B06": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "focus": [
+        50,
+        58
+      ],
+      "format": "horizontal",
+      "direction": "Imagem dominante: contexto principal.",
+      "alt": "Vista da experiência e do público no Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B07": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "par de proporções iguais",
+      "direction": "Primeira fotografia de uma comparação direta.",
+      "alt": "Detalhe de frascos e materiais do Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B08": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "par de proporções iguais",
+      "direction": "Segunda fotografia da mesma comparação, com escala equivalente.",
+      "alt": "Vista da experiência e do público no Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B09": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "1:1",
+      "direction": "Primeiro momento de um mesmo gesto ou processo.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B10": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "1:1",
+      "direction": "Segundo momento do mesmo gesto ou processo.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B11": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-179.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "1:1",
+      "direction": "Terceiro momento do mesmo gesto ou processo.",
+      "alt": "Registro de gesto de participante à mesa",
+      "status": "referencia-provisoria"
+    },
+    "B12": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "focus": [
+        50,
+        58
+      ],
+      "format": "imagem principal",
+      "direction": "Conjunto hierarquizado: contexto ou matéria principal.",
+      "alt": "Vista de contexto da experiência Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B13": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "imagem complementar",
+      "direction": "Aproximação relacionada à imagem principal.",
+      "alt": "Detalhe de frascos e materiais do Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "B14": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-179.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "imagem complementar",
+      "direction": "Detalhe relacionado à imagem principal.",
+      "alt": "Registro de gesto de participante à mesa",
+      "status": "referencia-provisoria"
+    },
+    "B15": {
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "faixa 2,6:1",
+      "direction": "Recorte legível na faixa documental, ligado ao assunto do texto.",
+      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "status": "referencia-provisoria"
+    },
+    "C01": {
+      "source": "/presentation-models/thumbs/aleteia-01.webp",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "página completa 16:9",
+      "direction": "Primeira página de uma apresentação: estabelecer assunto e ritmo.",
+      "alt": "Aleteia, abertura",
+      "status": "referencia-provisoria",
+      "caption": "Abertura"
+    },
+    "C02": {
+      "source": "/presentation-models/thumbs/aleteia-02.webp",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "página completa 16:9",
+      "direction": "Página de desenvolvimento da mesma apresentação.",
+      "alt": "Aleteia, introdução",
+      "status": "referencia-provisoria",
+      "caption": "Introdução"
+    },
+    "C03": {
+      "source": "/presentation-models/thumbs/aleteia-06.webp",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "página completa 16:9",
+      "direction": "Página de registro da mesma apresentação: evidenciar continuidade.",
+      "alt": "Aleteia, registro",
+      "status": "referencia-provisoria",
+      "caption": "Registro"
+    },
+    "C04": {
+      "source": "/presentation-models/thumbs/poiesis-01.webp",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "página completa 16:9",
+      "direction": "Peça completa de projeto, sem guias, controles ou mockup.",
+      "alt": "Abertura da apresentação Poiésis",
+      "status": "referencia-provisoria",
+      "caption": "Poiésis"
+    },
+    "C05": {
+      "source": "/presentation-models/thumbs/cada-corpo-abre-um-mundo-01.webp",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "página completa 16:9",
+      "direction": "Peça completa de projeto, sem guias, controles ou mockup.",
+      "alt": "Abertura da apresentação Cada Corpo Abre um Mundo",
+      "status": "referencia-provisoria",
+      "caption": "Cada Corpo Abre um Mundo"
+    }
+  }
+}

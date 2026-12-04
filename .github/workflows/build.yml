@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: '22.13.0'
           cache: npm
-      - name: Validar tres tratamentos de texto
+      - name: Validar quatro tratamentos de texto
         run: node scripts/validate-manual-type-sources.mjs
       - name: Instalar dependencias
         run: npm ci
@@ -33,6 +33,14 @@ jobs:
         run: chmod +x scripts/*.sh
       - name: Validar contrato funcional do Ambiente Editorial
         run: node scripts/validate-editorial.mjs
+      - name: Validar páginas de apresentação
+        run: node --test scripts/test-lab-proportions.mjs scripts/test-lab-render-fidelity.mjs scripts/test-lab-project-lifecycle.mjs scripts/test-identity-consistency.mjs scripts/test-lab-sequence.mjs scripts/test-composicao-document.mjs
+      - name: Validar navegação do domínio oficial
+        run: node --test scripts/test-official-publication.mjs scripts/test-official-routing.mjs scripts/test-deployment-boundaries.mjs
+      - name: Preparar fontes vigentes e validação de aplicações
+        run: |
+          python3 scripts/prepare-identity-kit.py
+          node scripts/prepare-identity-review.mjs
       - name: Preparar Motion e Matriz atual
         run: |
           npm ci --prefix tools/matriz-vetorial

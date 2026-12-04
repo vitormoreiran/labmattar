@@ -41,6 +41,7 @@
     return result;
   }
   const defaultMetadata={
+    photoContrast:40,photoEffect:"auto",photoBlur:50,photoGlass:50,autoInkVersion:2,mPositionY:50,mExpandedPositionY:50,textPositionY:50,mCaption:"",titleFonts:[],
     kicker:"LABMATTAR / 2026",
     footerLeft:"GASTROPERFORMANCE & FOOD DESIGN",
     footerRight:"LABMATTAR / IDENTIDADE VISUAL",
@@ -48,60 +49,129 @@
   };
   const presets={
     tipografia:{
-      format:"horizontal",color:"neutral",margin:7,guides:"nenhuma",
+      format:"horizontal",color:"neutral",inkColor:"auto",margin:7,guides:"nenhuma",
       textWidth:61,titleScale:100,type:"alternada",
-      background:"color",mContent:"off",mPresentation:"elemento",photo:"64",marker:"none",mScale:60,focusX:50,focusY:50,symbol:"none",
+      background:"color",mContent:"off",mPresentation:"elemento",photo:"64",marker:"none",markerFocus:"blur",mScale:60,focusX:50,focusY:50,symbol:"none",
       title:"PRÁTICAS\nMATERIAIS E\nPROCESSOS",
       body:"Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"oculto",
       ...defaultMetadata
     },
     mascara:{
-      format:"horizontal",color:"neutral",margin:7,guides:"margens",
+      format:"horizontal",color:"neutral",inkColor:"auto",margin:7,guides:"margens",
       textWidth:40,titleScale:95,type:"alternada",
-      background:"color",mContent:"photo",mPresentation:"elemento",photo:"64",marker:"none",mScale:50,focusX:50,focusY:50,symbol:"none",
+      background:"color",mContent:"photo",mPresentation:"elemento",photo:"64",marker:"none",markerFocus:"blur",mScale:50,focusX:50,focusY:50,symbol:"none",
       title:"CADA CORPO\nABRE UM\nMUNDO",
       body:"Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"visivel",
       ...defaultMetadata
     },
     imagem:{
-      format:"horizontal",color:"neutral",margin:7,guides:"nenhuma",
+      format:"horizontal",color:"neutral",inkColor:"auto",margin:7,guides:"nenhuma",
       textWidth:80,titleScale:95,type:"alternada",
-      background:"photo",mContent:"off",mPresentation:"elemento",photo:"179",marker:"none",mScale:60,focusX:50,focusY:50,symbol:"none",
+      background:"photo",mContent:"off",mPresentation:"elemento",photo:"179",marker:"none",markerFocus:"blur",mScale:60,focusX:50,focusY:50,symbol:"none",
       title:"CADA CORPO\nABRE UM MUNDO",
       body:"Uma gastroperformance que investiga a sinestesia como possibilidade de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"visivel",
       ...defaultMetadata
     }
   };
   const fields={
-    format:"labFormat",color:"labColor",margin:"labMargin",guides:"labGuides",
-    marker:"labMarker",textWidth:"labTextWidth",
+    format:"labFormat",color:"labColor",inkColor:"labInkColor",photoContrast:"labPhotoContrast",photoEffect:"labPhotoEffect",photoBlur:"labPhotoBlur",photoGlass:"labPhotoGlass",margin:"labMargin",guides:"labGuides",
+    marker:"labMarker",markerFocus:"labMarkerFocus",textWidth:"labTextWidth",
     titleScale:"labTitleScale",type:"labType",background:"labBackground",mContent:"labMContent",photo:"labPhoto",
-    mScale:"labMScale",mPresentation:"labMPresentation",focusX:"labFocusX",
+    mScale:"labMScale",mPositionY:"labMPositionY",mExpandedPositionY:"labMExpandedPositionY",textPositionY:"labTextPositionY",mCaption:"labMCaption",mPresentation:"labMPresentation",focusX:"labFocusX",
     focusY:"labFocusY",symbol:"labSymbol",title:"labTitleInput",
     body:"labBodyInput",bodyMode:"labBodyMode"
   };
-  const numeric=new Set(["margin","textWidth","titleScale","mScale","focusX","focusY"]);
-  const palette={
-    neutral:["#f7f6f2","#181818"],
-    beige:["#e6dbcf","#181818"],
-    green:["#8fd81b","#181818"],
-    red:["#e22e24","#181818"],
-    blue:["#1f3554","#f7f6f2"],
-    brown:["#5b463e","#f7f6f2"]
-  };
+  const numeric=new Set(["margin","textWidth","titleScale","mScale","focusX","focusY","photoContrast","photoBlur","photoGlass","mPositionY","mExpandedPositionY","textPositionY"]);
+  // Approved digital colors from design/identity-system.json (no free-picker).
+  const palette=Object.freeze({
+    neutral:"#F7F6F2",white:"#FFFFFF",black:"#181818",
+    beige:"#E6DBCF",green:"#8FD81B",red:"#E22E24",
+    blue:"#1F3554",brown:"#5B463E"
+  });
+  // New compositions use a readable default; saved projects retain their original profile.
+  const automaticInk=Object.freeze({
+    neutral:"black",white:"black",black:"white",beige:"black",
+    green:"black",red:"white",blue:"white",brown:"white"
+  });
+  function contrastRatio(foreground,background){
+    const light=hex=>{
+      const parts=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+      const [r,g,b]=parts.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+      return .2126*r+.7152*g+.0722*b;
+    };
+    const a=light(foreground),b=light(background);
+    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  }
+  function updateInkContrast(effectiveBackground,ink){
+    const note=by("labInkContrast");
+    if(!note)return;
+    if(effectiveBackground==="photo"){
+      note.dataset.contrast="image";
+      note.textContent="Sobre fotografia ou vídeo, confira o contraste no enquadramento.";
+      return;
+    }
+    const ratio=contrastRatio(ink,palette[state.color]);
+    note.dataset.contrast=ratio>=4.5?"ok":"warning";
+    note.textContent=ratio>=4.5?
+      "Contraste adequado para leitura.":
+      "Contraste baixo: escolha outra cor de texto ou fundo.";
+  }
   const photos={
     "64":"/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
     "179":"/ambiente-editorial/media/BOXDOSENTIR-179.jpg",
     "151":"/ambiente-editorial/media/BOXDOSENTIR-151.jpg"
   };
+  // Only same-origin media endpoints are accepted. Credentials never enter state.
+  const externalMedia=new Map();
+  function loadExternalMedia(){
+    try{
+      const cached=JSON.parse(sessionStorage.getItem("lm-acervo-selected")||"null");
+      if(cached && /^(google|dropbox|public)$/.test(cached.provider)&&
+        /^ext-[a-z0-9]+$/.test(cached.photoKey)&&
+        typeof cached.id==="string"&&cached.id.length<220){
+        const url=cached.provider==="public"?
+          "/api/acervo/public-media?project="+encodeURIComponent(cached.projectId)+"&id="+encodeURIComponent(cached.id):
+          "/api/acervo/media?provider="+cached.provider+"&id="+encodeURIComponent(cached.id);
+        photos[cached.photoKey]=url;
+        externalMedia.set(cached.photoKey,{...cached,original:url});
+        const select=by("labPhoto");
+        select.add(new Option(cached.name+" / "+cached.provider,cached.photoKey));
+      }
+    }catch{}
+  }
+  loadExternalMedia();
+  // Register the saved external option before the editor restores its state.
+  const cachedExternal=[...externalMedia.values()][0];
+  if(cachedExternal){
+    const button=document.createElement("button");
+    button.type="button";button.className="lm-ctrl-choice";
+    button.dataset.labChoice="photo";button.dataset.value=cachedExternal.photoKey;
+    const name=document.createElement("span");name.className="lm-ctrl-name";
+    name.textContent=String(cachedExternal.name).slice(0,100);
+    button.append(name);
+    button.addEventListener("click",()=>{
+      const select=by("labPhoto");
+      select.value=cachedExternal.photoKey;
+      select.dispatchEvent(new Event("change",{bubbles:true}));
+    });
+    document.querySelector(".lm-ctrl-photos")?.append(button);
+  }
   const formatNames={
     horizontal:"HORIZONTAL / 16:9",vertical:"VERTICAL / 9:16",
     quadrado:"QUADRADO / 1:1",editorial:"EDITORIAL / √2:1"
   };
   const formatRatio={horizontal:16/9,vertical:9/16,quadrado:1,editorial:Math.SQRT2};
   const mAspect=990.08/743.18;
-  const maxMScale=format=>Math.min(95,Math.floor(100*mAspect/formatRatio[format]));
-  let activePreset="tipografia",frame=0;
+  const maxMScale=()=>200;
+  // Escala editorial: 0–99 = elemento; 100 = superfície expandida.
+  // Os valores internos de 0–200 são preservados para não alterar projetos salvos.
+  const displayedMScale=value=>value>=200?100:Math.min(99,Math.round(value*99/199));
+  const storedMScale=value=>value>=100?200:Math.round(value*199/99);
+  // The expanded M leads new studies. Legacy defaults remain available to
+  // sanitize older projects without changing their authored presentation.
+  const defaultPreset='expandido';
+  presets.expandido={...presets.mascara,mScale:200,mPositionY:50,mExpandedPositionY:50,mContinuousVersion:1,mPresentation:'completo',guides:'nenhuma',bodyMode:'oculto'};
+  let activePreset=defaultPreset,frame=0;
   const copy=v=>({...v});
   function sanitize(data){
     const result=copy(presets.tipografia);
@@ -109,9 +179,11 @@
     for(const [key,id] of Object.entries(fields)){
       const el=by(id),value=data[key];
       if(numeric.has(key)){
-        const val=Number(value),min=Number(el.min),max=Number(el.max);
+        // O projeto aceita 1–140%. O controle anterior pode pertencer a outro
+        // formato; seus limites DOM não podem truncar o valor restaurado.
+        const val=Number(value),min=key==='mScale'?0:Number(el.min),max=key==='mScale'?200:Number(el.max);
         if(Number.isFinite(val))result[key]=Math.max(min,Math.min(max,val));
-      }else if(key==="title"||key==="body"){
+      }else if(key==="title"||key==="body"||key==="mCaption"){
         if(typeof value==="string")result[key]=value.slice(0,Number(el.maxLength)>0?el.maxLength:400);
       }else if(Array.from(el.options).some(option=>option.value===value)){
         result[key]=value;
@@ -120,11 +192,25 @@
     for(const [key,max] of [["kicker",80],["footerLeft",100],["footerRight",100]]){
       if(typeof data[key]==="string")result[key]=data[key].replace(/[\r\n]+/g," ").slice(0,max);
     }
+    result.titleFonts=Array.isArray(data.titleFonts)?data.titleFonts.slice(0,(result.title.match(/\S+/g)||[]).length).map(f=>["univers","perpetua"].includes(f)?f:null):[];
+    if(data.photoContrast===undefined)result.photoContrast=20;
+    // M antigo expandido não tinha escala editável; conservar sua aparência ao migrar.
+    if(data.mContinuousVersion!==1&&result.mPresentation==='completo'){
+      result.mScale=200;
+      result.mPositionY=Number.isFinite(Number(data.mExpandedPositionY))?Number(data.mExpandedPositionY):50;
+    }
+    result.mContinuousVersion=1;
+    result.mPresentation=result.mScale>=200?'completo':'elemento';
+    result.mExpandedPositionY=result.mPositionY;
     result.signature=sanitizeSignature(data.signature,data);
+    result.autoInkVersion=data.autoInkVersion===2?2:1;
     return result;
   }
-  let state=copy(presets.tipografia);
-  try{state=sanitize(JSON.parse(localStorage.getItem(storageKey)))}catch{}
+  let state=copy(presets[defaultPreset]);
+  try{const saved=JSON.parse(localStorage.getItem(storageKey));if(saved)state=sanitize(saved)}catch{}
+  // M's material survives a temporary "Sem M"; the visible application
+  // controls do not create another data model or change the document schema.
+  let lastMContent=state.mContent==="off"?(state.background==="photo"?"photo":"solid"):state.mContent;
   // Format-specific reading widths are genuine layout decisions, not zoom.
   // Switching aspect ratios recomposes the text and restores an author's
   // previous column width when they return to that format.
@@ -134,7 +220,8 @@
   const formatReadingWidths={horizontal:61,vertical:100,quadrado:90,editorial:90};
   const rememberedReadingWidths=new Map([[state.format,state.textWidth]]);
   const rememberedMScales=new Map([[state.format,state.mScale]]);
-  const previewImg=by("labAmbientPhoto"),maskImg=by("labMaskPhoto"),mark=by("labSignature");
+  let mScaleRange=null;
+  const previewImg=by("labAmbientPhoto"),maskImg=by("labMaskPhoto"),markerImg=by("labMarkerPhoto"),mark=by("labSignature");
   const title=by("labRenderedTitle"),body=by("labRenderedBody"),copyArea=by("labCopy");
   const kicker=by("labKicker"),footerLeft=by("labFooterLeft"),footerRight=by("labFooterRight");
   const editorTabs=[];
@@ -152,38 +239,66 @@
     if(wrapper)wrapper.hidden=!visible;
   }
   function syncInputs(){
-    for(const [key,id] of Object.entries(fields))by(id).value=String(state[key]);
+    for(const [key,id] of Object.entries(fields)){
+      const input=by(id);if(numeric.has(key))input.step=Number.isInteger(state[key])?'1':'any';
+      input.value=String(key==='mScale'?displayedMScale(state[key]):state[key]);
+    }
     const markerActive=state.marker!=="none" && !(state.mContent!=="off"&&state.mPresentation==="completo");
     const mActive=state.mContent!=="off";
-    const blurBackdrop=mActive||markerActive;
-    const backgroundPhoto=state.background==="photo"||blurBackdrop;
-    const mPhoto=state.mContent==="photo";
-    const activeImage=backgroundPhoto||mPhoto;
+    const backgroundPhoto=state.background==="photo"||state.mContent==="photo";
+    const activeImage=backgroundPhoto;
+    by("labPhotoEffects").hidden=!activeImage;
+    by("labPhotoEffect").disabled=!activeImage;
+    by("labPhotoBlur").disabled=!activeImage;
+    by("labPhotoGlassField").hidden=!activeImage||state.photoEffect!=="glass";
+    by("labPhotoGlass").disabled=!activeImage||state.photoEffect!=="glass";
     const backdropContext=by("labBackdropContext");
-    if(backdropContext)backdropContext.textContent=blurBackdrop?
-      "M ou marcadores ativos: fundo automático com a mesma fotografia desfocada. Cor e fotografia selecionadas são preservadas para quando o M for desligado.":
-      "Sem M nem marcadores: o fundo segue a escolha de cor ou fotografia.";
+    if(backdropContext)backdropContext.textContent=backgroundPhoto?
+      markerActive?"Mesma fotografia, duas nitidezes. Os marcadores recortam a variante escolhida; o restante recebe a variante oposta.":
+      state.mContent==="photo"?"A mesma fotografia ocupa o M e o fundo, sem preenchimentos sólidos.":"A fotografia permanece nítida, salvo ajuste pelos marcadores.":
+      "Composição de cor: M sólido e marcadores cromáticos disponíveis.";
     for(const key of ["photo","focusX","focusY"])by(fields[key]).disabled=!activeImage;
     const fullM=mActive&&state.mPresentation==="completo";
     by("labMPresentationField").hidden=false;
-    by("labMPresentation").disabled=!mActive;
-    by("labMScale").disabled=!mActive||fullM;
+    // Choosing Elemento or Completo also enables the M from "Sem M".
+    by("labMPresentation").disabled=false;
+    by("labMScale").disabled=!mActive;
     by("labMPresentationHint").textContent=!mActive?
-      "Ative o M para escolher sua aparição.":
+      "Selecione Expandido ou Elemento para aplicar o M.":
       fullM?
-      "Completo: M com 100% da altura do canvas, com proporção preservada. A escala anterior fica salva para Elemento.":
+      "Expandido: ocupa toda a altura da página, com proporção preservada. O recorte acompanha o formato.":
       "Elemento: M inteiro, centralizado e com escala ajustável.";
     by("labMScale").closest(".lm-m-scale-field").dataset.scaleLocked=String(fullM);
-    by("labColor").disabled=false;
+    by("labColor").disabled=state.background==="photo";
+    by("labInkColor").disabled=false;
     by("labMarker").disabled=fullM;
-    for(const id of ["labColor","labPhoto","labFocalPreview","labFocusX","labFocusY","labMScale","labMarker"])
-      setFieldVisible(id,true);
-    for(const key of ["margin","textWidth","titleScale","mScale","focusX","focusY"]){
-      by("lab"+key.charAt(0).toUpperCase()+key.slice(1)+"Value").textContent=state[key]+"%";
+    by("labMContentField").hidden=!mActive;
+    by("labOpenPhotoFromM").hidden=!(mActive&&backgroundPhoto);
+    // M material is independent from the surface: color or image in every format.
+    const solidChoice=document.querySelector('[data-lab-choice="mContent"][data-value="solid"]');
+    if(solidChoice)solidChoice.hidden=false;
+    by("labMContent").querySelector('option[value="solid"]').disabled=false;
+    const focusField=by("labMarkerFocusField");
+    if(focusField)focusField.hidden=!(markerActive&&backgroundPhoto);
+    by("labMarkerFocus").disabled=!(markerActive&&backgroundPhoto);
+    // Progressive disclosure: only relevant controls occupy inspector space.
+    // Markers are independent of the central M, except in Completo.
+    setFieldVisible("labColor",state.background==="color");
+    for(const id of ["labPhoto","labFocalPreview","labFocusX","labFocusY","labPhotoContrast"])setFieldVisible(id,activeImage);
+    setFieldVisible("labMScale",mActive);
+    setFieldVisible("labMarker",!fullM);
+    for(const key of numeric){
+      by("lab"+key.charAt(0).toUpperCase()+key.slice(1)+"Value").textContent=(key==='mScale'?displayedMScale(state[key]):state[key])+"%";
       const precision=by("labPrecision-"+key);
       if(precision){
-        precision.value=state[key];
+        precision.value=key==='mScale'?displayedMScale(state[key]):state[key];
+        precision.min=by(fields[key]).min;precision.max=by(fields[key]).max;
+        precision.step=by(fields[key]).step;
         precision.disabled=by(fields[key]).disabled;
+      }
+      const slider=by(fields[key]),limits=slider.nextElementSibling;
+      if(limits?.classList.contains('lm-ctrl-range-limits')){
+        limits.firstElementChild.textContent=slider.min+'%';limits.lastElementChild.textContent=slider.max+'%';
       }
     }
 
@@ -192,7 +307,9 @@
     document.querySelectorAll("[data-lab-choice]").forEach(button=>{
       const key=button.dataset.labChoice;
       const select=by(fields[key]);
-      button.setAttribute("aria-pressed",String(state[key]===button.dataset.value));
+      button.setAttribute("aria-pressed",String(key==="mPresentation"
+        ? mActive&&state.mPresentation===button.dataset.value
+        : String(state[key])===button.dataset.value));
       button.disabled=Boolean(select&&select.disabled);
     });
     for(const [key,id] of Object.entries(fields)){
@@ -234,30 +351,63 @@
     const next={...state};
     for(const [key,id] of Object.entries(fields)){
       const value=by(id).value;
-      next[key]=numeric.has(key)?Number(value):value;
+      next[key]=numeric.has(key)?(key==='mScale'?storedMScale(Number(value)):Number(value)):value;
     }
     state=sanitize(next);
   }
   function save(){
+    window.dispatchEvent(new CustomEvent("labmattar:composition-change",{detail:{persist:false}}));
+    if(window.LabPages?.persist)return window.LabPages.persist();
     try{
       localStorage.setItem(storageKey,JSON.stringify(state));
       by("labSaveState").textContent="Configuração salva neste navegador / não publicada.";
     }catch{by("labSaveState").textContent="Rascunho local / armazenamento indisponível.";}
   }
+  function titleTokens(){return state.title.match(/\S+/g)||[];}
+  function wordFont(index,lineIndex,lineCount){return state.titleFonts[index]||
+    (state.type==="perpetua"||state.type==="alternada"&&lineIndex===Math.min(1,lineCount-1)?"perpetua":"univers");}
+  function syncTitleWords(){
+    const list=by("labTitleWords");if(!list)return;list.replaceChildren();
+    let index=0;const lines=state.title.replace(/\r/g,"").split("\n").map(s=>s.trim()).filter(Boolean);
+    lines.forEach((line,lineIndex)=>{for(const token of line.match(/\S+/g)||[]){
+      const n=index++,font=wordFont(n,lineIndex,lines.length),button=document.createElement("button");
+      button.type="button";button.textContent=token;button.dataset.font=font;button.dataset.wordIndex=String(n);
+      button.setAttribute("aria-label",token+" / "+(font==="perpetua"?"Perpetua":"Univers")+" / alternar fonte");
+      button.setAttribute("aria-pressed",String(font==="perpetua"));
+      button.addEventListener("click",()=>{
+        while(state.titleFonts.length<=n)state.titleFonts.push(null);
+        state.titleFonts[n]=font==="perpetua"?"univers":"perpetua";renderTitleLines();syncTitleWords();requestMeasurement();save();
+      });list.append(button);
+    }});
+  }
+  function remapTitleFonts(before,after,previous=state.titleFonts){
+    const a=before.match(/\S+/g)||[],b=after.match(/\S+/g)||[],old=previous||[];
+    const lengths=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+    for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)
+      lengths[i][j]=a[i]===b[j]?lengths[i+1][j+1]+1:Math.max(lengths[i+1][j],lengths[i][j+1]);
+    const next=Array(b.length).fill(null);let i=0,j=0;
+    while(i<a.length&&j<b.length){if(a[i]===b[j]){next[j]=old[i]||null;i++;j++;}
+      else if(lengths[i+1][j]>=lengths[i][j+1])i++;else j++;}
+    while(next.length&&next.at(-1)===null)next.pop();state.titleFonts=next;
+  }
   function renderTitleLines(){
-    title.replaceChildren();
+    title.replaceChildren();let index=0;
     const lines=state.title.replace(/\r/g,"").split("\n").map(s=>s.trim()).filter(Boolean);
-    for(let i=0;i<lines.length;i++){
-      const span=document.createElement("span");
-      span.className="lm-lab-title-line";
-      if(state.type==="perpetua"||(state.type==="alternada"&&i===Math.min(1,lines.length-1)))
-        span.classList.add("perpetua");
-      span.textContent=lines[i];
-      title.append(span);
-    }
+    lines.forEach((line,i)=>{
+      const span=document.createElement("span");span.className="lm-lab-title-line";
+      if(state.type==="perpetua"||state.type==="alternada"&&i===Math.min(1,lines.length-1))span.classList.add("perpetua");
+      for(const token of line.match(/\s+|\S+/g)||[]){
+        if(/^\s+$/.test(token)){span.append(document.createTextNode(token));continue;}
+        const word=document.createElement("span"),font=wordFont(index++,i,lines.length);
+        word.className="lm-lab-title-word";word.dataset.font=font;
+        word.style.setProperty("font-family",font==="perpetua"?"var(--lm-type-perpetua)":"var(--lm-type-univers)","important");
+        word.style.setProperty("letter-spacing",font==="perpetua"?"var(--lm-type-title-perpetua-tracking)":"var(--lm-type-title-tracking)","important");
+        word.textContent=token;span.append(word);
+      }title.append(span);
+    });
   }
   function renderTitle(){
-    renderTitleLines();
+    renderTitleLines();syncTitleWords();
     body.textContent=state.body;
     body.hidden=state.bodyMode!=="visivel";
     kicker.textContent=state.kicker;
@@ -266,28 +416,34 @@
   }
   function render(){
     const mMax=maxMScale(state.format);
-    if(state.mPresentation!=="completo"&&state.mScale>mMax)state.mScale=mMax;
-    // An inactive scale control must not overwrite an Elemento value stored
-    // for another surface merely because Completo is selected now.
-    const visibleMax=state.mPresentation==="completo"?Math.max(mMax,state.mScale):mMax;
+    // 0–99%: vetor inteiro; 100%: fundo completo com dois vazados.
+    mScaleRange={format:state.format,min:0,max:100};
     const mScaleInput=by("labMScale");
-    mScaleInput.max=String(visibleMax);
+    mScaleInput.min="0";mScaleInput.max="100";
     const mPrecision=by("labPrecision-mScale");
-    if(mPrecision)mPrecision.max=String(visibleMax);
+    if(mPrecision){mPrecision.min="0";mPrecision.max="100";}
+    state.mPresentation=state.mScale>=200?"completo":"elemento";
+    state.mExpandedPositionY=state.mPositionY;
     syncInputs();
     board.dataset.format=state.format;
     board.dataset.mPresentation=state.mPresentation;
     const markerActive=state.marker!=="none" && !(state.mContent!=="off"&&state.mPresentation==="completo");
-    // The lower image is always the SAME selected photo with blur while an
-    // M (solid/photo) or its end markers are present. Keep the user's original
-    // background choice in state and restore it when those layers are absent.
-    const blurredBackdrop=markerActive||state.mContent!=="off";
-    const effectiveBackground=blurredBackdrop?"photo":state.background;
-    const backdrop=blurredBackdrop?"blur":state.background;
+    // Photo compositions use one photographic source in two variants.
+    // The marker mask chooses which region is sharp and which has blur.
+    // The M is a vector clipping region, never a solid substitute for photo.
+    const effectiveBackground=(state.background==="photo"||state.mContent==="photo")?"photo":"color";
+    const backdrop=effectiveBackground==="color"?"color":
+      markerActive?(state.markerFocus==="sharp"?"blur":"photo"):
+      state.mContent==="photo"?"blur":"photo";
     board.dataset.background=effectiveBackground;
     board.dataset.backdrop=backdrop;
     board.dataset.backgroundRequested=state.background;
-    board.dataset.markerBlur=String(markerActive);
+    if(!markerActive&&effectiveBackground==="photo"&&state.photoEffect!=="auto")board.dataset.backdrop="blur";
+    board.dataset.photoEffect=state.photoEffect;
+    board.style.setProperty("--lab-photo-blur-multiplier",String(state.photoBlur/50));
+    board.style.setProperty("--lab-glass-strength",String(state.photoEffect==="glass"?state.photoGlass/100:0));
+    board.dataset.markerBlur=String(markerActive&&effectiveBackground==="photo");
+    board.dataset.markerFocus=state.markerFocus;
     board.dataset.mContent=state.mContent;
     board.dataset.guide=state.guides;
     board.dataset.photoText="false";
@@ -295,22 +451,39 @@
     board.style.setProperty("--lab-pad",state.margin+"%");
     board.style.setProperty("--lab-text-width",state.textWidth+"%");
     board.style.setProperty("--lab-m-size",state.mScale+"%");
+    board.style.setProperty("--lab-m-scale-factor",String(state.mScale/200));
+    board.style.setProperty("--lab-m-element-fraction",String(state.mScale/199));
     board.style.setProperty("--lab-focus-x",state.focusX+"%");
     board.style.setProperty("--lab-focus-y",state.focusY+"%");
+    board.style.setProperty("--lab-photo-contrast",String(state.photoContrast/100));
     board.style.setProperty("--lab-m-x","50%");
     board.style.setProperty("--lab-m-y","50%");
     by("labMMarkers").dataset.marker=markerActive?state.marker:"none";
-    const [bg,ink]=effectiveBackground==="color"?palette[state.color]:["#111713","#f7f6f2"];
+    const bg=palette[state.color];
+    const automatic=effectiveBackground==="color"?
+      palette[state.autoInkVersion===1&&state.color==="red"?"black":automaticInk[state.color]]:palette.neutral;
+    const ink=state.inkColor==="auto"?automatic:palette[state.inkColor];
+    board.dataset.textColor=state.inkColor;
     board.style.setProperty("--lab-bg",bg);
     board.style.setProperty("--lab-ink",ink);
+    // Text color must not also repaint the solid M.
+    board.style.setProperty("--lab-m-ink",automatic);
+    updateInkContrast(effectiveBackground,ink);
     const src=photos[state.photo];
     previewImg.src=src;
     maskImg.src=src;
+    markerImg.src=src;
+    syncMarkerMask(markerActive&&effectiveBackground==="photo");
     mark.hidden=state.symbol==="none";
     if(!mark.hidden)mark.src="/identidade/"+state.symbol;
     renderTitle();
     // One canonical signature is assembled separately from the M image mask.
     window.LabSignatureComposer?.render(state.signature);
+    const caption=by("labMCaptionPreview");caption.textContent=state.mCaption;caption.hidden=state.mContent==="off"||state.mPresentation!=="elemento"||!state.mCaption.trim();
+    by("labMPositionField").hidden=state.mContent==="off";
+    by("labMExpandedPositionField").hidden=true;
+    const toggle=by("labMEnabled");if(toggle)toggle.checked=state.mContent!=="off";
+    const stateLabel=by("labMScaleState");if(stateLabel)stateLabel.textContent=state.mScale>=200?"EXPANDIDO":state.mScale>=140?"AMPLIADO":"ELEMENTO";
     // Do not carry the previous composition's fitted size into this one.
     title.style.removeProperty("font-size");
     body.style.removeProperty("font-size");
@@ -322,14 +495,100 @@
     get:()=>sanitizeSignature(state.signature),
     update:signature=>{
       state.signature=sanitizeSignature(signature);
+      window.LabPages?.setSignature?.(state.signature);
       activePreset="";
       render();
       save();
     }
   };
+  // Read-only bridge for the versioned production document.  The existing
+  // state remains the single source of truth; imports use its normal renderer
+  // and local-draft persistence rather than rewriting the canvas DOM.
+  window.addEventListener("labmattar:acervo-select",event=>{
+    const data=event.detail;
+    if(!data || !/^(google|dropbox|public|local)$/.test(data.provider) ||
+      !/^(ext|loc)-[a-z0-9]+$/.test(data.photoKey) ||
+      !(data.provider==="local"?/^data:image\/(?:webp|png|jpeg);base64,/.test(data.original||""):
+        data.provider==="public"?(data.original||"").startsWith("/api/acervo/public-media?"):
+        (data.original||"").startsWith("/api/acervo/media?")))return;
+    photos[data.photoKey]=data.original;
+    externalMedia.set(data.photoKey,data);
+    const input=by("labPhoto");
+    if(![...input.options].some(option=>option.value===data.photoKey))
+      input.add(new Option(data.name+" / "+data.provider,data.photoKey));
+    const name=escape=>String(escape).slice(0,100);
+    const buttons=document.querySelector(".lm-ctrl-photos");
+    if(buttons && !buttons.querySelector('[data-value="'+data.photoKey+'"]')){
+      const button=document.createElement("button");
+      button.type="button";button.className="lm-ctrl-choice";
+      button.dataset.labChoice="photo";button.dataset.value=data.photoKey;
+      const span=document.createElement("span");span.className="lm-ctrl-name";
+      span.textContent=name(data.name);button.append(span);
+      button.addEventListener("click",()=>{
+        input.value=data.photoKey;input.dispatchEvent(new Event("change",{bubbles:true}));
+      });
+      buttons.append(button);
+    }
+    if(data.provider!=="local")try{sessionStorage.setItem("lm-acervo-selected",JSON.stringify({
+      provider:data.provider,id:data.id,name:data.name,photoKey:data.photoKey,
+      ...(data.projectId?{projectId:data.projectId}:{})
+    }))}catch{}
+    if(!data.restore){
+      input.value=data.photoKey;
+      input.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+  });
+  window.LabProductionBridge={
+    snapshot:()=>({state:JSON.parse(JSON.stringify(state)),photoCatalog:{...photos}}),
+    restore:next=>{
+      state=sanitize(next);
+      mScaleRange=null;
+      rememberedReadingWidths.clear();
+      rememberedReadingWidths.set(state.format,state.textWidth);
+      rememberedMScales.clear();
+      rememberedMScales.set(state.format,state.mScale);
+      activePreset="";
+      render();
+      save();
+    }
+  };
+
+  function syncMarkerMask(active){
+    const overlay=by("labMarkerPhotoLayer");
+    if(!overlay)return;
+    if(!active){
+      overlay.style.removeProperty("-webkit-mask-image");
+      overlay.style.removeProperty("mask-image");
+      return;
+    }
+    const width=board.offsetWidth,height=board.offsetHeight;
+    if(width<=0||height<=0)return;
+    // Reuse the paths and viewBoxes of the actual marker SVG elements:
+    // no approximation, independent vector, or duplicated geometry.
+    const paths=[];
+    const boardRect=board.getBoundingClientRect();
+    const zoom=boardRect.width/width||1;
+    for(const svg of by("labMMarkers").querySelectorAll("svg")){
+      if(getComputedStyle(svg).display==="none")continue;
+      const view=svg.viewBox.baseVal;
+      const shape=svg.querySelector("path")?.getAttribute("d");
+      if(!shape||!view.width||!view.height)continue;
+      // O navegador já calculou o encaixe proporcional do SVG. Reutilizar
+      // essa matriz mantém a máscara fotográfica idêntica ao fragmento sólido.
+      const m=svg.querySelector('path').getScreenCTM();
+      if(!m)continue;
+      const matrix=[m.a/zoom,m.b/zoom,m.c/zoom,m.d/zoom,(m.e-boardRect.left)/zoom,(m.f-boardRect.top)/zoom];
+      paths.push('<path transform="matrix('+matrix.join(' ')+')" d="'+shape+'" fill="white"/>');
+    }
+    if(!paths.length)return;
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+paths.join("")+'</svg>';
+    const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+    overlay.style.setProperty("-webkit-mask-image",url);
+    overlay.style.setProperty("mask-image",url);
+  }
   function requestMeasurement(){
     if(frame)return;
-    frame=requestAnimationFrame(()=>{frame=0;measure()});
+    frame=requestAnimationFrame(()=>{frame=0;syncMarkerMask(board.dataset.markerBlur==="true");measure()});
   }
   function intersects(a,b){
     return a.width>0&&a.height>0&&b.width>0&&b.height>0&&
@@ -357,6 +616,19 @@
    * Validate the rendered title against the shared reading frame. If content
    * exceeds it, report the condition; never shrink an individual title.
    */
+  // Validate rendered words, excluding whitespace and the editing surface.
+  function textExceedsColumn(element){
+    const box=element.getBoundingClientRect();
+    const room=Math.max(.5,board.getBoundingClientRect().width*.001);
+    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+    for(let node=walker.nextNode();node;node=walker.nextNode()){
+      for(const word of node.data.matchAll(/\S+/g)){
+        const range=document.createRange();range.setStart(node,word.index);range.setEnd(node,word.index+word[0].length);
+        for(const rect of range.getClientRects())if(rect.width>0&&rect.height>0&&(rect.left<box.left-room||rect.right>box.right+room))return true;
+      }
+    }
+    return false;
+  }
   function fitTitleToReadingArea(){
     const reading=by("labReading");
     const kicker=reading.querySelector(".lm-lab-kicker");
@@ -372,6 +644,12 @@
     const column=copyArea.getBoundingClientRect();
     const kickerRect=kicker.getBoundingClientRect();
     const footerRect=footer.getBoundingClientRect();
+    if(!state.title.trim()&&(body.hidden||!state.body.trim())){
+      const info=by('labTitleFitInfo');
+      if(info){info.dataset.adjusted='false';info.textContent='Sem título ou corpo visível. Confira a legenda e as identificações na página.';}
+      board.dataset.typeFit='natural';
+      return {ok:true,adjusted:false,lowLegibility:false,emergency:false,requested,applied:requested};
+    }
     let ok=!!safe.width&&!!safe.height&&column.width>=4&&column.height>=1;
     if(ok){
       const gutter=safe.width*.012;
@@ -391,7 +669,7 @@
     }
     if(!body.hidden){
       const b=body.getBoundingClientRect();
-      if(body.scrollWidth>body.clientWidth+2||
+      if(textExceedsColumn(body)||
          b.left<safe.left-sideRoom||b.right>safe.right+sideRoom||
          b.top<safe.top-sideRoom||b.bottom>safe.bottom+sideRoom||
          b.bottom>footerRect.top-2)ok=false;
@@ -408,10 +686,83 @@
     return {ok,adjusted:false,lowLegibility:false,emergency:!ok,requested,applied:requested};
   }
 
+  // Expanded M is a full-page surface with only its two canonical notches cut out.
+  // Original SVG: 990.08 x 743.18. Scale the central profiles uniformly to height;
+  // never stretch their X coordinates to the page aspect ratio.
+  const expandedMGeometry=(width,height,position=50)=>{
+    const w=Math.max(1,width),h=Math.max(1,height),scale=h/743.18;
+    const cx=w/2,dy=(Number(position)-50)/50*h*.16;
+    const X=n=>Number((cx+(n-495.04)*scale).toFixed(4));
+    const Y=n=>Number((n*scale+dy).toFixed(4));
+    const top=[
+      "M",X(350.84),Y(-1200),"L",X(639.25),Y(-1200),"L",X(639.25),Y(0),
+      "C",X(623.31),Y(0),X(603.49),Y(11.15),X(595.21),Y(24.77),
+      "L",X(510.10),Y(164.82),
+      "C",X(501.82),Y(178.44),X(488.27),Y(178.44),X(479.99),Y(164.82),
+      "L",X(394.88),Y(24.77),
+      "C",X(386.60),Y(11.15),X(366.78),Y(0),X(350.84),Y(0),"Z"
+    ].join(" ");
+    const bottom=[
+      "M",X(284.17),Y(743.18),
+      "C",X(300.11),Y(743.18),X(323.84),Y(735.70),X(336.90),Y(726.56),
+      "L",X(471.30),Y(632.48),
+      "C",X(484.36),Y(623.34),X(505.73),Y(623.34),X(518.79),Y(632.48),
+      "L",X(653.19),Y(726.56),
+      "C",X(666.25),Y(735.70),X(689.98),Y(743.18),X(705.92),Y(743.18),
+      "L",X(705.92),Y(1900),"L",X(284.17),Y(1900),"Z"
+    ].join(" ");
+    return {
+      path:`M 0 0 H ${w} V ${h} H 0 Z ${top} ${bottom}`,
+      box:{x:0,y:0,w,h},viewBox:[0,0,w,h],rule:"evenodd"
+    };
+  };
+  window.LabExpandedMaskGeometry=expandedMGeometry;
+  function syncExpandedMMask(){
+    const mask=by("labMask");
+    if(state.mContent==="off"||state.mPresentation!=="completo"){
+      for(const prop of ["mask-image","-webkit-mask-image","mask-size",
+        "-webkit-mask-size","mask-repeat","-webkit-mask-repeat"])
+        mask.style.removeProperty(prop);
+      return;
+    }
+    const g=expandedMGeometry(board.offsetWidth,board.offsetHeight,state.mPositionY);
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${g.viewBox[2]} ${g.viewBox[3]}"><path fill="white" fill-rule="evenodd" d="${g.path}"/></svg>`;
+    const url=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    mask.style.setProperty("mask-image",url);
+    mask.style.setProperty("-webkit-mask-image",url);
+    mask.style.setProperty("mask-size","100% 100%");
+    mask.style.setProperty("-webkit-mask-size","100% 100%");
+    mask.style.setProperty("mask-repeat","no-repeat");
+    mask.style.setProperty("-webkit-mask-repeat","no-repeat");
+  }
+
   function alignMToCopy(){
-    if(state.mContent==="off")return;
+    syncExpandedMMask();
+    if(state.mContent==="off"||state.mPresentation==="completo")return;
+    // Eixo horizontal fixo e deslocamento vertical responsivo à área visível.
+    const mask=by("labMask"),caption=by("labMCaptionPreview");
+    const height=board.offsetHeight,pad=board.offsetWidth*state.margin/100;
+    const mHeight=mask.offsetHeight;
+    const room=Math.max(0,height-2*pad-mHeight);
+    const displacement=room>0?(state.mPositionY-50)/100*room:
+      (state.mPositionY-50)/50*height*.16;
+    const center=height/2+displacement;
     board.style.setProperty("--lab-m-x","50%");
-    board.style.setProperty("--lab-m-y","50%");
+    board.style.setProperty("--lab-m-y",center+"px");
+    if(!caption.hidden){
+      const gap=board.offsetWidth*.012;
+      caption.style.left=(mask.offsetLeft-mask.offsetWidth/2)+"px";
+      caption.style.width=Math.min(mask.offsetWidth,board.offsetWidth-2*pad)+"px";
+      caption.style.top=(center+mHeight/2+gap)+"px";
+    }
+  }
+
+  function alignTextBlock(){
+    const reading=by('labReading'),copy=reading.querySelector('.lm-lab-main-copy');
+    // Relative positioning moves the whole title/body group. Its typography,
+    // line spacing, width and gap are untouched, and 50% preserves the layout.
+    const room=Math.max(0,reading.clientHeight-copy.offsetHeight);
+    copy.style.top=((state.textPositionY/100-.5)*room)+'px';
   }
 
   function syncSolidContrast(){
@@ -436,7 +787,7 @@
       node.removeAttribute("aria-label");
     }
     overlay.replaceChildren(reading);
-    const w=mask.offsetWidth,h=mask.offsetHeight;
+    const w=parseFloat(getComputedStyle(mask).width),h=w/mAspect;
     const size=w+"px "+h+"px";
     const position=(mask.offsetLeft-w/2)+"px "+(mask.offsetTop-h/2)+"px";
     overlay.style.maskSize=size;
@@ -447,19 +798,23 @@
 
   function measure(){
     const titleFit=fitTitleToReadingArea();
+    alignTextBlock();
     alignMToCopy();
     syncSolidContrast();
     const backgroundPhoto=board.dataset.backdrop==="blur"||board.dataset.backdrop==="photo";
     const mPhoto=state.mContent==="photo";
     const hasPhoto=backgroundPhoto||mPhoto;
-    const textNodes=[...board.querySelectorAll(".lm-lab-kicker,.lm-lab-title-line,.lm-lab-bottom span")];
-    if(!body.hidden)textNodes.push(body);
+    const candidates=[...board.querySelectorAll(".lm-lab-kicker,.lm-lab-title-line,.lm-lab-bottom span,.lm-lab-signature-caption,#labMCaptionPreview")];
+    if(!body.hidden)candidates.push(body);
+    // Metadata hidden by the current signature is not visible copy.
+    const textNodes=candidates.filter(node=>node.textContent.trim()&&
+      getComputedStyle(node).visibility!=="hidden"&&node.getClientRects().length>0);
     board.dataset.photoText=String(backgroundPhoto&&textNodes.some(n=>n.textContent.trim()));
     const mask=by("labMask");
     const overlap=mPhoto&&
       textNodes.some(n=>rects(n).some(r=>intersects(r,mask.getBoundingClientRect())));
     // Footer and kicker are metadata, not the primary editorial column. They
-    // still receive the 20% photographic treatment, but do not create a false
+    // still receive the selected photographic treatment, but do not create a false
     // "separate image/text" conflict beside an otherwise intact title.
     const editorialText=[...board.querySelectorAll(".lm-lab-title-line")];
     if(!body.hidden)editorialText.push(body);
@@ -471,9 +826,12 @@
     const footerRect=board.querySelector(".lm-lab-bottom").getBoundingClientRect();
     const titleWide=title.scrollWidth>title.clientWidth+3||
       [...title.querySelectorAll(".lm-lab-title-line")].some(n=>n.scrollWidth>n.clientWidth+3);
-    const invalid=!titleFit.ok||titleWide||copyRect.left<rect.left-2||copyRect.right>rect.right+2||
+    const caption=by("labMCaptionPreview"),captionBox=caption.getBoundingClientRect();
+    const captionOverflow=!caption.hidden&&(captionBox.bottom>rect.bottom-state.margin*rect.width/100+2||caption.scrollWidth>caption.clientWidth+2);
+    const hasEditorial=Boolean(state.title.trim()||(!body.hidden&&state.body.trim()));
+    const invalid=captionOverflow||!titleFit.ok||hasEditorial&&(titleWide||copyRect.left<rect.left-2||copyRect.right>rect.right+2||
       copyRect.top<rect.top+1||copyRect.bottom>footerRect.top-6||
-      (!body.hidden&&body.scrollWidth>body.clientWidth+3);
+      (!body.hidden&&textExceedsColumn(body)));
     const collision=false;
     // The visual proof and its status must agree: an unintended overlap is
     // never an approved canvas, even if all text fits inside the page.
@@ -490,14 +848,16 @@
     status.dataset.state=invalid?"overflow":collision?"collision":titleFit.lowLegibility?"review":"ok";
     const treatment=by("labPhotoStatus");
     treatment.textContent=!hasPhoto?"SEM VÉU FOTOGRÁFICO":
-      backgroundPhoto&&mPhoto?"PRETO 20% / FUNDO + M":
-      mPhoto?"PRETO 20% / M":
-      "PRETO 20% / FUNDO";
+      backgroundPhoto&&mPhoto?"PRETO "+state.photoContrast+"% / FUNDO + M":
+      mPhoto?"PRETO "+state.photoContrast+"% / M":
+      "PRETO "+state.photoContrast+"% / FUNDO";
   }
   function applyPreset(key){
     if(!Object.prototype.hasOwnProperty.call(presets,key))return;
+    const signature=window.LabPages?.getSignature?.()||state.signature;
     state=copy(presets[key]);
-    state.signature=sanitizeSignature(state.signature);
+    mScaleRange=null;
+    state.signature=sanitizeSignature(signature||state.signature);
     rememberedReadingWidths.clear();
     rememberedReadingWidths.set(state.format,state.textWidth);
     rememberedMScales.clear();
@@ -505,6 +865,31 @@
     activePreset=key;
     render();save();
   }
+  const undoReset=by('labUndoReset');
+  window.addEventListener('labmattar:reset-availability',event=>{if(undoReset)undoReset.hidden=!event.detail.available;});
+  try{if(undoReset)undoReset.hidden=!localStorage.getItem(storageKey+'-before-reset');}catch{}
+  function requestReset(){
+    if(by('labPages')&&!window.LabPages){by('labSaveState').textContent='Aguarde a abertura das páginas antes de restaurar.';return;}
+    if(board.dataset.motionPlaying==='true'){by('labSaveState').textContent='Conclua a entrada dos textos antes de restaurar.';return;}
+    if(!confirm('Restaurar o estudo da página atual? Textos e ajustes serão substituídos. Se houver uma seção, seu fundo compartilhado também poderá mudar. Uma cópia da apresentação será guardada para desfazer.'))return;
+    if(window.LabPages){if(!window.LabPages.backupBeforeReset())return;}
+    else{
+      try{localStorage.setItem(storageKey+'-before-reset',JSON.stringify(state));if(undoReset)undoReset.hidden=false;}
+      catch{by('labSaveState').textContent='Não foi possível guardar a recuperação. Salve o projeto JSON antes de restaurar.';return;}
+    }
+    applyPreset(defaultPreset);
+  }
+  undoReset?.addEventListener('click',async()=>{
+    if(!confirm('Recuperar o estudo anterior à restauração? Isso substitui as alterações feitas depois dela.'))return;
+    try{
+      if(window.LabPages)await window.LabPages.undoReset();
+      else{
+        const previous=JSON.parse(localStorage.getItem(storageKey+'-before-reset')||'null');
+        if(!previous)throw Error('Não há restauração para desfazer.');
+        state=sanitize(previous);render();save();localStorage.removeItem(storageKey+'-before-reset');undoReset.hidden=true;
+      }
+    }catch(error){by('labSaveState').textContent='Recuperação não concluída / '+error.message;}
+  });
   /*
    * In-canvas editorial editing shares the inspector's state and local draft.
    * Never re-render the currently focused contenteditable on each keystroke:
@@ -525,7 +910,9 @@
   };
   const syncInlineValue=(editor)=>{
     const value=readInlineText(editor).slice(0,editor.limit);
+    if(editor.key==="title")remapTitleFonts(state.title,value);
     state[editor.key]=value;
+    if(editor.key==="title")syncTitleWords();
     const inspector=fields[editor.key]&&by(fields[editor.key]);
     if(inspector)inspector.value=value;
     activePreset="";
@@ -572,13 +959,13 @@
     });
     el.addEventListener("blur",()=>{
       if(!cancelled){
-        state[key]=readInlineText(editor).slice(0,editor.limit);
+        const next=readInlineText(editor).slice(0,editor.limit);if(key==="title")remapTitleFonts(state.title,next);state[key]=next;
       }
       const inspector=fields[key]&&by(fields[key]);
       if(inspector)inspector.value=state[key];
       // Only reconcile the editor being closed. A full render here could
       // reset the caret of another text layer receiving the next click.
-      if(key==="title")renderTitleLines();
+      if(key==="title"){renderTitleLines();syncTitleWords();}
       else el.textContent=state[key];
       board.removeAttribute("data-editing");
       activePreset="";
@@ -626,12 +1013,31 @@
   // One action model for the graphic controls and the original select fields.
   document.querySelectorAll("[data-lab-choice]").forEach(button=>{
     button.addEventListener("click",()=>{
-      const select=by(fields[button.dataset.labChoice]);
+      const key=button.dataset.labChoice;
+      const select=by(fields[key]);
       if(!select||select.disabled)return;
+      if(key==="mContent"){
+        if(state.mContent!=="off")lastMContent=state.mContent;
+        if(button.dataset.value!=="off")lastMContent=button.dataset.value;
+      }
+      // The three M applications are a single decision. Reuse the two
+      // existing native fields to preserve export, tests and saved projects.
+      if(key==="mPresentation"&&state.mContent==="off"){
+        by("labMContent").value=state.background==="photo"?"photo":lastMContent;
+      }
       select.value=button.dataset.value;
-      select.dispatchEvent(new Event("change",{bubbles:true}));
+      select.dispatchEvent(new Event(select.type==="range"?"input":"change",{bubbles:true}));
     });
   });
+  by("labOpenPhotoFromM")?.addEventListener("click",()=>{
+    const tab=document.querySelector('[data-mobile-module="fundo"]');
+    if(document.body.classList.contains("lm-studio-open"))tab?.click();
+    else by("labPhoto")?.closest(".lm-photo-library-field")?.scrollIntoView({block:"nearest",behavior:"smooth"});
+  });
+  document.querySelectorAll('[data-lab-center]').forEach(button=>button.addEventListener('click',()=>{
+    const slider=by(fields[button.dataset.labCenter]);
+    slider.value='50';slider.dispatchEvent(new Event('input',{bubbles:true}));
+  }));
   // Keep the original sliders as the source of truth, but allow exact integer
   // percentages in a compact numeric input. This makes one-percent edits
   // possible without adding separate scale controls or new design tokens.
@@ -681,15 +1087,12 @@
     labMargin:["Margem",
       "Define a área útil.",
       "O texto não ultrapassa esse limite."],
-    labColor:["Campo cromático",
-      "Escolhe a cor da superfície quando a composição não usa fotografia.",
-      "Papel e bege são neutros; verde e vermelho são acentos validados. Azul e marrom continuam em estudo."],
     labGuides:["Guias",
       "Exibem margens e divisões de construção.",
       "Não fazem parte da composição final."],
     labType:["Título",
       "Define o tratamento tipográfico.",
-      "Existe um único tipo de título."],
+      "Univers e Perpetua podem ser escolhidas por palavra, inclusive na mesma linha, sem criar outro tratamento de título."],
     labTitleScale:["Escala do título",
       "Ajusta o tamanho do título.",
       "O texto permanece dentro da área útil."],
@@ -705,24 +1108,57 @@
     labBodyInput:["Editar texto de leitura",
       "Edite o parágrafo no painel ou clique nele diretamente na página.",
       "A largura de leitura e os limites da superfície continuam aplicados durante a edição."],
+    labColor:["Cor do fundo",
+      "Escolhe um campo cromático entre as cores oficiais do manual, preto e branco.",
+      "Este controle fica disponível quando Fundo está configurado como Cor."],
+    labInkColor:["Cor do texto",
+      "Aplica a mesma cor a Título, Corpo e Detalhe, sem criar novos tratamentos tipográficos.",
+      "Padrão mantém o contraste recomendado. Se houver contraste baixo, a exportação pede confirmação como estudo."],
+    labPhotoEffect:["Tratamento da imagem",
+      "Padrão conserva a aparência anterior. Desfoque preserva as cores; Vidro acrescenta difusão luminosa e um reflexo suave.",
+      "O tratamento afeta somente a fotografia ou o vídeo. M, textos e símbolos mantêm a geometria original."],
+    labPhotoBlur:["Intensidade do desfoque",
+      "Ajuste de 0% a 100%, independentemente do véu preto usado para leitura.",
+      "Com seções ativas, o tratamento acompanha todas as páginas da mesma seção."],
+    labPhotoGlass:["Reflexo do vidro",
+      "Controla a luz suave da superfície, sem mudar a intensidade do desfoque.",
+      "O efeito permanece na camada fotográfica; texto, M e símbolos não são deformados."],
+    labPhotoContrast:["Tratamento de leitura",
+      "Ajusta a camada preta sobre a fotografia ou o vídeo quando há texto sobre a imagem.",
+      "Novas composições começam em 40%. Ajuste de 0% a 80% e confirme a leitura no enquadramento e tamanho finais."],
     labBackground:["Fundo",
-      "Define se a superfície usa cor ou fotografia.",
+      "Define se a superfície usa cor ou mídia visual (fotografia ou vídeo).",
       "O fundo é independente do M."],
-    labMContent:["M",
-      "Define se o M está ausente, sólido ou preenchido por fotografia.",
-      "O M permanece central e sua geometria não muda."],
-    labMPresentation:["Aparição do M",
-      "Elemento mantém o M inteiro e permite ajustar sua escala; Completo ocupa 100% da altura da superfície.",
-      "A escala configurada para Elemento é preservada ao alternar entre os modos."],
+    labMContent:["Conteúdo do M",
+      "Quando o fundo é cor, o M pode receber cor ou fotografia. Sobre fundo fotográfico, o M usa sempre a fotografia.",
+      "Os perfis de aplicação não alteram a geometria do vetor."],
+    labMPresentation:["Aplicação do M",
+      "Sem M desativa a forma; Elemento é uma composição secundária com escala, posição vertical e legenda; Completo ocupa 100% da altura da superfície.",
+      "O perfil de Elemento mantém sua escala quando você muda de modo."],
     labPhoto:["Fotografia",
-      "Escolha a imagem.",
-      "O enquadramento pode ser ajustado separadamente."],
+      "Escolha a fotografia de fundo. Vídeos do acervo também ocupam esta camada, preservando M e marcadores.",
+      "O mesmo enquadramento é usado por todas as camadas da composição."],
     labMarker:["Marcadores do M",
-      "Ativa a ponta superior, a ponta inferior ou as duas pontas como elementos de marcação da página.",
-      "Os marcadores derivam da mesma geometria do M e não alteram o eixo central."],
+      "Em fotografia, as pontas recortam a versão nítida ou desfocada da mesma imagem. Em cor, permanecem marcadores gráficos.",
+      "Os recortes usam a mesma geometria vetorial do M, sem blocos de cor sobre fotografia."],
+    labMarkerFocus:["Tratamento dos marcadores",
+      "Blur nos marcadores deixa o restante nítido. Nítido nos marcadores deixa o restante com blur.",
+      "As duas regiões utilizam a mesma fotografia e o mesmo ponto de enquadramento."],
     labMScale:["Escala do M",
-      "Ajusta o tamanho do M mantendo-o no eixo central da página.",
-      "A escala varia; posição central e proporção permanecem."],
+      "Ajusta o tamanho do M mantendo o eixo horizontal central da página.",
+      "A proporção permanece. Em Elemento, ajuste a altura pelo controle Posição vertical."],
+    labMPositionY:["Posição vertical do elemento",
+      "Move o M Elemento entre o alto e a base da área disponível.",
+      "A proporção e o eixo horizontal são preservados; a legenda acompanha o elemento."],
+    labMExpandedPositionY:["Posição vertical do M expandido",
+      "Move o M expandido sem alterar tamanho, proporção ou enquadramento da fotografia dentro dele.",
+      "50% mantém o centro recomendado. Ao deslocar, parte do M pode sair da página; a exceção é salva somente nesta página."],
+    labTextPositionY:["Posição vertical do bloco de texto",
+      "Move título e corpo juntos dentro da área útil, preservando entrelinhas e a distância entre os dois.",
+      "50% mantém o centro recomendado. As identificações dos cantos continuam na moldura da página."],
+    labMCaption:["Legenda do elemento",
+      "Acrescenta uma legenda opcional em Detalhe abaixo do M Elemento.",
+      "A legenda acompanha a borda esquerda do M. Confira o espaço disponível e a leitura no formato final."],
     labFocalPreview:["Enquadramento",
       "Clique ou arraste para escolher o foco.",
       "O ajuste atua apenas na fotografia."],
@@ -809,15 +1245,17 @@
     let header=field.querySelector(".lm-lab-field-title,.lm-lab-value-row,.lm-ctrl-signature-title,.lm-help-label-row");
     let buttonHost=header;
     if(header?.classList.contains("lm-lab-value-row")){
-      const label=header.querySelector("label");
+      const label=header.querySelector(":scope > label");
       buttonHost=document.createElement("span");
       buttonHost.className="lm-help-label-inline";
       if(label){header.insertBefore(buttonHost,label);buttonHost.append(label)}
+      else buttonHost=header.querySelector(":scope > .lm-help-label-inline")||header;
     }else if(header?.classList.contains("lm-ctrl-signature-title")){
-      const label=header.querySelector("label");
+      const label=header.querySelector(":scope > label");
       buttonHost=document.createElement("span");
       buttonHost.className="lm-help-label-inline";
       if(label){header.insertBefore(buttonHost,label);buttonHost.append(label)}
+      else buttonHost=header.querySelector(":scope > .lm-help-label-inline")||header;
     }else if(!header){
       const label=field.querySelector(":scope > label");
       buttonHost=document.createElement("div");
@@ -838,29 +1276,216 @@
       }
     }
   }
-  // The three illustrated examples are alternatives, not numbered steps.
-  // The original Construct / Compare / Validate guidance lives here.
+  // One guided help sequence for the entire Laboratory. Contextual ? buttons
+  // remain independent; reading the tour never edits the composition state.
   const overviewTrigger=by("labOverviewHelp");
-  if(overviewTrigger){
-    const wrapper=overviewTrigger.parentElement;
-    const panel=helpNode("section","lm-help-popover lm-help-popover-overview");
-    panel.id="labHelp-overview";
-    panel.hidden=true;
-    panel.setAttribute("role","region");
-    panel.setAttribute("aria-label","Como funciona o laboratório");
-    panel.append(helpNode("h4","lm-help-popover-title","Como usar este laboratório"));
-    panel.append(helpNode("p","lm-help-popover-effect",
-      "Escolha um exemplo, ajuste Página, Texto e Imagem / M e compare a prova ao lado. Os exemplos não são etapas obrigatórias."));
-    const guide=document.querySelector(".lm-lab-legend");
-    const limits=document.querySelector(".lm-lab-lead");
-    if(guide)panel.append(guide);
-    if(limits)panel.append(limits);
-    wrapper.append(panel);
-    overviewTrigger.addEventListener("click",e=>{
-      e.stopPropagation();
-      showHelp(overviewTrigger,panel);
+  const studioTourTrigger=by("labTourStudioHelp");
+  const tourTriggers=[overviewTrigger,studioTourTrigger].filter(Boolean);
+  const tourSteps=[
+    {
+      title:"Como funciona",
+      text:"Construa uma página com Superfície, M, Texto e Imagem. As ferramentas mudam o conteúdo e a apresentação, não as regras da identidade.",
+      rule:"Uma composição, uma régua e a mesma saída para prévia e exportação.",
+      target:".lm-composition-module-index"
+    },
+    {
+      title:"Superfície e margem",
+      text:"Escolha Horizontal, Vertical, Quadrado ou Editorial. A margem define a área útil e as guias ajudam a conferir os alinhamentos.",
+      rule:"Título, Corpo e Detalhe partem da mesma régua. O formato recompõe, não deforma.",
+      module:"superficie",
+      target:"#labFormat"
+    },
+    {
+      title:"M e geometria",
+      text:"Elemento mostra o M inteiro com escala própria. Completo ocupa toda a altura da página; os marcadores usam as pontas do mesmo vetor.",
+      rule:"Eixo central, proporções e matriz vetorial permanecem constantes.",
+      module:"m",
+      target:"#labMPresentation"
+    },
+    {
+      title:"Área de leitura",
+      text:"A coluna organiza o título e, quando ativado, o texto de leitura. A largura pode variar dentro das margens.",
+      rule:"Quebre linhas por palavras; não reduza a tipografia para esconder excessos.",
+      module:"texto",
+      target:"#labTextWidth"
+    },
+    {
+      title:"Título, Corpo e Detalhe",
+      text:"Título estabelece a hierarquia. Corpo apresenta a leitura contínua. Detalhe identifica, orienta e credita; suas informações são editadas em Assinatura.",
+      rule:"Apenas três tratamentos. Corpo e Detalhe seguem as escalas oficiais do índice de Tipografia.",
+      module:"texto",
+      target:"#labEditDetail"
+    },
+    {
+      title:"Imagem e contraste",
+      text:"Escolha cor, fotografia ou vídeo de fundo e ajuste o enquadramento. O M e os marcadores usam a mesma mídia, com regiões nítidas ou desfocadas.",
+      rule:"Tratamento preto ajustável sobre fotografia com texto. Nenhum fundo sólido é criado atrás dos marcadores fotográficos.",
+      module:"fundo",
+      target:"#labBackground"
+    },
+    {
+      title:"Revisar e exportar",
+      text:"Organize a apresentação em Páginas e use Revisar e exportar. Confira as páginas incluídas, escolha PDF, site HTML ou imagem PNG e ajuste a qualidade antes de baixar.",
+      rule:"PDF e site incluem a sequência. PNG inclui somente a página em edição. O formato de cada página é definido na montagem.",
+      target:"#labOpenDelivery"
+    }
+  ];
+  let tourIndex=-1;
+  let originalModule=null;
+  let tourReturnFocus=null;
+  let tourResizeFrame=0;
+  const tourSpotlight=helpNode("div","lm-help-tour-spotlight");
+  const tourBackdrop=helpNode("div","lm-help-tour-backdrop");
+  const tour=helpNode("section","lm-help-tour");
+  tour.id="labHelp-overview";
+  tour.setAttribute("role","dialog");
+  tour.setAttribute("aria-modal","true");
+  tour.setAttribute("aria-label","Ajuda guiada do Laboratório");
+  tour.setAttribute("aria-labelledby","labTourTitle");
+  tour.tabIndex=-1;
+  const tourProgress=helpNode("small","lm-help-tour-progress");
+  tourProgress.id="labTourProgress";
+  tourProgress.setAttribute("aria-live","polite");
+  const tourTitle=helpNode("h3","lm-help-tour-title");
+  tourTitle.id="labTourTitle";
+  const tourText=helpNode("p","lm-help-tour-copy");
+  const tourRule=helpNode("small","lm-help-tour-rule");
+  const tourActions=helpNode("div","lm-help-tour-actions");
+  const tourBack=helpNode("button","lm-help-tour-back","Voltar");
+  const tourNext=helpNode("button","lm-help-tour-next","Entendi");
+  const tourClose=helpNode("button","lm-help-tour-close","Fechar");
+  tourBack.id="labTourBack";
+  tourNext.id="labTourNext";
+  tourClose.id="labTourClose";
+  for(const button of [tourBack,tourNext,tourClose])button.type="button";
+  tourActions.append(tourBack,tourNext);
+  tour.append(tourProgress,tourTitle,tourText,tourRule,tourActions,tourClose);
+  tourSpotlight.hidden=true;
+  tourBackdrop.hidden=true;
+  tour.hidden=true;
+  document.body.append(tourBackdrop,tourSpotlight,tour);
+
+  const guidedTarget=step=>{
+    const node=document.querySelector(step.target);
+    if(!node)return null;
+    const field=node.closest(".lm-lab-field,.lm-ctrl-focus-field");
+    return field&&step.target!=="#labEditDetail"?field:node;
+  };
+  const showTourPosition=()=>{
+    if(tourIndex<0)return;
+    const step=tourSteps[tourIndex],target=guidedTarget(step);
+    if(!target)return;
+    const rect=target.getBoundingClientRect();
+    const margin=10;
+    const x=Math.max(margin,Math.min(window.innerWidth-margin,rect.left));
+    const y=Math.max(margin,Math.min(window.innerHeight-margin,rect.top));
+    tourSpotlight.style.left=x+"px";
+    tourSpotlight.style.top=y+"px";
+    tourSpotlight.style.width=Math.max(1,Math.min(window.innerWidth-margin-x,rect.width))+"px";
+    tourSpotlight.style.height=Math.max(1,Math.min(window.innerHeight-margin-y,rect.height))+"px";
+    const width=Math.min(360,window.innerWidth-24);
+    tour.style.width=width+"px";
+    const height=tour.getBoundingClientRect().height;
+    const spaceRight=window.innerWidth-rect.right;
+    const spaceLeft=rect.left;
+    let left=Math.max(12,(window.innerWidth-width)/2);
+    let top;
+    if(window.innerWidth>700&&spaceRight>=width+26){
+      left=rect.right+18;
+      top=Math.max(12,Math.min(window.innerHeight-height-12,rect.top));
+    }else if(window.innerWidth>700&&spaceLeft>=width+26){
+      left=rect.left-width-18;
+      top=Math.max(12,Math.min(window.innerHeight-height-12,rect.top));
+    }else{
+      top=rect.top>=height+24?rect.top-height-12:
+        Math.min(window.innerHeight-height-12,rect.bottom+12);
+      top=Math.max(12,top);
+    }
+    tour.style.left=left+"px";
+    // Scrolling or a disclosure can move the target outside the viewport.
+    // The help dialog must keep its close button reachable in that case.
+    tour.style.top=Math.max(12,Math.min(window.innerHeight-height-12,top))+"px";
+  };
+  const queueTourPosition=()=>{
+    if(tourIndex<0)return;
+    cancelAnimationFrame(tourResizeFrame);
+    tourResizeFrame=requestAnimationFrame(showTourPosition);
+  };
+  const closeTour=()=>{
+    if(tourIndex<0)return;
+    tourIndex=-1;
+    cancelAnimationFrame(tourResizeFrame);
+    tour.hidden=true;
+    tourBackdrop.hidden=true;
+    tourSpotlight.hidden=true;
+    for(const trigger of tourTriggers)trigger.setAttribute("aria-expanded","false");
+    if(originalModule&&document.body.classList.contains("lm-studio-open")){
+      const restore=document.querySelector('[data-mobile-module="'+originalModule+'"]');
+      if(restore&&restore.getAttribute("aria-pressed")!=="true")restore.click();
+    }
+    originalModule=null;
+    (tourReturnFocus||overviewTrigger)?.focus({preventScroll:true});
+    tourReturnFocus=null;
+  };
+  const renderTourStep=index=>{
+    if(index<0||index>=tourSteps.length)return;
+    tourIndex=index;
+    const step=tourSteps[index];
+    if(step.module&&document.body.classList.contains("lm-studio-open")){
+      const module=document.querySelector('[data-mobile-module="'+step.module+'"]');
+      if(module&&module.getAttribute("aria-pressed")!=="true")module.click();
+    }
+    tourProgress.textContent=String(index+1).padStart(2,"0")+" / "+String(tourSteps.length).padStart(2,"0");
+    tourTitle.textContent=step.title;
+    tourText.textContent=step.text;
+    tourRule.replaceChildren(helpNode("strong","", "REGRA / "),document.createTextNode(step.rule));
+    tourBack.hidden=index===0;
+    tourNext.textContent=index===tourSteps.length-1?"Concluir":"Entendi";
+    tour.hidden=false;
+    tourBackdrop.hidden=false;
+    tourSpotlight.hidden=false;
+    const target=guidedTarget(step);
+    if(target)target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    requestAnimationFrame(()=>{
+      queueTourPosition();
+      tourNext.focus({preventScroll:true});
     });
-  }
+  };
+  const startTour=()=>{
+    dismissHelp();
+    tourReturnFocus=document.activeElement;
+    const current=document.querySelector('.lm-composition-module-index [data-mobile-module][aria-pressed="true"]');
+    originalModule=current?.dataset.mobileModule||null;
+    for(const trigger of tourTriggers)trigger.setAttribute("aria-expanded","true");
+    renderTourStep(0);
+  };
+  for(const trigger of tourTriggers)trigger.addEventListener("click",e=>{
+    e.stopPropagation();
+    if(tourIndex>=0)closeTour();
+    else startTour();
+  });
+  tourBack.addEventListener("click",()=>renderTourStep(tourIndex-1));
+  tourNext.addEventListener("click",()=>{
+    if(tourIndex===tourSteps.length-1)closeTour();
+    else renderTourStep(tourIndex+1);
+  });
+  tourClose.addEventListener("click",closeTour);
+  tourBackdrop.addEventListener("click",closeTour);
+  document.addEventListener("keydown",e=>{
+    if(tourIndex<0)return;
+    if(e.key==="Escape"){e.preventDefault();closeTour();return;}
+    if(e.key==="ArrowLeft"){e.preventDefault();if(tourIndex>0)renderTourStep(tourIndex-1);return;}
+    if(e.key==="ArrowRight"){e.preventDefault();if(tourIndex<tourSteps.length-1)renderTourStep(tourIndex+1);else closeTour();return;}
+    if(e.key==="Tab"){
+      const buttons=[tourClose,...(!tourBack.hidden?[tourBack]:[]),tourNext];
+      const index=buttons.indexOf(document.activeElement);
+      if(e.shiftKey&&index<=0){e.preventDefault();buttons[buttons.length-1].focus();}
+      else if(!e.shiftKey&&index===buttons.length-1){e.preventDefault();buttons[0].focus();}
+    }
+  });
+  window.addEventListener("resize",queueTourPosition,{passive:true});
+  window.addEventListener("scroll",queueTourPosition,{passive:true});
+
   document.addEventListener("pointerdown",e=>{
     if(openHelp&&!openHelp.trigger.contains(e.target)&&!openHelp.panel.contains(e.target))dismissHelp();
   });
@@ -901,15 +1526,22 @@
     scale.className="lm-ctrl-range-limits";
     const min=document.createElement("span");
     const max=document.createElement("span");
-    min.textContent=input.min+"%";max.textContent=input.max+"%";
+    const unit=input.dataset.unit||'%';
+    min.textContent=input.min+unit;max.textContent=input.max+unit;
     scale.append(min,max);
     input.insertAdjacentElement("afterend",scale);
   }
+  by("labPhotoBlur").addEventListener("input",()=>{
+    if(by("labPhotoEffect").value==="auto")by("labPhotoEffect").value="blur";
+  });
   for(const id of Object.values(fields)){
     const el=by(id);
-    el.addEventListener(el.tagName==="TEXTAREA"||el.type==="range"?"input":"change",()=>{
-      const previousFormat=state.format,previousWidth=state.textWidth,previousMScale=state.mScale;
+    el.addEventListener(el.tagName==="TEXTAREA"||el.type==="range"||el.type==="text"?"input":"change",()=>{
+      const previousFormat=state.format,previousWidth=state.textWidth,previousMScale=state.mScale,previousTitle=state.title,previousFonts=[...state.titleFonts];
       readInputs();
+      if(id==="labTitleInput")remapTitleFonts(previousTitle,state.title,previousFonts);
+      if(id==="labType")state.titleFonts=[];
+      if(id==="labColor"||id==="labInkColor")state.autoInkVersion=2;
       if(id==="labFormat"&&state.format!==previousFormat){
         rememberedReadingWidths.set(previousFormat,previousWidth);
         rememberedMScales.set(previousFormat,previousMScale);
@@ -921,14 +1553,28 @@
         rememberedMScales.set(state.format,state.mScale);
       }
       if(id==="labMScale")rememberedMScales.set(state.format,state.mScale);
+      if(id==="labBackground"||id==="labPhoto")
+        window.dispatchEvent(new CustomEvent("labmattar:background-source-change",{detail:{kind:state.background==="color"?"color":"image"}}));
       if(id==="labTextWidth"||id==="labBackground"||id==="labMContent")
         rememberedReadingWidths.set(state.format,state.textWidth);
-      activePreset="";render();save();
+      activePreset="";render();
+      // A posição do M responde no próprio evento do slider, sem aguardar resize/RAF.
+      if(id==="labMPositionY"||id==="labMScale")alignMToCopy();
+      save();
     });
   }
+  // A interface simples opera o mesmo estado que os controles legados.
+  const enabled=by("labMEnabled");
+  enabled?.addEventListener("change",()=>{
+    if(state.mContent!=="off")lastMContent=state.mContent;
+    const select=by("labMContent");
+    select.value=enabled.checked?(lastMContent==="off"?(state.background==="photo"?"photo":"solid"):lastMContent):"off";
+    select.dispatchEvent(new Event("change",{bubbles:true}));
+  });
   document.querySelectorAll("[data-lab-preset]").forEach(b=>
     b.addEventListener("click",()=>applyPreset(b.dataset.labPreset)));
-  by("labReset").addEventListener("click",()=>applyPreset("tipografia"));
+  by("labTitleWordsReset").addEventListener("click",()=>{state.titleFonts=[];renderTitleLines();syncTitleWords();requestMeasurement();save();});
+  by("labReset").addEventListener("click",requestReset);
   const obs=new ResizeObserver(requestMeasurement);
   obs.observe(board);
   document.fonts.ready.then(requestMeasurement);
@@ -938,3 +1584,4 @@
   window.addEventListener("resize",requestMeasurement,{passive:true});
   render();
 })();
+

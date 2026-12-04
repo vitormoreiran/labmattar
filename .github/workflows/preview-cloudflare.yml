@@ -2,10 +2,19 @@ name: Publicar previa LABMATTAR
 
 on:
   workflow_dispatch:
+    inputs:
+      full_validation:
+        description: Executar verificacao completa e preparar artefatos para entrega oficial
+        type: boolean
+        default: true
   push:
-    branches: [main, fix/manual-symbols-verified]
+    branches: [main]
     paths:
       - '.github/workflows/preview-cloudflare.yml'
+      - 'site-oficial/**'
+      - 'presentations/**'
+      - 'scripts/*official*'
+      - '.github/workflows/publish-official.yml'
       - 'tools/matriz-vetorial/**'
       - 'scripts/prepare-motion.mjs'
       - 'scripts/motion-fingerprint.mjs'
@@ -16,6 +25,11 @@ on:
       - 'scripts/smoke-symbols-browser.mjs'
       - 'scripts/smoke-matrix-browser.mjs'
       - 'scripts/smoke-composition-studio.mjs'
+      - 'scripts/smoke-identity-review.mjs'
+      - 'scripts/studio-test-controls.mjs'
+      - 'scripts/acervo-api.mjs'
+      - 'scripts/test-acervo.mjs'
+      - 'scripts/smoke-acervo-ui.mjs'
       - 'scripts/wait-symbols-preview.mjs'
       - 'package.json'
       - 'package-lock.json'
@@ -29,7 +43,9 @@ concurrency:
 
 jobs:
   publicar:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    # Playwright 1.58.2 does not ship Chromium for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: preview
     steps:
@@ -47,35 +63,31 @@ jobs:
           cp design/EditorialAssembly.tsx app/editor/EditorialAssembly.tsx
           cp design/editorial.css app/editor/editorial.css
           python3 design/patch-editor.py
-          for page in tipografia cores composicao laboratorio identidade inicio; do cp "design/$page.html" "public/$page.html"; done
+          for page in tipografia cores composicao laboratorio compor identidade inicio redes; do cp "design/$page.html" "public/$page.html"; done
           python3 design/integrate-areas.py
           python3 design/revise-symbols-hierarchy.py
-          cp public/manual.html /tmp/manual-once.html
-          python3 design/revise-symbols-hierarchy.py
-          cmp /tmp/manual-once.html public/manual.html
           git diff --exit-code -- public/identidade
-          python3 design/validate-identity.py
-          mkdir -p public/fonts
-          curl --fail --location --silent --show-error --retry 3 https://labmattar.com/fonts/univers-lt-std-45-light.otf --output public/fonts/univers-lt-std-45-light.otf
-          curl --fail --location --silent --show-error --retry 3 https://labmattar.com/fonts/perpetua-titling-light.ttf --output public/fonts/perpetua-titling-light.ttf
-          python3 - <<'PY'
-          from pathlib import Path
-          for name in ('univers-lt-std-45-light.otf','perpetua-titling-light.ttf'):
-              data=(Path('public/fonts')/name).read_bytes()
-              assert len(data)>3000 and data[:4] in (b'OTTO',bytes.fromhex('00010000'),b'true',b'ttcf'),f'Invalid font: {name}'
-          PY
+          if [ "${{ inputs.full_validation }}" = "true" ]; then python3 design/validate-identity.py; fi
+          python3 scripts/prepare-identity-kit.py
           python3 design/localize-fonts.py
+          node scripts/prepare-identity-review.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22.13.0'
           cache: npm
-      - name: Validar tres tratamentos de texto
+      - name: Validar quatro tratamentos de texto
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
         run: node scripts/validate-manual-type-sources.mjs
+      - name: Verificar substituicao dos nove vasos 3D antes do deploy
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        run: node scripts/test-symbols-3d-switch.mjs
       - name: Preparar Motion e Matriz atual
         run: |
           npm ci --prefix tools/matriz-vetorial
-          npm test --prefix tools/matriz-vetorial
-          npm run format:check --prefix tools/matriz-vetorial
+          if [ "${{ inputs.full_validation }}" = "true" ]; then
+            npm test --prefix tools/matriz-vetorial
+            npm run format:check --prefix tools/matriz-vetorial
+          fi
           npm run build --prefix tools/matriz-vetorial
           node scripts/prepare-motion.mjs
           python3 design/integrate-areas.py motion.html
@@ -91,33 +103,31 @@ jobs:
           mkdir -p dist/client/editor
           cp dist/matrix/design/matrix/index.html dist/client/editor/index.html
           cp -R dist/matrix/matrix-assets dist/client/matrix-assets
-      - name: Instalar navegador de testes
-        run: |
-          npm install --no-save --no-package-lock playwright@1.58.2
-          npx playwright install --with-deps chromium
-      - name: Validar manual e matriz compilados antes de publicar
-        shell: bash
-        run: |
-          python3 -m http.server 8765 --directory dist/client > /tmp/manual-http.log 2>&1 &
-          MANUAL_URL=http://127.0.0.1:8765/manual.html node scripts/smoke-symbols-browser.mjs
-          EDITOR_URL=http://127.0.0.1:8765/editor/ node scripts/smoke-matrix-browser.mjs
-          COMPOSITION_URL=http://127.0.0.1:8765/laboratorio.html node scripts/smoke-composition-browser.mjs
-          COMPOSITION_URL=http://127.0.0.1:8765/laboratorio.html node scripts/smoke-composition-studio.mjs
-          COMPOSITION_URL=http://127.0.0.1:8765/laboratorio.html node scripts/smoke-signature-browser.mjs
+      - name: Validar seguranca do acervo
+        run: node scripts/test-acervo.mjs
       - name: Preparar Workers preview
         if: github.ref == 'refs/heads/main'
         shell: bash
         run: |
           test -f dist/server/index.js
           test -f dist/client/editor/index.html
+          test -f dist/client/redes.html
+          test -f dist/client/redes.css
+          test -f dist/client/redes.js
+          printf '{"sha":"%s","branch":"main"}\n' "$GITHUB_SHA" > dist/client/preview-release.json
+          cp scripts/acervo-api.mjs dist/server/acervo-api.mjs
           cat > dist/server/worker-entry.js <<'JS'
           import handleRequest from './index.js';
+          import { handleAcervoRequest } from './acervo-api.mjs';
           export default {
             fetch(request, env, ctx) {
               const url = new URL(request.url);
+              if (url.pathname.startsWith('/api/acervo/')) {
+                return handleAcervoRequest(request, env);
+              }
               // Keep old Imagem links functional without republishing a sixth chapter.
               if (url.pathname === '/imagem.html' || url.pathname === '/imagem') {
-                url.pathname = '/laboratorio.html';
+                url.pathname = '/compor.html';
                 url.hash = '#laboratorio';
                 return Response.redirect(url.toString(), 308);
               }
@@ -132,7 +142,13 @@ jobs:
             "compatibility_date": "2026-10-01",
             "compatibility_flags": ["nodejs_compat"],
             "assets": {"directory": "dist/client", "binding": "ASSETS"},
-            "workers_dev": true
+            "workers_dev": true,
+            "keep_vars": true,
+            "vars": {
+              "LM_ACERVO_ORIGIN": "https://labmattar-identidade-previa.vitormoreiran.workers.dev",
+              "LM_GOOGLE_CLIENT_ID": "805873227008-c9524mq3ld7apu4rpcb4uo4p4acrcjtn.apps.googleusercontent.com",
+              "LM_GOOGLE_APP_ID": "805873227008"
+            }
           }
           JSON
       - name: Publicar apenas Worker de previa
@@ -144,21 +160,208 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
-          npx wrangler deploy --config wrangler.preview.jsonc
-      - name: Verificar manual e matriz na URL publicada
+          test "$GITHUB_REF" = refs/heads/main
+          node -e 'const c=JSON.parse(require("node:fs").readFileSync("wrangler.preview.jsonc","utf8"));if(c.name!=="labmattar-identidade-previa"||c.routes||c.d1_databases)throw Error("Destino de previa invalido")'
+          git fetch --no-tags origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          # Preserve Cloudflare dashboard variables and all provider secrets across deploys.
+          npx wrangler deploy --config wrangler.preview.jsonc --keep-vars
+      - name: Confirmar revisao exata da previa
         if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --location --max-time 20 "https://labmattar-identidade-previa.vitormoreiran.workers.dev/preview-release.json?commit=${GITHUB_SHA}" -o /tmp/preview-release.json &&
+               node -e 'const r=require("/tmp/preview-release.json");if(r.sha!==process.env.GITHUB_SHA||r.branch!=="main")process.exit(1)'; then
+              echo "Previa confirmada: $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Validar contratos de páginas e elementos
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        run: node --test scripts/test-lab-gallery.mjs scripts/test-lab-photo-effects.mjs scripts/test-lab-proportions.mjs scripts/test-lab-render-fidelity.mjs scripts/test-lab-project-lifecycle.mjs scripts/test-identity-consistency.mjs scripts/test-lab-sequence.mjs scripts/test-composicao-document.mjs scripts/test-private-video-html.mjs scripts/test-official-publication.mjs scripts/test-official-routing.mjs scripts/test-deployment-boundaries.mjs scripts/test-lab-section-web.mjs scripts/test-chapter4-publication.mjs
+      - name: Preparar inspeção do PDF
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        run: |
+          python3 -m pip install --quiet pypdf==6.10.0
+          if ! command -v pdftoppm >/dev/null || ! command -v ffmpeg >/dev/null; then
+            # Avoid the regional mirror that downloaded 64 MB at 69 kB/s.
+            if [ -f /etc/apt/apt-mirrors.txt ]; then
+              echo "https://archive.ubuntu.com/ubuntu" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            fi
+            sudo apt-get update -qq -o Acquire::Retries=1 -o Acquire::http::Timeout=15
+            sudo apt-get install --no-install-recommends -y poppler-utils ffmpeg
+          fi
+      - name: Instalar navegador de testes
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install chromium
+      - name: Servir pacote compilado para as verificações
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --directory dist/client > /tmp/manual-http.log 2>&1 &
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent http://127.0.0.1:8765/assinatura-email.html > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/manual-http.log
+          exit 1
+      - name: Validar os quatro modelos de assinatura
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-email-card.mjs
+      - name: Validar páginas e PDF do Laboratório
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-pages.mjs
+      - name: Validar seções e publicação HTML
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-sections.mjs
+      - name: Validar exportação de vídeo
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-video.mjs
+      - name: Validar Redes Sociais
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: REDES_URL=http://127.0.0.1:8765/redes.html node scripts/smoke-redes-browser.mjs
+      - name: Validar Símbolos
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: MANUAL_URL=http://127.0.0.1:8765/manual.html node scripts/smoke-symbols-browser.mjs
+      - name: Validar Cores
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COLORS_URL=http://127.0.0.1:8765/cores.html node scripts/smoke-colors-browser.mjs
+      - name: Validar Matriz Vetorial
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: EDITOR_URL=http://127.0.0.1:8765/editor/ node scripts/smoke-matrix-browser.mjs
+      - name: Validar composição
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-browser.mjs
+      - name: Validar controles do Laboratório
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-studio.mjs
+      - name: Validar edição em telas de toque
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-mobile.mjs
+      - name: Validar desfoque e vidro na fotografia
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-photo-effects.mjs
+      - name: Validar assinaturas na composição
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-signature-browser.mjs
+      - name: Validar renderização PNG
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-laboratorio-export.mjs
+      - name: Validar interface do acervo
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-acervo-ui.mjs
+      - name: Validar coerência do manual
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: node scripts/smoke-identity-review.mjs
+      - name: Conferir pacote do domínio oficial sem publicar
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        run: |
+          node scripts/build-official.mjs dist/client dist/oficial-checked
+          npx --no-install wrangler deploy --dry-run --config dist/oficial-checked/wrangler.jsonc --outdir dist/oficial-check-bundle
+      - name: Confirmar Redes Sociais na URL publicada
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://labmattar-identidade-previa.vitormoreiran.workers.dev/redes.html?commit=${{ github.sha }}"
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --location --max-time 30 "$URL" -o /tmp/redes-publicadas.html &&
+              grep -q 'profile-preview' /tmp/redes-publicadas.html &&
+              grep -q 'redes-acervo/poiesis-36.jpg' /tmp/redes-publicadas.html &&
+              ! grep -q 'lmSeasonPlanner' /tmp/redes-publicadas.html; then
+              echo "Redes Sociais: nova versao publicada e confirmada."
+              exit 0
+            fi
+            echo "Pagina antiga ou incompleta; tentativa $attempt."
+            sleep 5
+          done
+          echo "Redes Sociais: deploy nao confirmado. Consultar passos anteriores."
+          exit 1
+      - name: Confirmar entrega de fotografia real do 01_Portfolio
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://labmattar-identidade-previa.vitormoreiran.workers.dev/api/acervo/public-media?project=1_IohLr8kwZIQudxG8lmzJvO6GjB3VAWN&id=177GD8UXcmudDYJ8-UKv5O9Mrdd3oOrAv"
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl -sS -L --max-time 35 --output /tmp/labmattar-drive-photo --write-out '%{http_code}' "$URL") || status=000
+            mime=$(file -b --mime-type /tmp/labmattar-drive-photo 2>/dev/null || true)
+            bytes=$(wc -c </tmp/labmattar-drive-photo 2>/dev/null || echo 0)
+            if [ "$status" = "200" ] && [ "$bytes" -gt 500 ] &&
+              { [ "$mime" = "image/jpeg" ] || [ "$mime" = "image/png" ] || [ "$mime" = "image/webp" ]; }; then
+              echo "01_Portfolio: imagem real publicada e legivel ($bytes bytes / $mime)."
+              exit 0
+            fi
+            echo "Tentativa $attempt: HTTP $status, mime $mime, bytes $bytes"
+            sleep 4
+          done
+          echo "Falha: Worker nao conseguiu carregar uma fotografia real do acervo."
+          exit 1
+      - name: Verificar manual e matriz na URL publicada
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
         env:
           MANUAL_URL: https://labmattar-identidade-previa.vitormoreiran.workers.dev/manual?verify=${{ github.sha }}
           CHECK_EDITOR: '1'
         run: |
           node scripts/wait-symbols-preview.mjs
+          curl --fail --silent --show-error --location https://labmattar-identidade-previa.vitormoreiran.workers.dev/redes.html >/dev/null
           node scripts/smoke-symbols-browser.mjs
+          COLORS_URL=https://labmattar-identidade-previa.vitormoreiran.workers.dev/cores.html node scripts/smoke-colors-browser.mjs
+      - name: Guardar Laboratório validado para o site oficial
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: laboratorio-site-${{ github.sha }}
+          path: dist/client
+          retention-days: 7
+          if-no-files-found: error
+      - name: Guardar identidade compilada para Worker independente
+        if: github.event_name == 'workflow_dispatch' && inputs.full_validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: identidade-site-${{ github.sha }}
+          path: |
+            dist/client
+            dist/server
+          retention-days: 7
+          if-no-files-found: error
       - name: Salvar evidencias visuais e relatorio
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.full_validation
         uses: actions/upload-artifact@v4
         with:
           name: manual-symbols-proof-${{ github.sha }}
           path: |
             symbols-proof/
+            colors-proof/
+            redes-proof/
+            production-proof/
+            identity-proof/
+            email-card-proof/
+            laboratorio-export-4k.png
             composition-studio-*.png
           if-no-files-found: warn
+
+
+

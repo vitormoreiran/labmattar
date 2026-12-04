@@ -3,15 +3,70 @@ name: Validar Laboratorio de Composicao
 on:
   pull_request:
     paths:
+      - 'public/montar.html'
+      - 'public/lab-desk*'
+      - 'public/lab-project-library.mjs'
+      - 'scripts/test-lab-desk.mjs'
+      - 'scripts/smoke-lab-desk.mjs'
+      - 'public/apresentacoes/**'
+      - 'public/laboratorio-index.css'
+      - 'scripts/test-presentation-gallery.mjs'
+      - 'scripts/smoke-presentation-gallery.mjs'
+      - 'public/lab-story-*.mjs'
+      - 'public/presentation-models/**'
+      - 'scripts/test-lab-story-presets.mjs'
+      - 'public/composicao-story.css'
+      - 'public/composicao-pages.css'
+      - 'public/lab-presentation-export.mjs'
+      - 'tools/laboratorio-export/publication.mjs'
+      - 'scripts/test-lab-story.mjs'
+      - 'scripts/smoke-lab-story.mjs'
+      - 'public/lab-gallery-model.mjs'
+      - 'public/lab-gallery-ui.mjs'
+      - 'public/composicao-gallery.css'
+      - 'public/lab-section-web.mjs'
+      - 'tools/laboratorio-export/pdf.mjs'
+      - 'scripts/test-lab-gallery.mjs'
+      - 'scripts/smoke-lab-gallery.mjs'
+      - 'design/integrate-areas.py'
+      - 'design/revise-symbols-hierarchy.py'
+      - 'design/motion.html'
+      - 'public/motion.css'
+      - 'scripts/prepare-motion.mjs'
+      - 'scripts/smoke-symbols-browser.mjs'
       - 'design/composicao.html'
       - 'design/laboratorio.html'
+      - 'design/compor.html'
+      - 'public/laboratorio-index.css'
       - 'public/manual-composition-layout.css'
       - 'public/manual-layout.css'
       - 'design/manual-layout-contract.md'
+      - 'design/LABORATORIO_PRODUCAO_EXPORTACAO.md'
       - 'public/composicao-regras.css'
       - 'public/composicao-lab-controls.css'
       - 'public/composicao-lab.css'
       - 'public/composicao-lab.js'
+      - 'public/composicao-lab-export.js'
+      - 'public/composicao-lab-export.css'
+      - 'public/composicao-document.mjs'
+      - 'public/composicao-document-ui.mjs'
+      - 'public/composicao-pages-ui.mjs'
+      - 'public/lab-project-lifecycle.mjs'
+      - 'public/lab-video-export.mjs'
+      - 'public/lab-scene.mjs'
+      - 'public/lab-geometry.mjs'
+      - 'scripts/test-lab-photo-effects.mjs'
+      - 'scripts/smoke-lab-photo-effects.mjs'
+      - 'scripts/test-lab-proportions.mjs'
+      - 'scripts/smoke-lab-proportions.cjs'
+      - 'scripts/smoke-lab-vertical-position.cjs'
+      - 'scripts/test-lab-render-fidelity.mjs'
+      - 'scripts/smoke-lab-render-fidelity.mjs'
+      - 'public/lab-sequence.mjs'
+      - 'scripts/test-lab-project-lifecycle.mjs'
+      - 'scripts/smoke-lab-project-lifecycle.mjs'
+      - 'scripts/test-composicao-document.mjs'
+      - 'scripts/smoke-laboratorio-export.mjs'
       - 'public/composicao-lab-signature.js'
       - 'public/composicao-lab-signature.css'
       - 'scripts/smoke-signature-browser.mjs'
@@ -19,7 +74,14 @@ on:
       - 'public/composicao-studio.css'
       - 'public/composicao-editor-clean.css'
       - 'public/composicao-studio.js'
+      - 'public/composicao-acervo.js'
+      - 'public/composicao-acervo.css'
+      - 'scripts/acervo-api.mjs'
+      - 'scripts/test-acervo.mjs'
+      - 'scripts/smoke-acervo-ui.mjs'
       - 'scripts/smoke-composition-studio.mjs'
+      - 'scripts/smoke-lab-mobile.mjs'
+      - 'scripts/studio-test-controls.mjs'
       - 'scripts/smoke-composition-browser.mjs'
       - '.github/workflows/composition-browser.yml'
   workflow_dispatch:
@@ -29,20 +91,29 @@ permissions:
 
 jobs:
   browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validar contrato de documento v1
+        run: node --test scripts/test-lab-desk.mjs scripts/test-presentation-gallery.mjs scripts/test-lab-story-presets.mjs scripts/test-lab-story.mjs scripts/test-chapter4-publication.mjs scripts/test-lab-sequence.mjs scripts/test-lab-section-web.mjs scripts/test-lab-gallery.mjs scripts/test-lab-photo-effects.mjs scripts/test-lab-proportions.mjs scripts/test-lab-render-fidelity.mjs scripts/test-lab-project-lifecycle.mjs scripts/test-composicao-document.mjs scripts/test-approved-applications.mjs
       - name: Instalar navegador de testes
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
+          # The runner mirror timed out while fetching WebKit dependencies.
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            echo "https://archive.ubuntu.com/ubuntu" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
           npx playwright install --with-deps chromium webkit
       - name: Preparar pagina e fontes para teste local
         run: |
-          for page in tipografia cores composicao laboratorio identidade inicio; do cp "design/$page.html" "public/$page.html"; done
+          npm ci --prefix tools/matriz-vetorial
+          npm run build --prefix tools/matriz-vetorial
+          node scripts/prepare-motion.mjs
+          for page in tipografia cores composicao laboratorio compor identidade inicio redes; do cp "design/$page.html" "public/$page.html"; done
           python3 design/integrate-areas.py
           python3 design/revise-symbols-hierarchy.py
           python3 design/validate-identity.py
@@ -58,19 +129,47 @@ jobs:
           s=s.replace("https://labmattar.com/fonts/perpetua-titling-light.ttf","/fonts/perpetua-titling-light.ttf")
           p.write_text(s,encoding="utf-8")
           PY
+      - name: Preparar prova de quadros e PDF
+        run: |
+          command -v ffmpeg >/dev/null && command -v pdftoppm >/dev/null || sudo apt-get install --no-install-recommends -y ffmpeg poppler-utils
+          node scripts/prepare-lab-pdf.mjs
       - name: Testar composicoes no navegador
         run: |
           python3 -m http.server 8765 --directory public > /tmp/composicao-http.log 2>&1 &
-          COMPOSITION_URL=http://127.0.0.1:8765/laboratorio.html node scripts/smoke-composition-browser.mjs
-          COMPOSITION_URL=http://127.0.0.1:8765/laboratorio.html node scripts/smoke-composition-studio.mjs
-          COMPOSITION_URL=http://127.0.0.1:8765/laboratorio.html node scripts/smoke-signature-browser.mjs
-          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/laboratorio.html node scripts/smoke-signature-browser.mjs
-          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/laboratorio.html node scripts/smoke-composition-studio.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-desk.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-desk.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-presentation-gallery.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-presentation-gallery.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-story.mjs
+          STORY_SKIP_PDF=1 COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-story.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-gallery.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-gallery.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-mobile.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-mobile.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-photo-effects.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-photo-effects.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-proportions.cjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-vertical-position.cjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-render-fidelity.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-render-fidelity.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-project-lifecycle.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-project-lifecycle.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-browser.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-studio.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-signature-browser.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-laboratorio-export.mjs
+          COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-acervo-ui.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-signature-browser.mjs
+          COMPOSITION_BROWSER=webkit COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-studio.mjs
           mkdir -p public/vendor
           cp node_modules/gsap/dist/MorphSVGPlugin.js public/vendor/MorphSVGPlugin.js
           MANUAL_URL=http://127.0.0.1:8765/manual.html node scripts/smoke-symbols-browser.mjs
+          IDENTITY_URL=http://127.0.0.1:8765 node scripts/smoke-approved-applications.mjs
       - name: Salvar capturas para revisao visual
         if: always()
+        # A transient failure uploading optional screenshots must not override
+        # passing browser/visual-layout assertions in the preceding required step.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: composition-lab-visual-proof
@@ -78,4 +177,17 @@ jobs:
             composition-*.png
             laboratorio-*.png
             symbols-proof/
+            approved-proof/
+            lifecycle-proof/
+            fidelity-proof/
+            proportion-proof/
+            vertical-proof/
+            mobile-proof/
+            gallery-proof/
+            story-proof/
+            presentation-proof/
+            desk-proof/
           if-no-files-found: ignore
+
+
+

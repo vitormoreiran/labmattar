@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "status": "pendente-de-curadoria",
+  "source": null,
+  "poster": null,
+  "format": "16:9",
+  "direction": "Inserir o vídeo de apresentação final da identidade, sem controles ou interface incorporados. Opcionalmente indicar uma imagem de poster. Ambos os arquivos devem estar em public/. Reprodução iniciada pelo visitante; sem autoplay."
+}

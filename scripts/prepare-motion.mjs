@@ -31,16 +31,47 @@ for(const entry of entries){
   }
   assert.ok(ready||allowPending,`Export ausente ou desatualizado: ${entry.id}; use --allow-pending-exports somente para revisão local.`);
   await writeFile(path.join(projectsDirectory,`${entry.id}.json`),JSON.stringify(entry.project,null,2)+'\n');
-  catalog.push({id:entry.id,title:entry.title,status:entry.status,group:entry.group,duration:entry.duration,aspect:entry.project.aspect,cut:entry.cut??null,projectHash,video:ready?video:null,poster:ready?poster:null,project:`/motion/projects/${entry.id}.json`,editor:`/motion/matriz/index.html?roteiro=${entry.id}`});
+  catalog.push({id:entry.id,title:entry.title,status:entry.status,group:entry.group,duration:entry.duration,aspect:entry.project.aspect,cut:entry.cut??null,projectHash,video:ready?video:null,poster:ready?poster:null,width:record?.width??null,height:record?.height??null,sha256:record?.sha256??null,rendererHash:record?.rendererHash??null,project:`/motion/projects/${entry.id}.json`,editor:`/motion/matriz/index.html?roteiro=${entry.id}`});
 }
-function cards(group){return catalog.filter(entry=>entry.group===group).map(entry=>{
-  const duration=entry.duration.toLocaleString('pt-BR',{maximumFractionDigits:2});
-  const label=entry.status==='approved'?'Aprovado':'Em avaliação';
-  const ratio=entry.aspect.replace(':',' / ');
-  const content=entry.video?`<video controls playsinline preload="none" poster="${entry.poster}" aria-label="${esc(entry.title)}"><source src="${entry.video}" type="video/mp4"><a href="${entry.video}">Baixar vídeo</a></video>`:'<p class="detail">Prévia local: exportação pendente.</p>';
-  return `<article class="motion-card" data-motion-id="${entry.id}" data-status="${entry.status}"><p class="motion-status detail">${label}</p><h3>${esc(entry.title)}</h3><div class="motion-meta detail"><span>${duration} s · ${entry.aspect}</span>${entry.cut!==null?`<span>Corte sugerido: ${entry.cut.toLocaleString('pt-BR')} s em 1×</span>`:''}</div><div class="motion-frame" style="aspect-ratio:${ratio}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.project}" download>BAIXAR ROTEIRO JSON</a><a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
+function cards(ids){return ids.map(id=>catalog.find(entry=>entry.id===id)).map(entry=>{
+  const nativeSize=entry.video&&Number.isInteger(entry.width)&&entry.width>0&&Number.isInteger(entry.height)&&entry.height>0;
+  assert.ok(!entry.video||nativeSize,'Missing verified native video size: '+entry.id);
+  const ratio=nativeSize?`${entry.width} / ${entry.height}`:entry.aspect.replace(':',' / ');
+  const sizeLimit=nativeSize?`max-width:${entry.width}px;`:'';
+
+  const title=entry.displayTitle||entry.title;
+  const content=entry.video?`<video data-motion-ink data-motion-gallery data-motion-controls="false" muted loop playsinline preload="auto" poster="${entry.poster}" aria-label="${esc(title)}"><source src="${entry.video}" type="video/mp4"><a href="${entry.video}">Baixar vídeo</a></video>`:'<p class="detail">Prévia local: exportação pendente.</p>';
+  return `<article class="motion-card" data-motion-id="${entry.id}"><h3>${esc(title)}</h3><p class="motion-card-description">${esc(descriptions[entry.id])}</p><div class="motion-frame" style="aspect-ratio:${ratio};${sizeLimit}">${content}</div><div class="motion-links detail">${entry.video?`<a href="${entry.video}" download>BAIXAR MP4</a>`:''}<a href="${entry.editor}">EDITAR NA MATRIZ ↗</a></div></article>`;
 }).join('\n');}
-const gallery=`<section class="chapter lm-manual-section" id="roteiros"><div class="inner"><p class="eyebrow">02 / ASSINATURAS</p><h2 class="lm-manual-section-title">ROTEIROS PRONTOS</h2><p>Os três primeiros percursos estão aprovados. Acervo vira MATTAR e Abertura e fecho são estudos em avaliação. Reprodução, MP4 e projeto editável correspondem à mesma versão.</p><div class="motion-grid">${cards('assinaturas')}</div></div></section><section class="chapter lm-manual-section" id="transicoes"><div class="inner"><p class="eyebrow">03 / TRANSIÇÕES</p><h2 class="lm-manual-section-title">CONECTAR CONTEÚDOS</h2><p>Três testes em avaliação. Os pontos de corte indicam onde experimentar a troca A→B na edição; o ritmo deve ser validado com os conteúdos reais.</p><div class="motion-grid">${cards('transicoes')}</div></div></section>`;
+const descriptions={
+  'm-form':'O giro apresenta o perfil comum, no qual ocorre a transformação. O recipiente gira e retorna ao M.',
+  'mattar-rhythm':'As letras iniciam a transformação em tempos alternados e retornam em resposta umas às outras.',
+  'composition':'A transformação percorre as letras de MATTAR em sequência, preservando suas correspondências.',
+  'acervo-mattar':'Os recipientes dão lugar às letras até formar o logotipo completo.',
+  'abertura-fecho':'A assinatura alterna transformação e permanência do logotipo para abrir ou encerrar uma sequência.',
+  'perfil-corte':'O perfil do M marca a passagem para a próxima imagem, durante a transformação em recipiente.',
+  'passagem-bastao':'As letras se transformam em sucessão, criando uma passagem ritmada entre composições.',
+  'forma-intervalo':'O recipiente surge a partir de uma linha, gira e volta à linha; a passagem acontece durante o intervalo.'
+};
+const groups=[
+  {id:'roteiros',title:'SÍMBOLO EM MOVIMENTO',description:'O giro altera a orientação do volume; a transformação altera sua forma no perfil de correspondência. O M assume a forma de um recipiente e retorna à sua geometria original.',ids:['m-form']},
+  {id:'assinaturas',title:'ASSINATURAS ANIMADAS',description:'As letras de MATTAR se transformam nos recipientes correspondentes. A organização dos tempos distingue os roteiros. Toda assinatura termina com o logotipo completo e legível.',ids:['mattar-rhythm','composition','acervo-mattar','abertura-fecho']},
+  {id:'transicoes',title:'TRANSIÇÕES',description:'Os giros e as transformações articulam a passagem entre imagens, cenas e composições. Cada roteiro oferece um gesto e um ponto de corte próprio, a ser utilizado na edição. Os tempos exatos permanecem na Matriz.',ids:['perfil-corte','passagem-bastao','forma-intervalo']},
+];
+const displayNames={
+  'm-form':'M + FORMA',
+  'mattar-rhythm':'RITMO ALTERNADO',
+  'composition':'MATTAR EM SEQUÊNCIA',
+  'acervo-mattar':'FORMAÇÃO DE MATTAR',
+  'abertura-fecho':'ABERTURA E FECHO',
+  'perfil-corte':'CORTE NO PERFIL',
+  'passagem-bastao':'PASSAGEM DE BASTÃO',
+  'forma-intervalo':'FORMA E INTERVALO'
+};
+for(const entry of catalog)entry.displayTitle=displayNames[entry.id]||entry.title;
+const gallery=groups.map(group=>`<section class="chapter lm-manual-section" id="${group.id}" data-motion-group="${group.id}"><div class="inner"><h2 class="lm-manual-section-title">${group.title}</h2><p>${group.description}</p>${group.id==='roteiros'?'<p class="detail motion-playback-hint">Clique no vídeo para pausar ou retomar.</p>':''}<div class="motion-grid">${cards(group.ids)}</div></div></section>`).join('\n');
+
+await writeFile(path.join(root,'public/motion/catalog.json'),JSON.stringify({schemaVersion:1,items:catalog},null,2)+'\n');
 const template=await readFile(path.join(root,'design/motion.html'),'utf8');
 assert.equal(template.split('<!--MOTION_GALLERY-->').length,2);
 await writeFile(path.join(root,'public/motion.html'),template.replace('<!--MOTION_GALLERY-->',gallery));

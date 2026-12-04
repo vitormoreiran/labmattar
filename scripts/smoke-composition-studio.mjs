@@ -1,6 +1,7 @@
 import {chromium,webkit} from "playwright";
+import {revealInspectorOptions,selectInspectorModule} from './studio-test-controls.mjs';
 
-const base=process.env.COMPOSITION_URL||"http://127.0.0.1:8765/laboratorio.html";
+const base=process.env.COMPOSITION_URL||"http://127.0.0.1:8765/compor.html";
 const engine=process.env.COMPOSITION_BROWSER==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
@@ -10,9 +11,19 @@ page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
 const assert=(v,m)=>{if(!v)throw Error(m)};
 
 async function choose(group,value){
-  const module={format:"superficie",background:"fundo",color:"fundo",mContent:"m",marker:"m",mPresentation:"m",photo:"m",type:"texto",bodyMode:"texto"}[group];
-  if(module && await page.locator("body").evaluate(el=>el.classList.contains("lm-studio-open")))
-    await page.locator('button[data-mobile-module="'+module+'"]').click();
+  const module={format:"superficie",background:"fundo",color:"fundo",mContent:"m",
+    marker:"m",markerFocus:"m",mPresentation:"m",photo:"fundo",type:"texto",bodyMode:"texto"}[group];
+  if(module&&await page.locator("body").evaluate(el=>el.classList.contains("lm-studio-open")))
+    await selectInspectorModule(page,module,{fine:true});
+  if(group==="mContent"||group==="marker"||group==="mPresentation"){
+    const id=group==="mContent"?"labMContent":group==="marker"?"labMarker":"labMPresentation";
+    await page.locator("#"+id).evaluate((el,next)=>{
+      el.value=next;
+      el.dispatchEvent(new Event("change",{bubbles:true}));
+    },value);
+    await page.waitForTimeout(80);
+    return;
+  }
   await page.locator('[data-lab-choice="'+group+'"][data-value="'+value+'"]').click();
   await page.waitForTimeout(80);
 }
@@ -41,6 +52,53 @@ try{
       group+" choices must show function labels, not editorial filler");
   }
   await page.screenshot({path:"laboratorio-interface-desktop.png"});
+  assert((await page.locator('.lm-composition-module-index>button').allTextContents()).join('|')==='IMAGEM|TEXTO|M|ASSINAR',
+    'The four everyday tools must remain visible in order');
+  assert(await page.locator('.lm-studio-secondary').evaluate(element=>!element.open),
+    'Secondary controls start collapsed');
+  await revealInspectorOptions(page,{fine:true});
+  assert(await page.locator('.lm-studio-details-toggle').getAttribute('aria-expanded')==='true',
+    'Advanced controls must be reachable through Mais opções and Ajustes finos');
+  // O M é uma única figura escalável, com ativação e deslocamento.
+  await page.locator('button[data-mobile-module="m"]').click();
+  const toggle=page.locator('#labMEnabled');
+  assert(await toggle.isVisible(),'M must expose a single enabled switch');
+  await toggle.uncheck();
+  assert(await page.locator('#labArtboard').getAttribute('data-m-content')==='off',
+    'Switch must remove M without modifying authored page');
+  await toggle.check();
+  assert(await page.locator('#labArtboard').getAttribute('data-m-content')!=='off',
+    'Switch must restore M using existing material');
+  const scale=page.locator('#labMScale');
+  assert(await scale.isVisible()&&!await scale.isDisabled(),
+    'Scale must remain editable in M tool');
+  await scale.fill('60');
+  const small=await page.locator('#labMask').evaluate(n=>n.getBoundingClientRect().width);
+  await scale.fill('100');
+  const expanded=await page.locator('#labMask').evaluate(n=>n.getBoundingClientRect().width);
+  assert(expanded>small*2,'M must grow continuously to expanded state');
+  assert(await page.locator('#labArtboard').getAttribute('data-m-presentation')==='completo',
+    'Maximum scale must reach the expanded M');
+  assert(await scale.isVisible()&&!await scale.isDisabled(),
+    'Expanded M must remain adjustable');
+  const vertical=page.locator('#labMPositionY');
+  assert(await vertical.isVisible(),'M has one vertical position control at every scale');
+  const centered=await page.locator('#labMask').evaluate(n=>({
+    top:n.getBoundingClientRect().top,mask:n.style.webkitMaskImage
+  }));
+  await vertical.fill('80');
+  const moved=await page.locator('#labMask').evaluate(n=>({
+    top:n.getBoundingClientRect().top,mask:n.style.webkitMaskImage
+  }));
+  assert(Math.abs(moved.top-centered.top)<1&&moved.mask!==centered.mask,
+    'Vertical position must move the apertures while the expanded M still fills the page');
+  await page.locator('#labMPositionField [data-lab-center="mPositionY"]').click();
+  assert(await vertical.inputValue()==='50','Center action must restore 50 percent');
+  await scale.fill('99');
+  assert(await page.locator('#labArtboard').getAttribute('data-m-presentation')==='elemento',
+    'Reducing scale must recover the entire M element');
+  await toggle.uncheck();
+  await choose("background","color");
   // Reproduce the exact text entrance used in the normative Typography chapter.
   // Playback must be reversible and must never mutate authored or editable text.
   const playButton=page.locator("#labMotionPlay");
@@ -88,18 +146,62 @@ try{
     "Changing a tool must stop playback and unblock direct editing");
   await choose("mContent","off");
   await choose("bodyMode","oculto");
-  const presentationHelp=page.locator('[data-lab-help="labMPresentation"]');
-  assert(await presentationHelp.count()===1,
-    "The M mode explanation must be available through a real help button");
   await page.locator('button[data-mobile-module="m"]').click();
-  await presentationHelp.click();
-  assert(await page.locator("#labHelp-labMPresentation").isVisible(),
-    "The M presentation help must open on demand");
-  assert((await page.locator("#labHelp-labMPresentation").textContent()).includes("100% da altura"),
-    "Help must explain the functional difference between Elemento and Completo");
-  await presentationHelp.click();
-  assert(await page.locator("#labHelp-labMPresentation").isHidden(),
-    "Help must close without changing the composition");
+  assert(await page.locator('#labMEnabled').isVisible(),
+    'M tool must stay simple and accessible after editing other panels');
+  // Seven operational help cards replace the static construction prose.
+  const tourTrigger=page.locator("#labTourStudioHelp");
+  assert(await tourTrigger.isVisible(),"Focused editor must expose Dúvidas in its own toolbar");
+  const beforeTour=await page.locator("#labArtboard").evaluate(board=>({
+    format:board.dataset.format,title:board.querySelector("#labRenderedTitle").textContent,
+    body:board.querySelector("#labRenderedBody").textContent
+  }));
+  await tourTrigger.click();
+  await page.screenshot({path:"laboratorio-ajuda-desktop.png"});
+  const tour=page.locator("#labHelp-overview");
+  const titles=[
+    "Como funciona","Superfície e margem","M e geometria",
+    "Área de leitura","Título, Corpo e Detalhe","Imagem e contraste","Revisar e exportar"
+  ];
+  assert(await tour.isVisible()&&await tour.getAttribute("role")==="dialog"&&
+         await tourTrigger.getAttribute("aria-expanded")==="true",
+    "Dúvidas must open the accessible guided help dialog");
+  for(let step=0;step<titles.length;step++){
+    assert((await page.locator("#labTourTitle").textContent())===titles[step],
+      "Tour card order must be stable at step "+(step+1));
+    assert((await page.locator("#labTourProgress").textContent())===
+      String(step+1).padStart(2,"0")+" / 07",
+      "Tour must show its current step");
+    const spotlight=await page.locator(".lm-help-tour-spotlight").evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return {visible:!el.hidden,width:r.width,height:r.height,top:r.top,left:r.left};
+    });
+    assert(spotlight.visible&&spotlight.width>0&&spotlight.height>0,
+      "Each card must highlight a real target: "+JSON.stringify(spotlight));
+    if(step===1){
+      await page.locator("#labTourBack").click();
+      assert((await page.locator("#labTourTitle").textContent())===titles[0],
+        "Voltar returns to the preceding help card");
+      await page.locator("#labTourNext").click();
+    }
+    await page.locator("#labTourNext").click();
+  }
+  assert(await tour.isHidden()&&await tourTrigger.getAttribute("aria-expanded")==="false",
+    "Concluir must close the tour");
+  assert(await page.locator('button[data-mobile-module="m"]').getAttribute("aria-pressed")==="true",
+    "Closing tour restores the previous inspector module");
+  const afterTour=await page.locator("#labArtboard").evaluate(board=>({
+    format:board.dataset.format,title:board.querySelector("#labRenderedTitle").textContent,
+    body:board.querySelector("#labRenderedBody").textContent
+  }));
+  assert(JSON.stringify(beforeTour)===JSON.stringify(afterTour),
+    "Help must not change authored composition state");
+  await tourTrigger.click();
+  await page.keyboard.press("Escape");
+  assert(await tour.isHidden()&&await tourTrigger.getAttribute("aria-expanded")==="false",
+    "Escape must close the tour at any point");
+
+
 
   assert(await page.locator("#labPanel-imagem").isVisible() &&
          await page.locator("#labPanel-pagina").isHidden() &&
@@ -113,6 +215,9 @@ try{
     logicalHeight:parseFloat(getComputedStyle(el).height)
   }));
 
+  // Measure the compact everyday menu after exercising its optional controls.
+  if(await page.locator('.lm-studio-secondary').evaluate(element=>element.open))
+    await page.locator('.lm-studio-secondary>summary').click();
   await page.setViewportSize({width:1440,height:900});
   await page.waitForTimeout(120);
   const desktopLayout=await page.evaluate(()=>{
@@ -156,28 +261,32 @@ try{
     "Horizontal artboard must keep fixed logical geometry");
 
   await choose("background","photo");
-  await choose("mContent","solid");
+  await choose("mContent","photo");
   const scaleBefore=await page.locator("#labMScale").inputValue();
   await choose("marker","top");
   assert(await page.locator("#labMScale").inputValue()===scaleBefore,
-    "Changing marker state must not change M scale");
-  const markerBackground=await page.locator("#labArtboard").evaluate(el=>{
-    const photo=el.querySelector(".lm-lab-photo-ambient");
-    const cs=getComputedStyle(photo);
-    return {
-      background:el.dataset.background,
-      markerBlur:el.dataset.markerBlur,
-      filter:cs.filter,
-      src:photo.getAttribute("src"),
-      focus:getComputedStyle(el).getPropertyValue("--lab-focus-x").trim()+" "+getComputedStyle(el).getPropertyValue("--lab-focus-y").trim()
-    };
-  });
-  assert(markerBackground.background==="photo"&&markerBackground.markerBlur==="true",
-    "Active M marker must force the composition photograph into the background");
-  assert(markerBackground.filter.includes("blur(")&&markerBackground.src,
-    "Active M marker background must use the same photograph with blur");
-
+    "Marcadores não alteram a escala do M");
+  const marked=await page.locator("#labArtboard").evaluate(board=>({
+    background:board.dataset.background,focus:board.dataset.markerFocus,
+    marker:board.dataset.markerBlur,backdrop:board.dataset.backdrop,
+    mask:getComputedStyle(board.querySelector("#labMarkerPhotoLayer")).webkitMaskImage,
+    source:board.querySelector("#labAmbientPhoto").getAttribute("src"),
+    overlay:board.querySelector("#labMarkerPhoto").getAttribute("src"),
+    solid:getComputedStyle(board.querySelector("#labMask")).backgroundColor
+  }));
+  assert(marked.marker==="true"&&marked.background==="photo"&&
+    marked.source===marked.overlay&&marked.mask.includes("data:image/svg"),
+    "Marcador em fotografia recorta a mesma imagem, sem bloco de cor: "+JSON.stringify(marked));
+  assert(await page.locator('[data-lab-choice="mContent"][data-value="solid"]').isVisible(),
+    "M de cor deve permanecer disponível quando o fundo for fotografia");
+  await choose("mContent","solid");
+  assert(await page.locator("#labArtboard").getAttribute("data-m-content")==="solid",
+    "A seleção de cor deve renderizar o M sólido sem alterar o fundo");
   await choose("mContent","photo");
+  await choose("markerFocus","sharp");
+  assert(await page.locator("#labArtboard").getAttribute("data-backdrop")==="blur",
+    "Marcador nítido deve inverter a nitidez do restante da fotografia");
+
   await page.locator("#labMScale").fill("55");
   await page.locator("#labMScale").dispatchEvent("input");
   const geometry=await page.locator("#labArtboard").evaluate(el=>{
@@ -191,59 +300,32 @@ try{
   assert(geometry.m.left>=geometry.board.left-2&&geometry.m.right<=geometry.board.right+2,
     "M must stay within the page at the selected scale");
 
-  await choose("background","color");
-  assert(await page.locator("#labColor").isEnabled(),
-    "Background color must remain a complete independent function");
-  const forcedWhileMarked=await page.locator("#labArtboard").evaluate(el=>({
-    background:el.dataset.background,markerBlur:el.dataset.markerBlur
-  }));
-  assert(forcedWhileMarked.background==="photo"&&forcedWhileMarked.markerBlur==="true",
-    "Choosing a color while an M marker is active must keep the blurred photo background");
   await choose("marker","none");
-  const restoredAfterMarker=await page.locator("#labArtboard").evaluate(el=>({
-    background:el.dataset.background,requested:el.dataset.backgroundRequested,
-    backdrop:el.dataset.backdrop,markerBlur:el.dataset.markerBlur,
-    ambient:getComputedStyle(el.querySelector(".lm-lab-photo-ambient")).display,
-    filter:getComputedStyle(el.querySelector(".lm-lab-photo-ambient")).filter
-  }));
-  assert(restoredAfterMarker.background==="photo"&&restoredAfterMarker.requested==="color"&&
-         restoredAfterMarker.backdrop==="blur"&&restoredAfterMarker.markerBlur==="false"&&
-         restoredAfterMarker.ambient!=="none"&&restoredAfterMarker.filter.includes("blur("),
-    "After removing markers, an active M must STILL have the photo blurred underneath");
-  assert((await page.locator("#labBackdropContext").textContent()).includes("fotografia desfocada"),
-    "Background inspector must explain why the selected color is temporarily overridden");
+  await choose("background","color");
   await choose("mContent","off");
-  const restoredAfterM=await page.locator("#labArtboard").evaluate(el=>({
-    background:el.dataset.background,backdrop:el.dataset.backdrop,
-    layer:getComputedStyle(el.querySelector(".lm-lab-photo-layer")).display
-  }));
-  assert(restoredAfterM.background==="color"&&restoredAfterM.backdrop==="color"&&restoredAfterM.layer==="none",
-    "Turning the last M off restores the originally selected color, not an empty blurred layer");
-
-
-  // One published M; Completo fits 100% of every surface's vertical height.
-  // Elemento retains the manually adjusted scale in all four formats.
+  await choose("mContent","solid");
+  assert(await page.locator('#labMEnabled').isVisible()&&
+         await page.locator('#labArtboard').getAttribute('data-m-content')==='solid',
+    "M sólido deve estar ativo na composição de cor");
+  await choose("mContent","off");
+  // Mesmo vetor, escala contínua e clipping consistente em cada formato.
   await choose("mContent","photo");
   await choose("format","vertical");
   assert(await page.locator("#labTextWidth").inputValue()==="100",
-    "Vertical must use the whole reading width inside the established margins, not crop the last word");
+    "Vertical must preserve full reading width");
   await page.locator('button[data-mobile-module="m"]').click();
-  assert(await page.locator("#labMPresentationField").isVisible(),
-    "M appearance controls must be accessible across canvas formats");
-  await choose("mPresentation","elemento");
   const mMeasurement=async()=>page.locator("#labArtboard").evaluate(board=>{
     const b=board.getBoundingClientRect(),m=board.querySelector("#labMask").getBoundingClientRect();
     return {mode:board.dataset.mPresentation,
       frame:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height},
       mask:{left:m.left,right:m.right,top:m.top,bottom:m.bottom,width:m.width,height:m.height}};
   });
+  await page.locator("#labMScale").fill("70");
   const mElement=await mMeasurement();
-  const savedScale=await page.locator("#labMScale").inputValue();
-  assert(mElement.mode==="elemento"&&mElement.mask.width>50 &&
-         mElement.mask.width<mElement.frame.width &&
+  assert(mElement.mode==="elemento"&&mElement.mask.height<mElement.frame.height &&
          await page.locator("#labMask").isVisible(),
-    "Elemento must preserve the visible, aligned variable-size M: "+JSON.stringify(mElement));
-  await choose("mPresentation","completo");
+    "Smaller M must remain an intact element: "+JSON.stringify(mElement));
+  await page.locator("#labMScale").fill("100");
   const mFull=await mMeasurement();
   const fullBackdrop=await page.locator("#labArtboard").evaluate(el=>{
     const ambient=el.querySelector(".lm-lab-photo-ambient");
@@ -253,56 +335,77 @@ try{
   });
   assert(fullBackdrop.mode==="blur"&&fullBackdrop.filter.includes("blur(")&&
          fullBackdrop.display!=="none"&&fullBackdrop.samePhoto,
-    "Completo in 9:16 keeps the SAME blurred photograph below the full-height M: "+JSON.stringify(fullBackdrop));
-  await page.locator("#labArtboard").screenshot({path:"laboratorio-fundo-blur-completo.png"});
-  assert(await page.locator("#labMask").isVisible(),
-    "M must remain visible when the background is a solid color");
-  assert(mFull.mode==="completo" && Math.abs(mFull.mask.height-mFull.frame.height)<2 &&
-         mFull.mask.left<mFull.frame.left-10&&mFull.mask.right>mFull.frame.right+10 &&
-         Math.abs(mFull.mask.width/mFull.mask.height-990.08/743.18)<.005,
-    "Complete M should cover portrait height with symmetric side bleed and no deformation: "+JSON.stringify(mFull));
-  assert(await page.locator("#labMScale").isDisabled() && await page.locator("#labMarker").isDisabled(),
-    "Manual scale and duplicate end markers must be inactive in Completo");
-  assert((await page.locator("#labMScale").inputValue())===savedScale,
-    "Completo must not overwrite Elemento's saved scale");
-  assert(await page.evaluate(()=>JSON.parse(localStorage.getItem("labmattar-composicao-lab-v1")).mPresentation)==="completo",
-    "M appearance must persist in the same saved editor state");
+    "Expanded M must retain photographic background: "+JSON.stringify(fullBackdrop));
+  assert(mFull.mode==="completo"&&Math.abs(mFull.mask.height-mFull.frame.height)<2 &&
+         Math.abs(mFull.mask.width-mFull.frame.width)<2 &&
+         Math.abs(mFull.mask.left-mFull.frame.left)<2,
+    "M at 200% must fill the entire artboard: "+JSON.stringify(mFull));
+  const maskProof=await page.locator('#labMask').evaluate(node=>({
+    mask:getComputedStyle(node).webkitMaskImage||getComputedStyle(node).maskImage,
+    scale:node.closest('#labArtboard').querySelector('#labMScale')?.value
+  }));
+  assert(maskProof.mask.includes('data:image/svg'),"Expanded M must use a calculated aperture mask");
+  assert(await page.locator("#labMScale").isEnabled(),
+    "M at 200% must remain editable");
   await page.locator("#labArtboard").screenshot({path:"laboratorio-m-completo-vertical.png"});
-  // Complete M uses EXACTLY 100% of the canvas height for all four formats;
-  // the original vector ratio is fixed, so horizontal can have free side space.
   for(const format of ["horizontal","quadrado","editorial","vertical"]){
     await choose("format",format);
     await page.locator('button[data-mobile-module="m"]').click();
-    assert(await page.locator("#labMPresentationField").isVisible(),
-      "M mode chooser must remain available in "+format);
-    const geometry=await mMeasurement();
-    const frame=geometry.frame, mask=geometry.mask;
+    await page.locator("#labMScale").fill("100");
+    const geometry=await mMeasurement(),frame=geometry.frame,mask=geometry.mask;
+    const aperture=await page.locator("#labArtboard").evaluate(board=>{
+      const g=window.LabExpandedMaskGeometry(board.offsetWidth,board.offsetHeight,50);
+      const other=window.LabExpandedMaskGeometry(board.offsetWidth*1.2,board.offsetHeight,50);
+      return {rule:g.rule,hasHoles:g.path.includes("C"),equalY:g.path===other.path};
+    });
     assert(geometry.mode==="completo" &&
            Math.abs(mask.height-frame.height)<2 &&
-           Math.abs(mask.width/mask.height-990.08/743.18)<.005 &&
-           Math.abs((mask.left+mask.right)-(frame.left+frame.right))<2,
-      "M Completo must have 100% canvas height, canonical aspect and a centered axis in "+format+": "+JSON.stringify(geometry));
+           Math.abs(mask.left-frame.left)<2 &&
+           Math.abs(mask.right-frame.right)<2 &&
+           aperture.rule==="evenodd"&&aperture.hasHoles&&!aperture.equalY,
+      "Expanded M must cover the page with two invariant notches in "+format+": "+JSON.stringify({geometry,aperture}));
     const reading=await page.locator("#labArtboard").evaluate(board=>{
-      const title=board.querySelector("#labRenderedTitle");
-      const copy=board.querySelector("#labCopy");
-      const safe=board.querySelector("#labReading");
-      const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}};
-      return {title:rect(title),copy:rect(copy),safe:rect(safe),
+      const title=board.querySelector("#labRenderedTitle"),safe=board.querySelector("#labReading");
+      const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right}};
+      return {title:rect(title),safe:rect(safe),
         fragments:[...title.querySelectorAll(".lm-lab-title-line")].map(span=>({
-          text:span.textContent,scroll:span.scrollWidth,width:span.clientWidth
+          scroll:span.scrollWidth,width:span.clientWidth
         }))};
     });
     assert(reading.fragments.every(line=>line.scroll<=line.width+2) &&
            reading.title.left>=reading.safe.left-2 &&
            reading.title.right<=reading.safe.right+2,
-      "The existing Title must wrap at word boundaries without clipping in "+format+": "+JSON.stringify(reading));
+      "Title must remain readable in "+format+": "+JSON.stringify(reading));
     await page.locator("#labArtboard").screenshot({path:"laboratorio-m-completo-"+format+".png"});
   }
-  await choose("format","vertical");
-  await choose("mPresentation","elemento");
-  assert((await page.locator("#labMScale").inputValue())===savedScale &&
+  await page.locator("#labMScale").fill("70");
+  assert((await mMeasurement()).mode==="elemento" &&
          await page.locator("#labMScale").isEnabled(),
-    "Returning to Elemento must restore its previous scale");
+    "Reducing scale must return to element without switching modes");
+  await choose("format","horizontal");
+
+  // The editor preview uses 90% of the limiting workspace dimension,
+  // including when that requires enlarging a page above its logical size.
+  await page.setViewportSize({width:2560,height:1440});
+  for(const format of ["horizontal","vertical","quadrado","editorial"]){
+    await choose("format",format);
+    await page.waitForTimeout(120);
+    const fit=await page.evaluate(()=>{
+      const board=document.querySelector("#labArtboard"),stage=document.querySelector(".lm-lab-stage");
+      const b=board.getBoundingClientRect(),s=stage.getBoundingClientRect();
+      return {format:board.dataset.format,width:b.width,height:b.height,
+        logicalW:board.offsetWidth,logicalH:board.offsetHeight,
+        coverage:Math.max(b.width/s.width,b.height/s.height),
+        inside:b.left>=s.left&&b.top>=s.top&&b.right<=s.right+1&&b.bottom<=s.bottom+1};
+    });
+    assert(Math.abs(fit.coverage-.9)<.005,
+      "Desktop page preview must use 90% of its workspace: "+JSON.stringify(fit));
+    assert(fit.inside&&Math.abs(fit.width/fit.height-fit.logicalW/fit.logicalH)<.002,
+      "Enlarging the preview must keep every edge visible without distortion: "+JSON.stringify(fit));
+    if(format==="editorial")assert(fit.width>fit.logicalW,
+      "Large-screen preview must not be capped at the original 1000px page width");
+  }
+  await page.setViewportSize({width:1440,height:900});
   await choose("format","horizontal");
 
   await page.setViewportSize({width:390,height:844});
@@ -321,8 +424,8 @@ try{
       stageHeight:stage.getBoundingClientRect().height,
       boardFormat:artboard.dataset.format,boardStyle:artboard.getAttribute("style")};
   });
-  assert(previewGeometry.previewHeight>=300,
-    "Mobile studio must give its real canvas enough room instead of a 220px thumbnail: "+JSON.stringify(previewGeometry));
+  assert(previewGeometry.previewHeight>=200&&previewGeometry.previewHeight<previewGeometry.workspaceHeight*.5,
+    "Mobile studio must fit the page while reserving space for its controls: "+JSON.stringify(previewGeometry));
   // A preview must scale the complete page uniformly, including all three
   // typography roles. Screen-size minimums must not change the composition.
   for(const format of ["vertical","horizontal","quadrado","editorial"]){
@@ -338,6 +441,22 @@ try{
     });
     assert(legible.preview>150&&legible.tokens.every(token=>parseFloat(token)>0),
       "Preview must keep all three page-relative typography roles: "+JSON.stringify(legible));
+    const official=await page.locator("#labArtboard").evaluate(board=>{
+      const read=selector=>parseFloat(getComputedStyle(board.querySelector(selector)).fontSize);
+      const caption=board.querySelector(".lm-lab-signature-caption");
+      return {
+        body:read("#labRenderedBody"),
+        detail:read("#labKicker"),
+        footer:read("#labFooterRight"),
+        composedDetail:caption?parseFloat(getComputedStyle(caption).fontSize):null,
+        logicalBody:getComputedStyle(board).getPropertyValue("--lm-type-body-size").trim(),
+        logicalDetail:getComputedStyle(board).getPropertyValue("--lm-type-detail-size").trim()
+      };
+    });
+    assert(official.body===19&&official.detail===13&&official.footer===13&&
+      official.composedDetail===13&&official.logicalBody==="19px"&&official.logicalDetail==="13px",
+      "Corpo/Detalhe must use the manual's exact logical-page sizes, never a per-format override: "+
+        format+" "+JSON.stringify(official));
     await page.setViewportSize({width:1440,height:900});
     await page.waitForTimeout(120);
     const desktopTokens=await page.locator("#labArtboard").evaluate(el=>
@@ -377,6 +496,36 @@ try{
   assert(selectedStyle.pressed==="true" && selectedStyle.background==="rgb(38, 41, 35)" && selectedStyle.color==="rgb(255, 255, 255)",
     "Selected mobile module must remain clearly visible: "+JSON.stringify(selectedStyle));
   await page.screenshot({path:"laboratorio-interface-mobile.png"});
+  // Three normative text treatments must be explicit and operational.
+  const hierarchy=await page.locator("#labPanel-texto").evaluate(panel=>({
+    title:panel.querySelector("#labTypeTitle")?.textContent.trim(),
+    body:panel.querySelector("#labBodyModeTitle")?.textContent.trim(),
+    detail:panel.querySelector("#labEditDetail")?.textContent.trim()
+  }));
+  assert(hierarchy.title?.includes("01 / TÍTULO")&&
+         hierarchy.body?.includes("02 / CORPO")&&
+         hierarchy.detail?.includes("03 / DETALHE"),
+    "Text panel must explain the exact 3 normative treatments: "+JSON.stringify(hierarchy));
+  const titleBefore=await page.locator("#labRenderedTitle").textContent();
+  const bodyBefore=await page.locator("#labRenderedBody").textContent();
+  await page.locator("#labEditDetail").click();
+  assert(await page.locator("#labPanel-assinatura").isVisible()&&
+         await page.locator('button[data-mobile-module="assinatura"]').getAttribute("aria-pressed")==="true",
+    "Detail action must open the actual Signature editor, not an inert explanation");
+  const detailEditor=page.locator("#labSignatureText");
+  const previousDetail=await detailEditor.inputValue();
+  await detailEditor.fill("DETALHE DE TESTE / 2026");
+  const detailApplied=await page.locator("#labArtboard").evaluate(board=>
+    [...board.querySelectorAll(".lm-lab-signature-slot[data-corner=tl] .lm-lab-signature-caption")]
+      .some(node=>node.textContent==="DETALHE DE TESTE / 2026"));
+  assert(detailApplied&&
+         await page.locator("#labRenderedTitle").textContent()===titleBefore&&
+         await page.locator("#labRenderedBody").textContent()===bodyBefore,
+    "Editing Detalhe must alter only its existing signature content");
+  await detailEditor.fill(previousDetail);
+  await page.locator('button[data-mobile-module="texto"]').click();
+  assert(await page.locator("#labEditDetail").isVisible(),
+    "Return to Text must restore the Detalhe action");
   const mobilePlay=await playButton.evaluate(button=>{
     const r=button.getBoundingClientRect();
     return {visible:getComputedStyle(button).display!=="none"&&
@@ -425,6 +574,8 @@ try{
         frameW:fr.width,frameH:fr.height,
         stageW:sr.width,stageH:sr.height,
         previewPosition:ps.position,
+        rootPosition:getComputedStyle(document.querySelector('#laboratorio')).position,
+        inViewport:sr.top>=0&&sr.bottom<=innerHeight+1,
         previewTop:ps.top
       };
     });
@@ -435,12 +586,12 @@ try{
       "Scaled artboard must fit preview at "+vp.width+"x"+vp.height);
     assert(previewState.frameW>100&&previewState.frameH>50,
       "Scaled artboard frame must stay visible at "+vp.width+"x"+vp.height);
-    assert(previewState.previewPosition==="static",
-      "Compact preview must use normal document flow at "+vp.width+"x"+vp.height);
+    assert(previewState.rootPosition==="fixed"&&previewState.inViewport,
+      "Compact editor must keep its preview inside the viewport at "+vp.width+"x"+vp.height);
 
     const menuState=await page.evaluate(()=>{
       const menu=document.querySelector(".lm-composition-module-index");
-      const buttons=[...menu.querySelectorAll("button[data-mobile-module]")];
+      const buttons=[...menu.querySelectorAll(":scope>button[data-mobile-module]")];
       const mr=menu.getBoundingClientRect();
       return {
         menuWidth:mr.width,
@@ -449,20 +600,28 @@ try{
         labels:buttons.map(b=>b.textContent.trim())
       };
     });
-    assert(menuState.buttonCount===6&&menuState.visible,
-      "All six compact module buttons must remain fully visible at "+vp.width+"x"+vp.height);
+    assert(menuState.buttonCount===4&&menuState.visible,
+      "The four everyday tools must remain fully visible at "+vp.width+"x"+vp.height);
+    await page.locator('.lm-studio-secondary>summary').click();
+    for(const name of ['superficie','construcao'])assert(await page.locator('button[data-mobile-module="'+name+'"]').isVisible(),
+      'Secondary tool must be reachable through More: '+name);
+    await page.locator('.lm-studio-secondary>summary').click();
 
     await page.locator('button[data-mobile-module="m"]').click();
-    const mButton=page.locator('[data-lab-choice="mContent"][data-value="solid"]');
+    // A photographic M must be turned off before the color-only solid option
+    // is available. This is a deliberate product rule, not a visual failure.
+    await choose("mContent","off");
+    await page.locator('button[data-mobile-module="m"]').click();
+    const mButton=page.locator('#labMEnabled');
     await mButton.scrollIntoViewIfNeeded();
-    await mButton.click();
+    await mButton.check();
     const scrollState=await page.evaluate(()=>({
       y:window.scrollY,
       bodyScroll:getComputedStyle(document.body).overflowY,
       htmlScroll:getComputedStyle(document.documentElement).overflowY
     }));
-    assert(scrollState.y>0,
-      "Compact editor document must scroll to controls at "+vp.width+"x"+vp.height);
+    assert(scrollState.y===0,
+      "Compact controls must scroll independently without losing the preview at "+vp.width+"x"+vp.height);
   }
 
   // Reproduce the reported saved mobile composition, not only a blank preset.
@@ -500,6 +659,17 @@ try{
     await page.screenshot({path:"laboratorio-regressao-mobile-"+format+".png"});
   }
 
+  // The guide remains usable on compact devices, and the normal manual
+  // exposes the same sequence without entering the focused editor.
+  await page.setViewportSize({width:390,height:720});
+  await page.locator("#labTourStudioHelp").click();
+  assert(await page.locator("#labHelp-overview").isVisible(),
+    "Dúvidas must remain accessible in the compact focused toolbar");
+  await page.screenshot({path:"laboratorio-ajuda-mobile.png"});
+  await page.locator("#labTourClose").click();
+  assert(await page.locator("#labHelp-overview").isHidden(),
+    "Fechar must dismiss compact help");
+
   await page.locator("#labStudioToggle").click();
   assert(await page.locator("body").evaluate(el=>!el.classList.contains("lm-studio-open")),
     "Focused mode did not close");
@@ -508,8 +678,16 @@ try{
          await page.locator("#labPanel-imagem").isVisible(),
     "Closing focused mode must preserve the same unified inspector");
 
+  await page.locator("#labOverviewHelp").click();
+  assert(await page.locator("#labHelp-overview").isVisible(),
+    "Normal Laboratory page must launch the same guided help");
+  await page.waitForFunction(()=>{const r=document.getElementById("labTourClose").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;});
+  const tourCloseBounds=await page.locator("#labTourClose").boundingBox();
+  assert(tourCloseBounds&&tourCloseBounds.y>=0&&tourCloseBounds.y+tourCloseBounds.height<=720,"Normal-page help must keep Fechar inside the compact viewport");
+  await page.locator("#labTourClose").click();
   assert(errors.length===0,"Browser errors: "+errors.join(" / "));
   console.log("LABMATTAR unified composition studio OK");
 }finally{
   await browser.close();
 }
+

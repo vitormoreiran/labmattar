@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+  <title>Cartão MATTAR — LABMATTAR</title>
+  <link rel="icon" href="/favicon.svg?v=m-preto-20261112" type="image/svg+xml">
+  <link rel="stylesheet" href="/assinatura-email.css?v=canvas-limpo-20261112-1">
+  <link rel="stylesheet" href="/lab-tool-navigation.css">
+  <script type="module" src="/lab-tool-navigation.mjs"></script>
+  <script type="module" src="/assinatura-email.mjs?v=icones-oficiais-privacidade-20261119"></script>
+</head>
+<body>
+  <a class="skip" href="#dados">Ir para os seus dados</a>
+  <header class="topbar"><a class="brand" href="/laboratorio.html#ferramentas">LABMATTAR</a><span>COMUNICAÇÃO DO TIME</span><nav class="lab-tool-navigation" data-lab-tools data-current-tool="email" aria-label="Ferramentas do Laboratório"><a href="/laboratorio.html#ferramentas" target="_blank" rel="noopener">FERRAMENTAS ↗</a></nav></header>
+  <main>
+    <section class="opening" aria-labelledby="title">
+      <p class="eyebrow">LABORATÓRIO / COMUNICAÇÃO DO TIME</p>
+      <h1 id="title">CARTÃO<br><span>MATTAR</span></h1>
+      <p class="intro">Crie seu cartão e sua assinatura de e-mail.</p>
+    </section>
+    <div class="workspace">
+      <section class="preview-panel" aria-labelledby="previewTitle">
+        <div class="section-heading"><h2 id="previewTitle"><span>01</span> A COMPOSIÇÃO</h2><span id="exampleLabel" class="tag">EXEMPLO</span></div>
+        <div class="format-tabs" role="group" aria-label="Formato da composição"><button type="button" data-format="email" aria-pressed="true">PARA E-MAIL</button><button type="button" data-format="card" aria-pressed="false">CARTÃO DIGITAL</button></div>
+        <div class="composition-picker" id="compositionPicker"><span id="compositionLabel">ESCOLHA A COMPOSIÇÃO</span><div class="composition-options" id="compositionOptions" role="group" aria-labelledby="compositionLabel"></div></div>
+        <section class="symbol-picker" id="symbolPicker" aria-labelledby="symbolLabel">
+          <div class="symbol-picker-heading"><span id="symbolLabel">M — SÍMBOLO</span><small>Escolha uma das 9 variações para a animação.</small></div>
+          <div class="symbol-options" id="symbolOptions" role="group" aria-labelledby="symbolLabel"></div>
+        </section>
+        <div class="preview-stage" id="previewStage" data-format="email">
+          <div class="card-mount" id="cardMount" role="img" aria-label="Prévia do cartão personalizado"></div>
+          <p id="previewLoading" role="status">PREPARANDO A COMPOSIÇÃO…</p>
+        </div>
+        <div class="preview-footer" id="previewFooter"><button type="button" id="togglePreview" aria-pressed="true">ANIMAR ▷</button><button type="button" id="openPreview" aria-haspopup="dialog" aria-controls="previewDialog">AMPLIAR ↗</button></div>
+        <fieldset class="card-colors"><legend>CORES DA COMPOSIÇÃO</legend><div class="color-palette" data-color-palette="paper"><div class="color-label">Fundo <output></output></div><div class="color-options" role="group" aria-label="Cor do fundo"></div></div><div class="color-palette" data-color-palette="ink"><div class="color-label">Texto <output></output></div><div class="color-options" role="group" aria-label="Cor do texto"></div></div><div class="color-palette" data-color-palette="accent"><div class="color-label">M / faixa <output></output></div><div class="color-options" role="group" aria-label="Cor do M ou da faixa"></div></div><div class="color-footer"><p id="colorStatus" role="status" aria-live="polite"></p><button type="button" id="resetColors">RESTAURAR PADRÃO</button></div></fieldset>
+      </section>
+      <section class="data-panel" aria-labelledby="dados">
+        <h2 id="dados" tabindex="-1"><span>02</span> QUEM ASSINA</h2>
+        <form id="signatureForm" novalidate>
+          <label for="name">Nome <span>obrigatório</span></label><input id="name" name="name" autocomplete="name" maxlength="100" placeholder="Nome de apresentação" required aria-describedby="nameError"><p class="field-error" id="nameError"></p>
+          <label for="role">Função ou área <span>opcional</span></label><input id="role" name="role" autocomplete="organization-title" maxlength="100" placeholder="Ex.: Produção e projetos" aria-describedby="roleError"><p class="field-error" id="roleError"></p>
+          <label for="email">E-mail <span>obrigatório</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="150" placeholder="Seu e-mail de trabalho" required aria-describedby="emailError"><p class="field-error" id="emailError"></p>
+          <label for="phone">Telefone <span>opcional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+55 11 99999-9999" aria-describedby="phoneError"><p class="field-error" id="phoneError"></p>
+          <fieldset class="channel-fields"><legend>ÍCONES E PRIVACIDADE <span>opcional</span></legend>
+            <p class="channel-intro">Escolha os ícones que aparecem no cartão. Os links ficam no HTML baixado.</p>
+            <div class="channel-toggles" role="group" aria-label="Ícones exibidos no cartão">
+              <label><input id="showInstagram" type="checkbox" checked> Instagram</label>
+              <label><input id="showWhatsapp" type="checkbox" checked> WhatsApp</label>
+              <label><input id="showLinkedin" type="checkbox" checked> LinkedIn</label>
+              <label><input id="showYoutube" type="checkbox" checked> YouTube</label>
+            </div>
+            <details class="channel-links"><summary>ADICIONAR LINKS EDITÁVEIS</summary>
+              <label for="instagram">Instagram</label><input id="instagram" name="instagram" type="url" inputmode="url" maxlength="200" placeholder="https://instagram.com/seuperfil">
+              <label for="whatsapp">WhatsApp</label><input id="whatsapp" name="whatsapp" type="url" inputmode="url" maxlength="200" placeholder="https://wa.me/5511999999999">
+              <label for="linkedin">LinkedIn</label><input id="linkedin" name="linkedin" type="url" inputmode="url" maxlength="200" placeholder="https://linkedin.com/company/...">
+              <label for="youtube">YouTube</label><input id="youtube" name="youtube" type="url" inputmode="url" maxlength="200" placeholder="https://youtube.com/@canal">
+              <label for="privacyUrl">Política de privacidade</label><input id="privacyUrl" name="privacyUrl" type="url" inputmode="url" maxlength="200" placeholder="https://labmattar.com/politica-de-privacidade">
+            </details>
+          </fieldset>
+          <p class="data-note">Seus dados ficam apenas nesta página.</p>
+          <div class="export-heading"><h2><span>03</span> BAIXAR</h2></div>
+          <button class="primary" id="downloadMotion" type="submit">BAIXAR GIF <span>↓</span></button>
+          <button class="secondary" id="downloadPNG" type="button">BAIXAR PNG <span>↓</span></button>
+          <div class="export-progress" hidden><progress id="exportProgress" max="100" value="0" aria-label="Geração do GIF"></progress><button type="button" id="cancelExport">CANCELAR</button></div>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </form>
+        <div class="secondary-actions"><button id="downloadPNGHigh" type="button">PNG EM ALTA ↓</button><button id="downloadHTML" type="button">BAIXAR HTML ↗</button><button id="downloadContact" type="button">SALVAR CONTATO ↓</button><button id="copyText" type="button">COPIAR CONTATOS</button></div>
+      </section>
+    </div>
+    <details class="installation" open><summary>COMO INSTALAR NO GMAIL <span class="disclosure-mark" aria-hidden="true"></span></summary><div class="installation-content"><ol><li>Preencha seus dados e baixe a assinatura em PNG ou GIF.</li><li>No Gmail, abra Configurações → Ver todas as configurações → Geral → Assinatura.</li><li>Crie uma assinatura e insira o arquivo em Inserir imagem → Fazer upload.</li><li>Confira o tamanho, defina como padrão e salve. Faça um envio de teste.</li></ol><a href="https://support.google.com/mail/answer/11468381?hl=pt-BR" target="_blank" rel="noopener">AJUDA DO GMAIL ↗</a></div></details>
+  </main>
+  <dialog id="previewDialog" class="preview-dialog" aria-label="Prévia ampliada"><div class="preview-dialog-header"><button type="button" id="closePreview" aria-label="Fechar prévia">×</button></div><div class="preview-dialog-scroll"><div class="preview-dialog-mount"><canvas id="zoomCanvas" role="img" aria-label="Prévia ampliada da assinatura"></canvas></div></div></dialog>
+  <footer><span>LABMATTAR / COMUNICAÇÃO DO TIME</span></footer>
+</body>
+</html>

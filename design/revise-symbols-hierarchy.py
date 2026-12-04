@@ -1,7 +1,6 @@
 """Assemble the symbols chapter once; preserve official SVG path data."""
 from pathlib import Path
 import re
-import xml.etree.ElementTree as ET
 
 p = Path('public/manual.html')
 html = p.read_text(encoding='utf-8')
@@ -9,7 +8,7 @@ assert 'id="estrutura"' in html and '<div class="symbol-row">' in html
 
 a = html.index('<section class="chapter" id="estrutura">')
 b = html.index('<div class="symbol-row">', a)
-intro = '<div class="lm-reading-intro"><h2 class="lm-manual-section-title"><span class="line">Assinatura e</span><span class="line perpetua">símbolo</span></h2><p>A assinatura Mattar identifica a instituição. O M é o símbolo principal, também utilizado como máscara e elemento de composição.</p></div>'
+intro = '<div class="lm-reading-intro"><h2 class="lm-manual-section-title"><span class="line">M E</span><span class="line perpetua">MATTAR</span></h2><p>O M é o símbolo estruturante da identidade. Pode assinar autonomamente; sua geometria dá origem aos entalhes e às curvas que constroem as superfícies. MATTAR é o logotipo institucional, preferencial nas comunicações externas e em aplicações com outras marcas. M e MATTAR não precisam aparecer juntos.</p></div>'
 html = html[:a] + '<section class="chapter" id="estrutura"><div class="inner">' + intro + html[b:]
 html = re.sub(r'<h1 class="title(?: lm-manual-page-title)?">.*?</h1>', '<h1 class="title lm-manual-page-title"><span class="lm-cover-title-content"><span class="line">SISTEMA DE</span><span class="line perpetua">SÍMBOLOS</span></span></h1>', html, count=1, flags=re.S)
 html = html.replace('Sistema de identidade / Elementos gráficos / 2026', 'LABMATTAR / IDENTIDADE VISUAL / 01 — SÍMBOLOS', 1)
@@ -17,45 +16,18 @@ for id_ in ('manual-responsive-fix','manual-morph-interaction','lm-reading-hiera
     html = re.sub(r'<style id="'+id_+r'">.*?</style>', '', html, flags=re.S)
 html = re.sub(r'<script id="manual-states-script">.*?</script>', '', html, flags=re.S)
 html = re.sub(r'<script>\s*\(function\(\)\{const titles=.*?</script>', '', html, flags=re.S)
+# Remove the temporary browser-side assembly used during the local review.
+html = re.sub(r'<script>document\.addEventListener\(\'DOMContentLoaded\'.*?</script>', '', html, flags=re.S)
 
-NS = '{http://www.w3.org/2000/svg}'
-def artwork(name):
-    root = ET.fromstring((Path('public/identidade')/name).read_text(encoding='utf-8'))
-    paths = ''.join('<path d="'+node.attrib['d']+'"/>' for node in root.iter(NS+'path'))
-    return '<svg viewBox="'+root.attrib['viewBox']+'" fill="currentColor" aria-hidden="true">'+paths+'</svg>'
-
-buttons = []
-for n in range(10):
-    label = 'M' if n == 0 else f'{n:02}'
-    title = 'Símbolo master M' if n == 0 else f'Vaso {n:02}'
-    buttons.append('<button type="button" data-state="'+str(n)+'" aria-label="'+title+'" aria-pressed="'+('true' if n==0 else 'false')+'"'+(' class="active"' if n==0 else '')+' disabled>'+artwork('M.svg' if n==0 else f'vaso_{n:02}.svg')+'<span>'+label+'</span></button>')
-
-section = '''<section class="chapter chapter-spacious" id="transformacao"><div class="inner">
-<p class="eyebrow">03 / Sistema de transformação</p>
-<h2 class="title"><span class="line">UM SÍMBOLO</span><span class="line perpetua">MÚLTIPLOS</span><span class="line">ESTADOS</span></h2>
-<p class="copy section-lead">Explore as relações entre os contornos. Os giros 3D e os roteiros prontos estão na área Motion.</p>
-<div class="state-explorer" data-symbols-version="20261029-verified" data-ready="false" aria-label="Transformação vetorial interativa">
-<div class="state-heading"><span class="detail">TRANSFORMAÇÃO VETORIAL</span><span class="detail" id="state-name" aria-live="polite">M / SÍMBOLO MASTER</span></div>
-<div class="state-preview"><svg id="state-morph-svg" viewBox="0 0 600 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Símbolo master M"><g id="state-morph-paths" fill="currentColor"></g></svg></div>
-<div class="state-transport">
-<button type="button" id="state-play" aria-pressed="false" disabled>Reproduzir</button>
-<div class="state-timeline"><label for="state-progress">Transformação <output id="state-progress-value" for="state-progress">0%</output></label><input id="state-progress" type="range" min="0" max="100" step="1" value="0" disabled/><div class="state-endpoints"><span>M</span><span id="state-target">Escolha um vaso</span></div></div>
-<button type="button" id="state-reset" disabled>Voltar ao M</button>
-</div>
-<div class="state-picker" role="group" aria-label="Escolher estado vetorial">BUTTONS</div>
-<p class="state-help" id="state-help" role="status">Escolha um vaso. Use Reproduzir ou arraste o controle para percorrer a transformação.</p>
-<noscript><p>Ative o JavaScript para usar os controles. Os nove vetores originais estão apresentados na seção anterior.</p></noscript>
-</div></div></section>'''.replace('BUTTONS', ''.join(buttons))
-mroot = ET.fromstring((Path('public/identidade/M.svg')).read_text(encoding='utf-8'))
-md = next(mroot.iter(NS+'path')).attrib['d']
-scale = min(500/822,380/627)
-transform = f'translate({(600-822*scale)/2} {(460-627*scale)/2}) scale({scale})'
-section = section.replace('<g id="state-morph-paths" fill="currentColor"></g>', '<g id="state-morph-paths" fill="currentColor" transform="'+transform+'"><path d="'+md+'"/></g>')
-html, count = re.subn(r'<section\b[^>]*id="transformacao"[^>]*>.*?</section>', lambda _:section, html, count=1, flags=re.S)
-assert count == 1
+# Do not duplicate Motion in the Symbols chapter.
+html, count = re.subn(r'<section\b[^>]*id="transformacao"[^>]*>.*?</section>', '', html, count=1, flags=re.S)
+assert count == 1 or 'lm-identity-application' in html, 'Missing transformation section on first pass'
 html = re.sub(r'<link[^>]*href="/manual-symbols\.css[^>]*>', '', html)
 html = re.sub(r'<script[^>]*src="/(?:vendor/MorphSVGPlugin|manual-symbols)\.js[^>]*>\s*</script>', '', html)
-html = html.replace('</head>', '<link rel="stylesheet" href="/manual-symbols.css?v=20261029b"/>\n<script defer src="/vendor/MorphSVGPlugin.js"></script>\n<script defer src="/manual-symbols.js?v=20261029b"></script>\n</head>', 1)
+html = re.sub(r'<link[^>]*href="/motion\.css[^>]*>', '', html)
+html = re.sub(r'<script[^>]*src="/motion\.js[^>]*>\s*</script>', '', html)
+html = html.replace('</head>', '<link rel="stylesheet" href="/manual-symbols.css"/>\n<link rel="stylesheet" href="/motion.css"/>\n<script defer src="/motion.js"></script>\n</head>', 1)
+html = html.replace('href="#transformacao">Transformação', 'href="#transformacao">Motion')
 rules = re.search(r'<section class="chapter" id="regras">.*?</section>', html, re.S)
 if rules:
     rule_text = rules.group().replace('05 / Matriz normativa','04 / Matriz normativa')
@@ -65,28 +37,86 @@ if rules:
 
 # Approved concise copy. Change only editorial text; preserve SVGs and controls.
 copy = {
-    'principio': 'Uma assinatura, um símbolo principal e nove vasos.',
-    'vasos': 'Os nove vasos integram a identidade e têm a mesma importância. Nenhum é principal.',
-    'ferramenta': 'Abra a Matriz atual para compor giros, transformações e roteiros. Consulte os vídeos prontos e o estado de aprovação de cada percurso na área Motion.',
+    'principio': 'Um símbolo estruturante, um logotipo oficial e nove recipientes.',
+    'vasos': 'Os nove recipientes integram a identidade e têm a mesma importância. Nenhum é principal.',
 }
 for section_id, text in copy.items():
     pattern = r'(<section\b[^>]*id="'+section_id+r'"[^>]*>.*?<p class="copy">).*?(</p>)'
     html, count = re.subn(pattern, lambda m: m.group(1)+text+m.group(2), html, count=1, flags=re.S)
     assert count == 1, f'Missing copy paragraph: {section_id}'
 
-rules_copy = 'Nas aplicações estáticas, preserve os desenhos e as proporções originais. Nas animações, siga o princípio de rotação e transformação.'
-rules = re.search(r'<section class="chapter" id="regras">.*?</section>', html, re.S)
-assert rules and '<div class="rules">' in rules.group(), 'Missing usage rules'
-rule_text = rules.group().split('<div class="rules">', 1)[0]+'<div class="rules"><p class="copy">'+rules_copy+'</p></div></div></section>'
-html = html[:rules.start()]+rule_text+html[rules.end():]
-html = re.sub(r'<p class="detail"[^>]*>EDITOR INTEGRAL / BACKUP ORIGINAL V72</p>', '', html)
-html = html.replace('>Símbolo master<', '>Símbolo principal<')
-html = html.replace('01—09 / MESMO PESO', '01—09 / VASOS')
+# Canonical application rules, shared by the chapter source and the compiled page.
+existing_application = 'lm-identity-application' in html
+application = Path('design/simbolos-regras.html').read_text(encoding='utf-8').strip()
+html = re.sub(r'<section\b[^>]*class="[^"]*lm-identity-application[^"]*"[^>]*>.*?(?=\s*</main>)', '', html, count=1, flags=re.S)
+for section_id in ('regras', 'ferramenta'):
+    html, count = re.subn(r'<section\b[^>]*id="'+section_id+r'"[^>]*>.*?</section>', '', html, count=1, flags=re.S)
+    assert count == 1 or existing_application, f'Missing application section: {section_id}'
+html = re.sub(r'\n*</main>', '\n'+application+'\n</main>', html, count=1)
 
-assert html.count('id="state-morph-svg"') == 1
+# A static, nine-object viewer lives in Symbols, not in the Motion chapter.
+three_dimensional = '''<section class="chapter lm-3d-section" id="tridimensional"><div class="inner">
+<h2 class="title lm-manual-section-title"><span class="line">VARIAÇÕES</span><span class="line perpetua">TRIDIMENSIONAIS</span></h2>
+<p class="copy lm-3d-intro">Os nove recipientes também podem ser apresentados em volume. Selecione cada forma para observar sua tridimensionalidade. Os recipientes continuam sendo elementos gráficos do sistema, não assinaturas autônomas.</p>
+<div class="lm-3d-stage" id="lm-vasos3d" data-asset-root="/motion/matriz/models/dense" data-active="1" data-ready="false">
+<div class="lm-3d-canvas-wrap"><img class="lm-3d-fallback" src="/identidade/vaso_01.svg" alt="" aria-hidden="true"/><canvas aria-label="Modelo tridimensional do vaso selecionado; arraste para girar"></canvas></div>
+<div class="lm-3d-panel"><p class="detail">SELECIONE O VASO</p>
+<div class="lm-3d-selector" role="group" aria-label="Nove vasos tridimensionais"><button type="button" class="detail" data-vaso="1" aria-label="Visualizar vaso 01 em 3D" aria-pressed="true">01</button><button type="button" class="detail" data-vaso="2" aria-label="Visualizar vaso 02 em 3D" aria-pressed="false">02</button><button type="button" class="detail" data-vaso="3" aria-label="Visualizar vaso 03 em 3D" aria-pressed="false">03</button><button type="button" class="detail" data-vaso="4" aria-label="Visualizar vaso 04 em 3D" aria-pressed="false">04</button><button type="button" class="detail" data-vaso="5" aria-label="Visualizar vaso 05 em 3D" aria-pressed="false">05</button><button type="button" class="detail" data-vaso="6" aria-label="Visualizar vaso 06 em 3D" aria-pressed="false">06</button><button type="button" class="detail" data-vaso="7" aria-label="Visualizar vaso 07 em 3D" aria-pressed="false">07</button><button type="button" class="detail" data-vaso="8" aria-label="Visualizar vaso 08 em 3D" aria-pressed="false">08</button><button type="button" class="detail" data-vaso="9" aria-label="Visualizar vaso 09 em 3D" aria-pressed="false">09</button></div>
+<p class="detail lm-3d-status" data-lm-3d-status role="status" aria-live="polite">PRÉVIA TRIDIMENSIONAL / ESCOLHA UM VASO</p>
+<p class="detail lm-3d-explain">GEOMETRIAS ORIGINAIS, OTIMIZADAS PARA A WEB. A ROTAÇÃO AQUI SERVE SOMENTE PARA EXAMINAR O VOLUME.</p></div></div>
+</div></section>'''
+html = re.sub(r'\s*<section class="chapter lm-3d-section" id="tridimensional">.*?</section>', '', html, count=1, flags=re.S)
+assert html.count('<section class="chapter lm-identity-application" id="uso">') == 1
+html = html.replace('<section class="chapter lm-identity-application" id="uso">', three_dimensional+'\n<section class="chapter lm-identity-application" id="uso">', 1)
+if '<script type="module" src="/motion/matriz/symbols-3d-gallery.js"></script>' not in html:
+    html = html.replace('</head>', '<script type="module" src="/motion/matriz/symbols-3d-gallery.js"></script>\n</head>', 1)
+assert html.count('id="tridimensional"') == 1
+assert html.count('data-vaso=') == 9
+
+html = re.sub(r'<p class="detail"[^>]*>EDITOR INTEGRAL / BACKUP ORIGINAL V72</p>', '', html)
+# Signatures already carry concise captions below their artwork; keep no second role label above.
+for label in ('Assinatura principal', 'LOGOTIPO OFICIAL', 'SÍMBOLO / ASSINATURA'):
+    html = html.replace('<article class="symbol"><p class="eyebrow">'+label+'</p>', '<article class="symbol">')
+html = html.replace('>Símbolo master<', '>Símbolo estruturante<')
+html = html.replace('01—09 / MESMO PESO', '01—09 / RECIPIENTES')
+# Remove redundant cover labels from both legacy and reviewed sources.
+html = html.replace('<p class="eyebrow">LABMATTAR / IDENTIDADE VISUAL / 01 — SÍMBOLOS</p>', '', 1)
+html = html.replace('<p class="eyebrow" aria-hidden="true"></p>', '', 1)
+html = html.replace('<p class="eyebrow">02 / Família de vasos</p>', '', 1)
+html = html.replace('<span class="line">NOVE FORMAS</span><span class="line perpetua">UM SISTEMA</span>',
+                    '<span class="line">RECIPIENTES</span>', 1)
+html = html.replace('<span class="line">OS NOVE</span><span class="line perpetua">VASOS</span>',
+                    '<span class="line">RECIPIENTES</span>', 1)
+html = html.replace('VASO / ', 'RECIPIENTE / ')
+html = html.replace('vaso selecionado', 'recipiente selecionado').replace('vaso 0', 'recipiente 0').replace('Nove vasos tridimensionais', 'Nove recipientes tridimensionais')
+html = html.replace('SELECIONE O VASO', 'SELECIONE UM RECIPIENTE')
+html = html.replace('PRÉVIA TRIDIMENSIONAL / ESCOLHA UM VASO', 'RECIPIENTE 01')
+html = html.replace('GEOMETRIAS ORIGINAIS, OTIMIZADAS PARA A WEB. A ROTAÇÃO AQUI SERVE SOMENTE PARA EXAMINAR O VOLUME.', '')
+
+# Keep a single identifier per vessel; remove repetitive state and group labels.
+html = re.sub(r'<footer>ESTADO 0[1-9]</footer>', '', html)
+html = html.replace('<span class="detail">01—09 / VASOS</span>', '')
+# Shorten the opening and label the two autonomous signatures accurately.
+html = html.replace('<p class="detail">SISTEMA VETORIAL<br/>ASSINATURA / M / VASOS</p>', '')
+html = html.replace('<p class="detail">VETOR / VOLUME<br/>ASSINATURA / APLICAÇÃO</p>', '', 1)
+# The normative opening contains only the title and introduction.
+summary = '<p class="copy">Um símbolo estruturante, um logotipo oficial e nove recipientes.</p>'
+html = html.replace('<p class="detail" aria-hidden="true"></p>', '', 1)
+assert '<div class="bottomline">'+summary+'</div>' in html, 'Missing canonical cover introduction'
+
+html = html.replace('>Assinatura principal<', '>LOGOTIPO OFICIAL<')
+html = html.replace('>Símbolo principal<', '>SÍMBOLO / ASSINATURA<')
+
+assert html.count('data-motion-version="20261104-groups"') == 0
+assert 'id="state-morph-svg"' not in html
 assert html.count('id="manual-states-script"') == 0
 assert html.count('class="lm-reading-intro"') == 1
-html = re.sub(r'\n*(<link rel="stylesheet" href="/manual-symbols)', r'\n\1', html)
+assert html.count('lm-identity-application') == 1
+html = re.sub(r'\n*(<link rel="stylesheet" href="/manual-symbols\.css)', r'\n\1', html)
+html = re.sub(r'\n*(<link rel="stylesheet" href="/motion)', r'\n\1', html)
+html = re.sub(r'\n*(<script defer src="/motion)', r'\n\1', html)
 html = re.sub(r'<h2 class="title">', '<h2 class="title lm-manual-section-title">', html)
-p.write_text(html, encoding='utf-8')
-print('Symbols: concise approved copy; original artwork and controls preserved')
+html = re.sub(r'<header class="top">.*?</header>', '', html, count=1, flags=re.S)
+html = re.sub(r'[ \t]+(?=\n)', '', html)
+p.write_text(html, encoding='utf-8', newline='\n')
+print('Symbols: original artwork preserved; current Motion replaces contour demo')

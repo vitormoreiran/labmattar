@@ -1,5 +1,5 @@
-/* LABMATTAR / Tipografia normativa. EXACTLY THREE visible text treatments.
- * Título (Univers/Perpetua), Corpo (Univers) and Detalhe (Univers).
+/* LABMATTAR / Tipografia normativa. FOUR visible text treatments.
+ * Título (Univers/Perpetua), Subtítulo, Corpo and Detalhe (Univers).
  * This file overrides legacy component-specific typography without altering
  * project SVGs, editor geometry, or image composition. */
 @font-face{font-family:UniversMattar;src:url('/fonts/univers-lt-std-45-light.otf') format('opentype');font-style:normal;font-weight:300;font-display:swap}
@@ -8,16 +8,23 @@
  --lm-type-univers:UniversMattar,Arial,sans-serif;
  --lm-type-perpetua:PerpetuaMattar,Georgia,serif;
  --lm-type-title-size:clamp(31px,7vw,104px);
- --lm-type-body-size:18px;
- --lm-type-detail-size:13px;
+ --lm-type-subtitle-size:clamp(24px,3.3vw,49px);
+ /* Official logical-page sizes: the canvas always uses these source values. */
+ --lm-type-page-body-size:19px;
+ --lm-type-page-detail-size:13px;
+ --lm-type-body-size:var(--lm-type-page-body-size);
+ --lm-type-detail-size:var(--lm-type-page-detail-size);
  --lm-type-title-leading:.98;
+ --lm-type-subtitle-leading:1.1;
  --lm-type-body-leading:1.45;
  --lm-type-detail-leading:1.35;
  --lm-type-title-tracking:-.025em;
+ --lm-type-subtitle-tracking:-.025em;
+ --lm-type-title-perpetua-tracking:0px;
  --lm-type-body-tracking:0px;
  --lm-type-detail-tracking:.04em;
 }
-/* Semantic fallback: the same three tokens render even before the
+/* Semantic fallback: the same four tokens render even before the
    role classifier runs. JavaScript assigns precise roles for dynamic text. */
 html body{
  font-family:var(--lm-type-univers);
@@ -35,6 +42,14 @@ html body :is(h1,h2,.title,.type-title,.big,.transform-rule,.artboard .headline,
  letter-spacing:var(--lm-type-title-tracking);
  text-transform:uppercase;
 }
+html body :is(.lm-application-subtitle,.motion-card h3,.motion-reading h3,.lm-motion-subtitle){
+ font-family:var(--lm-type-univers);
+ font-size:var(--lm-type-subtitle-size);
+ font-weight:300;
+ line-height:var(--lm-type-subtitle-leading);
+ letter-spacing:var(--lm-type-subtitle-tracking);
+ text-transform:uppercase;
+}
 html body :is(h1,h2,.title,.type-title,.big,.transform-rule,.artboard .headline,.lm-lab-title,.lm-lab-heading h2,.lm-case-reading h3,.lm-case-contrast h3,.lm-case-validation h3) :is(.perpetua,.p,em){
  font-family:var(--lm-type-perpetua);
  letter-spacing:0;
@@ -48,7 +63,7 @@ html body :is(nav,header,footer,button,input,textarea,select,option,label,legend
  text-transform:uppercase;
 }
 /* Existing visual containers continue to own positioning, color and spacing.
- * Text elements get one of the three roles from manual-type-roles.js. */
+ * Text elements get one of the four roles from manual-type-roles.js. */
 html body [data-lm-text-role="title"]:not(#__lm_type_guard__){
  font-family:var(--lm-type-univers)!important;
  font-size:var(--lm-type-title-size)!important;
@@ -56,6 +71,16 @@ html body [data-lm-text-role="title"]:not(#__lm_type_guard__){
  font-style:normal!important;
  line-height:var(--lm-type-title-leading)!important;
  letter-spacing:var(--lm-type-title-tracking)!important;
+ text-transform:uppercase!important;
+ font-synthesis:none!important;
+}
+html body [data-lm-text-role="subtitle"]:not(#__lm_type_guard__){
+ font-family:var(--lm-type-univers)!important;
+ font-size:var(--lm-type-subtitle-size)!important;
+ font-weight:300!important;
+ font-style:normal!important;
+ line-height:var(--lm-type-subtitle-leading)!important;
+ letter-spacing:var(--lm-type-subtitle-tracking)!important;
  text-transform:uppercase!important;
  font-synthesis:none!important;
 }
@@ -79,7 +104,14 @@ html body [data-lm-text-role="detail"]:not(#__lm_type_guard__){
  text-transform:uppercase!important;
  font-synthesis:none!important;
 }
-/* Perpetua is an alternate letterform INSIDE Título, never a fourth scale. */
+/* A Lab page is a logical export surface, not the editor viewport.
+ * Preserve the exact official desktop Corpo/Detalhe sizes at every zoom and
+ * format; the rest of the manual still adapts to compact reading screens. */
+html body #labArtboard{
+ --lm-type-body-size:var(--lm-type-page-body-size);
+ --lm-type-detail-size:var(--lm-type-page-detail-size);
+}
+/* Perpetua is an alternate letterform INSIDE Título, never a fifth scale. */
 html body [data-lm-text-role="title"]:is(.perpetua,.p,em):not(#__lm_type_guard__),
 html body :is(.perpetua,.p,em) [data-lm-text-role="title"]:not(#__lm_type_guard__){
  font-family:var(--lm-type-perpetua)!important;
@@ -91,16 +123,23 @@ html body :is(.perpetua,.p,em) [data-lm-text-role="title"]:not(#__lm_type_guard_
  * It preserves both font families, line heights, letterspacing and roles. */
 html body main .lm-case-frame{
  --lm-type-title-size:clamp(12px,6.9cqw,84px);
- --lm-type-body-size:clamp(8px,1.75cqw,18px);
+ --lm-type-body-size:clamp(8.5px,1.85cqw,19px);
  --lm-type-detail-size:clamp(6px,1.25cqw,13px);
 }
 html body main .lm-case-frame.is-mobile{
  --lm-type-title-size:clamp(18px,9.6cqw,38px);
- --lm-type-body-size:clamp(9px,3.65cqw,14px);
+ --lm-type-body-size:clamp(9.5px,3.85cqw,15px);
  --lm-type-detail-size:clamp(7px,2.55cqw,10px);
 }
 html body main .lm-case-frame .lm-case-safe::before{
  font-size:var(--lm-type-detail-size)!important;
+}
+/* Tool covers are miniature applications, not full-page manual headings.
+ * Keep their three roles here with the other simulated-page scales. */
+html body main .lm-lab-tool-preview{
+ --lm-type-title-size:7.3cqw;
+ --lm-type-body-size:3.2cqw;
+ --lm-type-detail-size:clamp(8px,2.25cqw,11px);
 }
 /* Structural headline geometry remains consistent across the five chapters. */
 html body main :is(h1.lm-manual-page-title,h2.lm-manual-section-title){
@@ -142,6 +181,10 @@ html body .compact-band .title .line{
  white-space:normal!important;
 }
 html body #uso .applications{grid-template-columns:minmax(0,1fr)!important}
+/* The color posters are scaled examples of the same title treatment. */
+html body #uso .sample.poster{
+ --lm-type-title-size:clamp(22px,8.1cqw,64px);
+}
 html body #uso .sample{
  aspect-ratio:auto!important;
  min-height:clamp(520px,55vw,720px)!important;
@@ -155,7 +198,7 @@ html body .compact-band{grid-template-columns:minmax(0,1fr)!important}
 html body.lm-studio-open .lm-lab-prep-label{font-size:0!important}
 @media(max-width:760px){
  :root{
-  --lm-type-body-size:16px;
+  --lm-type-body-size:17px;
   --lm-type-detail-size:12px;
   --lm-type-body-leading:1.5;
   --lm-type-detail-leading:1.4;
@@ -167,3 +210,16 @@ html body.lm-studio-open .lm-lab-prep-label{font-size:0!important}
   margin-bottom:clamp(32px,8vw,46px)!important;
  }
 }
+
+/* Editable UI fields use Corpo on touch screens so iOS keeps the viewport
+ * stable while typing. The logical artboard retains its own three roles. */
+@media(max-width:1180px){
+ html body.lm-studio-open main #laboratorio .lm-lab-inspector :is(input[type=text],input[type=number],input[type=email],input[type=tel],textarea,select){
+  font-size:var(--lm-type-body-size)!important;
+ }
+}
+
+
+/* Equal specimens display the actual characters of each font, including lowercase input. */
+html body #familias .lm-font-specimen [data-lm-text-role="subtitle"]{text-transform:none!important}
+html body #familias .font-card[data-family="perpetua"] .lm-font-specimen [data-lm-text-role="subtitle"]{font-family:var(--lm-type-perpetua)!important}

@@ -1,0 +1,12 @@
+/* Geometria de enquadramento derivada de M.svg. As máscaras não alteram a escala da fotografia. */
+.lm-image-entalhe-horizontal,.lm-image-entalhe-vertical{
+  mask-image:linear-gradient(#fff,#fff),url('/identidade/entalhe-superior.svg'),url('/identidade/entalhe-inferior.svg');
+  mask-repeat:no-repeat;
+  mask-position:center,center top,center bottom;
+  mask-composite:exclude,exclude;
+}
+/* Escalar ambos os entalhes uniformemente pela dimensão de referência.
+   As proporções abaixo são exemplos de aplicação, não mínimos normativos. */
+.lm-image-entalhe-horizontal{mask-size:100% 100%,auto 23.552193%,auto 15.8178628%}
+.lm-image-entalhe-vertical{mask-size:100% 100%,38.1891547% auto,55.8449761% auto}
+.lm-image-curva-quadrada{mask:url('/identidade/curva-entalhe-quadrado.svg') center/100% 100% no-repeat}

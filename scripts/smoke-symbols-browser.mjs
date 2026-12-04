@@ -4,17 +4,40 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const url = process.env.MANUAL_URL || 'http://127.0.0.1:8765/manual.html';
 const phase = process.env.CHECK_EDITOR ? 'published' : 'built';
 await mkdir('symbols-proof', {recursive:true});
-const report = {url,phase,viewports:[],states:[],errors:[],failedRequests:[],editor:null};
+const report = {url,phase,viewports:[],states:[],errors:[],failedRequests:[],cancelledMediaRequests:[],editor:null};
 const browser = await chromium.launch({headless:true});
 const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
 page.on('pageerror', error => report.errors.push(error.message));
-page.on('requestfailed', request => report.failedRequests.push({url:request.url(),error:request.failure()?.errorText}));
+page.on('requestfailed', request => {
+  const failure={url:request.url(),error:request.failure()?.errorText},asset=new URL(request.url());
+  // Paused media preloads, seeking and navigation can cancel a valid transfer.
+  // Playback and looping are verified below; other network failures still fail.
+  if(request.resourceType()==='media'&&failure.error==='net::ERR_ABORTED'&&
+    asset.origin===new URL(url).origin&&/^\/motion\/videos\/[^/]+\.mp4$/.test(asset.pathname)){
+    report.cancelledMediaRequests.push(failure);return;
+  }
+  report.failedRequests.push(failure);
+});
 const check = (ok,message) => assert.ok(ok,message);
-const scrub = value => page.locator('#state-progress').evaluate((el,value)=>{el.value=String(value);el.dispatchEvent(new Event('input',{bubbles:true}));},value);
+// The published Worker may reset a navigation during route changes.
+// Retry only transient transport errors, never HTTP errors or broken content.
+async function navigateArea(page, href) {
+  for (let attempt=0; attempt<3; attempt++) {
+    try {
+      // Later assertions already await fonts, role assignment, and page content.
+      return await page.goto(href,{waitUntil:'domcontentloaded',timeout:60000});
+    } catch (error) {
+      const transient = /net::ERR_CONNECTION_RESET|net::ERR_CONNECTION_CLOSED|net::ERR_TIMED_OUT/.test(String(error));
+      if (phase!=='published' || !transient || attempt===2) throw error;
+      console.warn('Preview navigation retry',attempt+1,href,String(error).slice(0,180));
+      await page.waitForTimeout((attempt+1)*750);
+    }
+  }
+}
 try {
   const response = await page.goto(url,{waitUntil:'networkidle',timeout:60000});
   assert.equal(response.status(),200,'Manual HTTP 200');
-  await page.waitForSelector('.state-explorer[data-ready="true"][data-symbols-version="20261029-verified"]',{timeout:30000});
+  await page.waitForSelector('#uso.lm-identity-application .lm-geometry-proof[data-mode="expanded"] svg');
   await page.evaluate(()=>document.fonts.ready);
   report.fonts = await page.evaluate(()=>[...document.fonts].map(f=>({family:f.family,status:f.status})));
   for (const family of ['UniversMattar','PerpetuaMattar']) check(report.fonts.some(f=>f.family===family&&f.status==='loaded'),`Official font loaded: ${family}`);
@@ -23,69 +46,143 @@ try {
   // Regression: all five area-opening H1 headings must have identical typography.
   // Each page owns distinct local CSS; a shared title rule must win across them.
   report.manualHeadings=[];
-  const areas=['manual.html','tipografia.html','cores.html','composicao.html','laboratorio.html'];
+  const areas=['manual.html','motion.html','tipografia.html','cores.html','composicao.html','laboratorio.html'];
   report.manualGeometry=[];
-  for (const [viewportWidth,viewportHeight] of [[1440,900],[1024,768],[768,1024],[390,844],[320,640]]) {
+  // The compiled artifact is exhaustively tested at five viewports.
+  // Check both desktop and mobile on the published Worker without multiplying
+  // cross-network navigations across unrelated manual chapters.
+  const viewportCases=phase==='published'?[[1440,900],[390,844]]:[[1440,900],[1024,768],[768,1024],[390,844],[320,640]];
+  for (const [viewportWidth,viewportHeight] of viewportCases) {
     const group=[];
     const geometry=[];
     for (const area of areas) {
       const areaPage=await browser.newPage({viewport:{width:viewportWidth,height:viewportHeight},reducedMotion:'reduce'});
       try {
-        const response=await areaPage.goto(new URL('/'+area,url).href,{waitUntil:'networkidle',timeout:60000});
+        const response=await navigateArea(areaPage,new URL('/'+area,url).href);
         assert.equal(response.status(),200,'Area HTTP 200 '+area);
-        const navLinks=await areaPage.locator('.lm-site-nav a').allTextContents();
-        assert.deepEqual(navLinks.map(x=>x.trim()),[
-          '01 / SÍMBOLOS','02 / TIPOGRAFIA','03 / CORES','04 / COMPOSIÇÃO','05 / LABORATÓRIO'
-        ],'Only five chapters, ending with the Laboratory: '+area);
+        const navLinks=await areaPage.locator('.lm-nav-list a').evaluateAll(links=>links.map(link=>({
+          index:link.querySelector('.lm-nav-index').textContent.trim(),area:link.dataset.area,href:link.getAttribute('href')
+        })));
+        assert.deepEqual(navLinks,[
+          {index:'01',area:'tipografia',href:'/tipografia.html'},
+          {index:'02',area:'cores',href:'/cores.html'},
+          {index:'03',area:'simbolos',href:'/manual.html'},
+          {index:'04',area:'motion',href:'/motion.html'},
+          {index:'05',area:'composicao',href:'/composicao.html'},
+          {index:'06',area:'redes',href:'/redes.html'},
+          {index:'07',area:'laboratorio',href:'/laboratorio.html'}
+        ],'Manual chapters start with Typography and Laboratory follows the editorial sequence: '+area);
+        assert.equal(await areaPage.locator('.lm-site-nav .lm-nav-home').getAttribute('href'),'/inicio.html',
+          'Manual home link opens the Introduction');
         assert.equal(await areaPage.locator('.lm-site-nav a[href="/imagem.html"]').count(),0,
           'Imagem must not reappear as a separate chapter');
         if(area==='composicao.html'){
           assert.equal(await areaPage.locator('#laboratorio, #labArtboard, #labStudioToggle').count(),0,
             'Composição must not contain the interactive laboratory');
           assert.equal(await areaPage.locator('main a[href="/laboratorio.html"]').count(),1,
-            'Composição must link to chapter 05');
-          assert.equal(await areaPage.locator('#construcao .lm-case-facts article').count(),4,
-            'Construction must show four clear assembly decisions');
-          assert.equal(await areaPage.locator('#regras-de-composicao .lm-m-guide-grid article').count(),6,
-            'Six identity composition rules remain available');
+            'Composição must link to the Laboratory');
+          assert.equal(await areaPage.locator('#construcao .lm-case-facts article').count(),0,
+            'Construction guidance belongs in Compor, not in a fixed explanatory grid');
+          assert.deepEqual(await areaPage.locator('main .lm-manual-section').evaluateAll(sections=>sections.map(section=>section.id)),
+            ['estrutura','espacamento','m-composicao','construcao','enquadramento','formatos'],
+            'Composition integrates six editorial sections');
+          assert.equal(await areaPage.locator('main .lm-manual-cover .eyebrow, main .lm-manual-cover .intro > p.detail').count(),0,
+            'Composition opening keeps only title and introduction');
+          assert.equal(await areaPage.locator('#estrutura .board').count(),2,
+            'Compare the completed surface with its structural guides');
+          assert.equal(await areaPage.locator('#estrutura .board .guide-layer').count(),1,
+            'One static proof shows the editorial grid');
+          assert.ok(await areaPage.locator('#estrutura .board .guide-layer').isVisible(),
+            'Static structural guides must be visible');
+          assert.equal(await areaPage.locator('#guide-off,#guide-on,.lm-case-controls').count(),0,
+            'Retired demonstration controls stay absent');
+          assert.equal(await areaPage.locator('.expand-example').count(),7,
+            'The seven detailed editorial and document studies can be enlarged');
+          const captions=await areaPage.locator('main figure > figcaption.editorial-caption').count();
+          assert.equal(captions,37,'All captioned composition studies use the shared editorial treatment');
+          assert.equal(await areaPage.locator('#proposta-de-realizacao').count(),1,'Recovered proposal example is present');
+          assert.equal(await areaPage.locator('img[src="/manual-exemplos/proposta-de-realizacao.webp"]').count(),1,'Recovered proposal image is present');
+          const comparisonSources=await areaPage.locator('img[data-comp-slot="A"]').evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src')));
+          assert.ok(comparisonSources.length>=15 && new Set(comparisonSources).size===1,'All comparative photographs use one source');
+          const imageSlots=await areaPage.locator('[data-comp-slot]').evaluateAll(nodes=>[...new Set(nodes.map(node=>node.dataset.compSlot))]);
+          assert.equal(imageSlots.length,21,'Every editorial image slot is present');
+           for(const [slot,asset] of [['B02','entalhe-superior.svg'],['B03','curva-entalhe-quadrado.svg'],['B04','entalhe-superior.svg']]){
+             const target=areaPage.locator('[data-comp-slot="'+slot+'"]');
+             const mask=await target.evaluate(e=>getComputedStyle(e).maskImage);
+             assert.ok(mask.includes(asset),'Identity framing mask for '+slot);
+           }
+           const vessel=await areaPage.locator('[data-comp-slot="B05"]').evaluate(e=>getComputedStyle(e).maskImage);
+           assert.ok(!vessel.includes('entalhe-superior.svg')&&!vessel.includes('curva-entalhe-quadrado.svg'),'Vessel preserves its independent mask');
+           assert.equal(await areaPage.locator('#m-composicao .lm-form-sign.lm-form-wordmark').count(),2,'One consistent MATTAR signature across the two surface studies');
+           assert.equal(await areaPage.locator('#formatos .lm-format-sign').count(),3,'Format comparison preserves the signature');
+          if([1440,390].includes(viewportWidth)){
+            const study=areaPage.locator('#relacoes-imagem .spec-example').first();
+            const aspect=await study.locator('.spec').evaluate(el=>getComputedStyle(el).aspectRatio);
+            const expand=study.locator('.expand-example');
+            await expand.click();
+            const dialog=areaPage.locator('#review5-enlarge');
+            const enlarged=dialog.locator('#dialog-body > .spec');
+            assert.equal(await enlarged.evaluate(el=>getComputedStyle(el).aspectRatio),aspect,
+              'Enlarging an image study preserves its format');
+            if(viewportWidth===390){
+              const body=dialog.locator('#dialog-body');
+              const fits=()=>body.evaluate(el=>el.scrollWidth<=el.clientWidth);
+              assert.equal(await fits(),true,'The whole study fits before zooming');
+              const zoom=dialog.locator('#dialog-zoom');
+              await zoom.click();
+              assert.equal(await fits(),false,'The detail view provides horizontal scrolling');
+              await zoom.click();
+              assert.equal(await fits(),true,'Switching back restores the full view');
+            }
+            await dialog.locator('#dialog-close').click();
+            assert.equal(await dialog.isVisible(),false);
+            assert.equal(await expand.evaluate(button=>button===document.activeElement),true);
+            await areaPage.evaluate(()=>window.scrollTo(0,0));
+          }
         }
         if(area==='laboratorio.html' && viewportWidth===1440){
           const oldImagePage=await browser.newPage();
           try {
             await oldImagePage.goto(new URL('/imagem.html',url).href,{waitUntil:'load',timeout:60000});
-            await oldImagePage.waitForURL(next=>['/laboratorio.html','/laboratorio'].includes(new URL(next).pathname),{timeout:15000});
-            assert.ok(['/laboratorio.html','/laboratorio'].includes(new URL(oldImagePage.url()).pathname),
-              'Legacy image URL must redirect into the laboratory: '+oldImagePage.url());
+            // The Worker may canonicalize /compor.html as /compor; both
+            // routes address the same separated editor. Verify its actual
+            // functional canvas rather than insisting on a file extension.
+            const isCompor=next=>/^[/]compor(?:[.]html)?[/]?$/.test(new URL(next).pathname);
+            try{await oldImagePage.waitForURL(isCompor,{timeout:15000});}
+            catch(error){throw new Error('Legacy image redirect ended at '+oldImagePage.url()+': '+error.message);}
+            assert.ok(isCompor(oldImagePage.url()),
+              'Legacy image URL must redirect into Compor: '+oldImagePage.url());
             assert.equal(await oldImagePage.locator('#labArtboard').count(),1,
-              'Legacy image link must open the functional Laboratory instead of an image chapter');
+              'Legacy image link must preserve access to the functional Compor tool');
           } finally { await oldImagePage.close(); }
         }
         if(area==='laboratorio.html'){
-          assert.equal(await areaPage.locator('#labArtboard').count(),1,
-            'Laboratory retains one functional artboard');
-          assert.equal(await areaPage.locator('#labStudioToggle').count(),1,
-            'Laboratory retains the focused editor');
+          assert.equal(await areaPage.locator('#labArtboard, #labStudioToggle,.lm-lab-tool,.lm-lab-presentation').count(),0,'Laboratory is a single gateway, not a parallel workspace');
+          assert.deepEqual(await areaPage.locator('main > section').evaluateAll(sections=>sections.map(section=>section.id)),['inicio','ferramentas']);
+          assert.equal(await areaPage.locator('main a[href="https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio"]').count(),1,'Access to the separately maintained Mesa Unificada preview');
         }
+        assert.equal(await areaPage.locator('body > footer.lm-manual-footer').count(),1,'One shared chapter footer: '+area);
         await areaPage.evaluate(()=>document.fonts.ready);
         await areaPage.waitForFunction(()=>document.body.dataset.lmTypographyReady==='true',{timeout:15000});
         const cover=areaPage.locator('main > section.lm-manual-cover');
         assert.equal(await cover.count(),1,'Exactly one shared chapter cover: '+area);
+        assert.equal(await cover.locator('.inner > p, .inner > :is(.bottomline,.cover-bottom,.intro-bottom,.intro) > p:nth-child(2)').count(),0,'No redundant opening metadata: '+area);
         const placement=await cover.evaluate(section=>{
           const inner=section.querySelector(':scope > .inner');
           const lower=inner?.querySelector(':scope > .bottomline,:scope > .cover-bottom,:scope > .intro-bottom,:scope > .intro');
-          const kicker=inner?.firstElementChild;
+          const kicker=inner?.querySelector(':scope > p');
           const title=inner?.querySelector(':scope > h1');
           const titleContent=title?.querySelector(':scope > .lm-cover-title-content');
           const body=lower?.querySelector(':scope > p:first-child');
           const detail=lower?.querySelector(':scope > p:nth-child(2)');
-          if(!inner||!lower||!kicker||!title||!titleContent||!body||!detail)return {error:'Missing one of six canonical cover fields'};
+          if(!inner||!lower||!title||!titleContent||!body)return {error:'Missing canonical cover content'};
           const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
-          return {kicker:rect(kicker),title:rect(title),titleContent:rect(titleContent),body:rect(body),detail:rect(detail),
+          return {kicker:kicker?rect(kicker):null,title:rect(title),titleContent:rect(titleContent),body:rect(body),detail:detail?rect(detail):null,
             cover:rect(section),frame:rect(inner),titleOverflow:title.scrollWidth-title.clientWidth,
             gridColumns:getComputedStyle(inner).gridTemplateColumns.split(' ').length};
         });
         assert.ok(!placement.error,'Cover field contract '+area+': '+placement.error);
-        assert.ok(Math.abs(placement.kicker.left-placement.frame.left)<=2,
+        assert.ok(Math.abs(placement.title.left-placement.frame.left)<=2,
           'Editorial axis must start at the existing content frame, without an extra grid inset: '+area+'/'+viewportWidth);
         assert.equal(placement.gridColumns,viewportWidth<=700?1:12,'Shared cover grid columns: '+area);
         assert.ok(placement.titleOverflow<=1.5,'Title fits its assigned column without automatic shrinking: '+area);
@@ -99,26 +196,27 @@ try {
         assert.ok(Math.abs(titleCenter-titleContentCenter)<=3,
           'Short and long titles must be optically centered within the same title band: '+area+'/'+viewportWidth);
         assert.ok(placement.title.top<placement.body.top,'Cover title precedes copy: '+area);
-        if(viewportWidth<=700)assert.ok(placement.detail.top>=placement.body.top+placement.body.height,
+        if(viewportWidth<=700&&placement.detail)assert.ok(placement.detail.top>=placement.body.top+placement.body.height,
           'Mobile detail follows the body: '+area);
         geometry.push({area,...placement});
         const internalSelectors={
           'manual.html':'#estrutura .lm-reading-intro h2',
-          'tipografia.html':'#titulo h2',
-          'cores.html':'#paleta .section-head > p:first-child',
-          'composicao.html':'#construcao .lm-case-intro h2',
-          'laboratorio.html':'#laboratorio .lm-lab-heading h2'
+          'motion.html':'#roteiros h2',
+          'tipografia.html':'#hierarquia h2',
+          'cores.html':'#paleta h2',
+          'composicao.html':'#estrutura h2',
+          'laboratorio.html':'#ferramentas h2'
         };
         const internal=areaPage.locator(internalSelectors[area]);
         assert.equal(await internal.count(),1,'One representative internal chapter heading: '+area);
         const internalX=await internal.evaluate(el=>el.getBoundingClientRect().left);
-        assert.ok(Math.abs(internalX-placement.kicker.left)<=2,
+        assert.ok(Math.abs(internalX-placement.title.left)<=2,
           'Chapter section uses the exact same editorial left axis: '+area+'/'+viewportWidth+
-          ' internal='+internalX+' cover='+placement.kicker.left);
+          ' internal='+internalX+' cover='+placement.title.left);
         if(area==='composicao.html'){
-          for(const selector of ['#regras-de-composicao h2','.lm-composition-next .inner > p.eyebrow']){
+          for(const selector of ['#construcao h2','#estrutura h2','#enquadramento h2','#formatos h2']){
             const x=await areaPage.locator(selector).evaluate(el=>el.getBoundingClientRect().left);
-            assert.ok(Math.abs(x-placement.kicker.left)<=2,'Composition internal section shares ruler: '+selector+'/'+viewportWidth);
+            assert.ok(Math.abs(x-placement.title.left)<=2,'Composition internal section shares ruler: '+selector+'/'+viewportWidth);
           }
         }
 
@@ -126,8 +224,22 @@ try {
         const audit=await areaPage.evaluate(()=>{
           const text=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
           const seen=[],errors=[];let node;
-          const title=Math.max(31,Math.min(innerWidth*.07,104)),body=innerWidth<=760?16:18,detail=innerWidth<=760?12:13;
-          const expect={title:{size:title,leading:title*.98},body:{size:body,leading:body*(innerWidth<=760?1.5:1.45)},detail:{size:detail,leading:detail*(innerWidth<=760?1.4:1.35)}};
+          const specimenSizes=new Map();
+          function specimenSize(specimen,role){
+            if(!specimenSizes.has(specimen))specimenSizes.set(specimen,{});
+            const sizes=specimenSizes.get(specimen);
+            if(sizes[role]===undefined){
+              const meter=document.createElement('span');
+              meter.style.cssText='position:absolute;visibility:hidden;display:block';
+              meter.style.width='var(--lm-type-'+role+'-size)';
+              specimen.append(meter);
+              sizes[role]=parseFloat(getComputedStyle(meter).width);
+              meter.remove();
+            }
+            return sizes[role];
+          }
+          const title=Math.max(31,Math.min(innerWidth*.07,104)),subtitle=Math.max(24,Math.min(innerWidth*.033,49)),body=innerWidth<=760?17:19,detail=innerWidth<=760?12:13;
+          const expect={title:{size:title,leading:title*.98},subtitle:{size:subtitle,leading:subtitle*1.1},body:{size:body,leading:body*(innerWidth<=760?1.5:1.45)},detail:{size:detail,leading:detail*(innerWidth<=760?1.4:1.35)}};
           const scale=(min,mult,max,width)=>Math.min(max,Math.max(min,width*mult));
           while((node=text.nextNode())){
             const value=node.nodeValue?.trim();if(!value)continue;
@@ -137,17 +249,29 @@ try {
             if(cs.display==='none'||cs.visibility==='hidden'||rect.width===0||rect.height===0||parseFloat(cs.fontSize)===0)continue;
             const role=e.getAttribute('data-lm-text-role');
             const artboard=e.closest('.lm-case-frame');
-            const width=artboard?.getBoundingClientRect().width;
+            const width=artboard?artboard.getBoundingClientRect().width-parseFloat(getComputedStyle(artboard).borderLeftWidth)-parseFloat(getComputedStyle(artboard).borderRightWidth)-parseFloat(getComputedStyle(artboard).paddingLeft)-parseFloat(getComputedStyle(artboard).paddingRight):undefined;
             const vertical=artboard?.classList.contains('is-mobile');
-            const sizes=width?vertical?
-              {title:scale(18,.096,38,width),body:scale(9,.0365,14,width),detail:scale(7,.0255,10,width)}:
-              {title:scale(12,.069,84,width),body:scale(8,.0175,18,width),detail:scale(6,.0125,13,width)}:null;
+            const cover=e.closest('.lm-lab-tool-preview'),coverWidth=cover?.getBoundingClientRect().width;
+            const sizes=coverWidth?
+              {title:coverWidth*.073,body:coverWidth*.032,detail:scale(8,.0225,11,coverWidth)}:
+              width?vertical?
+              {title:scale(18,.096,38,width),body:scale(9.5,.0385,15,width),detail:scale(7,.0255,10,width)}:
+              {title:scale(12,.069,84,width),body:scale(8.5,.0185,19,width),detail:scale(6,.0125,13,width)}:null;
             const lab=e.closest('#labArtboard');
             const labVars=lab?getComputedStyle(lab):null;
             const labSize=labVars?parseFloat(labVars.getPropertyValue('--lm-type-'+role+'-size')):NaN;
-            const nominal=Number.isFinite(labSize)?
-              {size:labSize,leading:labSize*(role==='title'?.98:role==='body'?(innerWidth<=760?1.5:1.45):(innerWidth<=760?1.4:1.35))}:
+            const poster=e.closest('#uso .sample.poster');
+            const posterStyle=poster&&getComputedStyle(poster);
+            const posterWidth=poster&&poster.clientWidth-parseFloat(posterStyle.paddingLeft)-parseFloat(posterStyle.paddingRight);
+            const posterTitle=scale(22,.081,64,posterWidth);
+            const specimen=e.closest('.lm-v4-specimen');
+            const studySize=specimen&&role in expect?specimenSize(specimen,role):NaN;
+            const nominal=Number.isFinite(studySize)?
+              {size:studySize,leading:studySize*expect[role].leading/expect[role].size}:
+              poster&&role==='title'?{size:posterTitle,leading:posterTitle*.98}:Number.isFinite(labSize)?
+              {size:labSize,leading:labSize*(role==='title'?.98:role==='subtitle'?1.1:role==='body'?(innerWidth<=760?1.5:1.45):(innerWidth<=760?1.4:1.35))}:
               sizes?{title:{size:sizes.title,leading:sizes.title*.98},
+                subtitle:{size:sizes.subtitle,leading:sizes.subtitle*1.1},
                 body:{size:sizes.body,leading:sizes.body*(innerWidth<=760?1.5:1.45)},
                 detail:{size:sizes.detail,leading:sizes.detail*(innerWidth<=760?1.4:1.35)}}[role]:expect[role];
             const item={role,tag:e.tagName,className:String(e.className).slice(0,90),text:value.slice(0,50),size:parseFloat(cs.fontSize),leading:parseFloat(cs.lineHeight),weight:cs.fontWeight,family:cs.fontFamily,tracking:parseFloat(cs.letterSpacing)||0};
@@ -158,7 +282,7 @@ try {
             if(item.weight!=='300')errors.push({...item,reason:'weight must be 300'});
             if(!/^(UniversMattar|PerpetuaMattar)/.test(item.family))errors.push({...item,reason:'unapproved font family'});
             const alt=role==='title'&&item.family.startsWith('PerpetuaMattar');
-            const tracking=role==='title'?(alt?0:-.025*nominal.size):role==='body'?0:.04*nominal.size;
+            const tracking=role==='title'?(alt?0:-.025*nominal.size):role==='subtitle'?-0.025*nominal.size:role==='body'?0:.04*nominal.size;
             if(Math.abs(item.tracking-tracking)>.12)errors.push({...item,reason:'non-token letter spacing',expected:tracking});
           }
           let pseudoCount=0;
@@ -179,14 +303,14 @@ try {
                 errors.push({...actual,reason:'CSS-generated label is not Detalhe'});
             }
           }
-          return {count:seen.length,pseudoCount,counts:Object.fromEntries(['title','body','detail'].map(r=>[r,seen.filter(x=>x.role===r).length])),errors:errors.slice(0,40),errorCount:errors.length};
+          return {count:seen.length,pseudoCount,counts:Object.fromEntries(['title','subtitle','body','detail'].map(r=>[r,seen.filter(x=>x.role===r).length])),errors:errors.slice(0,40),errorCount:errors.length};
         });
         assert.ok(audit.count>=15,'Text audit must cover real content on every chapter: '+area);
-        assert.equal(audit.errorCount,0,'Only three typography treatments in '+area+' / '+viewportWidth+': '+JSON.stringify(audit.errors));
+        assert.equal(audit.errorCount,0,'Only four typography treatments in '+area+' / '+viewportWidth+': '+JSON.stringify(audit.errors));
         report.typeAudit??=[];
         report.typeAudit.push({area,viewportWidth,count:audit.count,counts:audit.counts});
         const headings=areaPage.locator('main h1.lm-manual-page-title, main h2.lm-manual-section-title');
-        const expected={'manual.html':6,'tipografia.html':5,'cores.html':1,'composicao.html':3,'laboratorio.html':1};
+        const expected={'manual.html':5,'motion.html':6,'tipografia.html':5,'cores.html':5,'composicao.html':7,'laboratorio.html':2};
         assert.equal(await headings.count(),expected[area],'All structural headings identified in '+area);
         const styles=await headings.evaluateAll(els=>els.map(el=>{
           const css=getComputedStyle(el),rect=el.getBoundingClientRect();
@@ -202,7 +326,7 @@ try {
       } finally { await areaPage.close(); }
     }
     const reference=geometry[0];
-    for(const field of ['kicker.left','kicker.top','title.left','title.top','body.left','body.top','detail.left',...(viewportWidth>700?['detail.top']:[])]) {
+    for(const field of ['title.left','body.left']) {
       const [region,coordinate]=field.split('.');
       for(const current of geometry.slice(1)) {
         const deviation=Math.abs(current[region][coordinate]-reference[region][coordinate]);
@@ -218,6 +342,61 @@ try {
     }
     report.manualHeadings.push({viewportWidth,areas:group});
   }
+  // All anchors in the authored introduction belong to chapter 00.
+  for(const width of [1440,390]){
+    const introPage=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+    try{
+      const response=await introPage.goto(new URL('/inicio.html#sistemas',url).href,{waitUntil:'networkidle',timeout:60000});
+      assert.equal(response.status(),200,'Introduction HTTP 200');
+      assert.equal(await introPage.locator('.lm-site-nav').count(),1,'One shared chapter menu');
+      assert.equal(await introPage.locator('body > footer.lm-manual-footer').count(),1);
+      assert.equal(await introPage.locator('body > footer.lm-manual-footer img[src="/identidade/mattar.svg"]').count(),1);
+      assert.equal(await introPage.locator('#apresentacao [data-intro-video]').count(),1);
+      assert.equal(await introPage.locator('.lm-site-nav [data-area="introducao"][aria-current="page"]').count(),1,'Entire introduction is chapter 00');
+      assert.equal(await introPage.locator('.lm-site-nav [aria-current="page"]').count(),1);
+      assert.deepEqual(await introPage.locator('#sistemas .entry').evaluateAll(entries=>entries.map(entry=>[
+        entry.querySelector(':scope > span').textContent.trim(),entry.getAttribute('href')
+      ])),[
+        ['01','/tipografia.html'],['02','/cores.html'],['03','/manual.html'],['04','/motion.html'],
+        ['05','/composicao.html'],['06','/redes.html'],['07','/laboratorio.html']
+      ],'Introduction index follows the chapter menu');
+       const titles=await introPage.locator('main h1, main h2').allTextContents();
+       assert.ok(titles.every(t=>t.trim()===t.trim().toLocaleUpperCase('pt-BR')),'REVIEW1: introduction titles are uppercase');
+       const titleSize=await introPage.locator('main h1').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+       assert.ok(Math.abs(titleSize-Math.min(104,Math.max(31,width*.07)))<1,'REVIEW1: introduction cover uses standard title size');
+       assert.deepEqual(await introPage.locator('#arquivo .archive-card').evaluateAll(cards=>cards.map(card=>card.getAttribute('href'))),
+         ['/motion.html','/manual.html#tridimensional'],'REVIEW1: archive keeps only the two editorial resources');
+       assert.equal(await introPage.locator('#arquivo video source[src="/motion/videos/m-form.mp4"]').count(),1);
+       assert.equal(await introPage.locator('#arquivo .placeholder').count(),0,'REVIEW1: no empty archival placeholders');
+       assert.equal(await introPage.locator('body>header,#sistemas>.eyebrow,#arquivo>.eyebrow,#sistemas>.caption,#arquivo .archive-video .caption,#arquivo .archive-video a.link').count(),0,'Editorial redundancies removed');
+       assert.ok(await introPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'REVIEW1: no intro horizontal overflow');
+      assert.equal(await introPage.locator('main>.section>.eyebrow').filter({hasText:/^0[1-9] \/ /}).count(),0,'Introduction sections do not start new chapters');
+      await introPage.goto(new URL('/inicio.html#arquivo',url).href);
+      assert.equal(new URL(introPage.url()).hash,'#arquivo');
+      assert.equal(await introPage.locator('.lm-site-nav [data-area="introducao"][aria-current="page"]').count(),1,'Acervo remains inside introduction');
+      await introPage.evaluate(()=>scrollTo(0,0));await introPage.screenshot({path:'symbols-proof/'+phase+'-introduction-'+width+'.png'});
+    }finally{await introPage.close();}
+  }
+  // Social chapter: the feed is a temporal archive of project seasons.
+  // The dedicated social test also checks the real photographs and mobile layout.
+  const socialPage=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  try {
+    const socialResponse=await socialPage.goto(new URL('/redes.html',url).href,{waitUntil:'networkidle',timeout:60000});
+    assert.equal(socialResponse.status(),200,'Redes Sociais HTTP 200');
+    await socialPage.waitForFunction(()=>document.body.dataset.lmTypographyReady==='true',{timeout:15000});
+    assert.equal(await socialPage.locator('main > section.lm-manual-cover').count(),1,'Social page has canonical cover');
+    assert.equal(await socialPage.locator('.lm-site-nav a[data-area="redes"][aria-current="page"]').count(),1,'Social nav active');
+    assert.equal(await socialPage.locator('main>section.chapter').count(),6,'Cover and five application-led sections');
+    assert.equal(await socialPage.locator('.profile-preview').count(),1,'One profile study');
+    assert.ok((await socialPage.locator('.rs-image-field').first().evaluate(e=>getComputedStyle(e).maskImage)).includes('entalhe-superior.svg'),'Social editorial framing uses the same entalhe geometry');
+    assert.equal(await socialPage.locator('.profile-posts > figure').count(),12,'The final profile groups twelve illustrative publications');
+    assert.equal(await socialPage.locator('.rs-reel-motion video').count(),1,'Original motion applied within a vertical study');
+    assert.equal(await socialPage.locator('main a[href="/motion.html"]').count(),1,'Editorial link to the motion chapter');
+    assert.equal(await socialPage.locator('#lmSeasonPlanner').count(),0,'Retired planner stays absent');
+    const content=(await socialPage.locator('main').textContent()).toLocaleLowerCase('pt-BR');
+    for(const project of ['Cada Corpo Abre um Mundo','Poiesis','Aleteia'])assert.ok(content.includes(project.toLocaleLowerCase('pt-BR')),'Current editorial seasons: '+project);
+    assert.equal(await socialPage.locator('[data-feed-mode]').count(),0,'Obsolete aesthetic alternation is absent');
+  } finally { await socialPage.close(); }
   for (const [width,height] of [[1920,1080],[1440,900],[1024,768],[768,1024],[390,844],[375,667],[320,640]]) {
     await page.setViewportSize({width,height});await page.waitForTimeout(120);
     const geometry = await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('h1,h2,.title .line,.symbol-row,.state-explorer,.lm-site-nav,header.top,.state-picker button')].filter(e=>{const r=e.getBoundingClientRect();return r.right>innerWidth+1||r.left< -1;}).map(e=>e.tagName+'.'+e.className)}));
@@ -228,37 +407,161 @@ try {
     }
   }
   await page.setViewportSize({width:1440,height:900});
-  const master = await page.locator('#estrutura .art-zone.m path').evaluateAll(els=>els.map(e=>e.getAttribute('d')).join(' '));
-  for (let n=1;n<=9;n++) {
-    await page.locator(`[data-state="${n}"]`).click();
-    const original=await page.locator('#vasos .vase').nth(n-1).locator('path').evaluateAll(els=>els.map(e=>e.getAttribute('d')).join(' '));
-    assert.equal(await page.locator('#state-morph-paths path').getAttribute('d'),original,`Exact endpoint ${n}`);
-    const matrix=await page.locator('#state-morph-paths').evaluate(el=>{const m=el.transform.baseVal.consolidate().matrix;return {x:m.a,y:m.d};});
-    assert.equal(matrix.x,matrix.y,`Uniform scale ${n}`);
-    for (const value of [0,25,50,75,100]) {
-      await scrub(value);
-      const d=await page.locator('#state-morph-paths path').getAttribute('d');check(!/NaN|Infinity/.test(d),`Valid frame ${n}/${value}`);
-      if(value===0)assert.equal(d,master,`Exact master ${n}`);
-      else if(value===100)assert.equal(d,original,`Exact final ${n}`);
-      else check(d.includes('C'),`Bezier curves retained ${n}/${value}`);
-    }
-    report.states.push({state:n,frames:5,exactEndpoints:true,uniformScale:true});
+  assert.equal(await page.locator('.state-explorer, #state-morph-svg, #transformacao, #ferramenta, #regras').count(),0,
+    'Retired contour, Motion and tools sections must not reappear in Symbols');
+  assert.equal(await page.locator('#tridimensional.lm-3d-section').count(),1,
+    'Exactly one 3D section in the Symbols chapter');
+  assert.deepEqual(await page.locator('#lm-vasos3d [data-vaso]').evaluateAll(els=>els.map(x=>x.getAttribute('data-vaso'))),
+    ['1','2','3','4','5','6','7','8','9'], '3D models are indexed by approved numeric names, not array order');
+  assert.equal(await page.locator('#tridimensional canvas').count(),1,
+    '3D models are presented in a single navigable canvas');
+  assert.equal(await page.locator('#uso.lm-identity-application .lm-application-axis').count(),6,
+    'Six approved application units remain in Symbols');
+  assert.equal(await page.locator('#uso .lm-protection-diagram').count(),3);
+  assert.equal(await page.locator('#uso .lm-symbol-minima .lm-minimum-frame').count(),3);
+  assert.equal(await page.locator('#uso .lm-symbol-crop').count(),0,'Integral M is not clipped at the edges');
+  assert.equal(await page.locator('#uso .lm-symbol-edge-entalhes').count(),1,'Edge condition uses entalhe geometry');
+  assert.ok((await page.locator('#uso .lm-symbol-edge-entalhes').evaluate(e=>getComputedStyle(e).maskImage)).includes('entalhe-superior.svg'));
+  const vesselSpecimens=await page.locator('#uso :is(.lm-recipient-examples,.lm-colour-examples) [style*="vaso_"]').evaluateAll(els=>els.map(el=>el.getAttribute('style').match(/vaso_\d+\.svg/)?.[0]));
+  assert.ok(new Set(vesselSpecimens).size>=5,'Different recipients across comparisons');
+  assert.equal(await page.locator('#uso .lm-recipient-examples .lm-symbol-mask').count(),4);
+  assert.equal(await page.locator('#uso .lm-geometry-proof').count(),3);
+  assert.equal(await page.locator('#uso .lm-entalhe-proof').count(),3);
+  assert.ok((await page.locator('#uso .lm-entalhe-proof svg').evaluateAll(items=>items.map(el=>el.getBoundingClientRect().width))).every(w=>w>0),'Entalhe derivation diagrams remain visible');
+  const signatureImages=page.locator('#uso .lm-signature-artifact img');
+  assert.deepEqual(await signatureImages.evaluateAll(els=>els.map(e=>e.getAttribute('src'))),['/manual-exemplos/proposta-de-realizacao.webp','/identidade/email/cartao-preview.png']);
+  for(const image of await signatureImages.all()){
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(e=>e.decode());
+    const state=await image.evaluate(e=>({ratio:e.getBoundingClientRect().width/e.getBoundingClientRect().height,original:e.naturalWidth/e.naturalHeight,filter:getComputedStyle(e).filter}));
+    assert.ok(Math.abs(state.ratio-state.original)<.01&&state.filter==='none','Existing model preserves original proportions and color');
   }
-  await page.locator('[data-state="1"]').click();
-  await page.locator('.state-explorer').screenshot({path:`symbols-proof/${phase}-morph-endpoint.png`});
-  await scrub(50);await page.locator('.state-explorer').screenshot({path:`symbols-proof/${phase}-morph-midpoint.png`});
-  await scrub(0);await page.locator('#state-play').click();await page.waitForTimeout(450);await page.locator('#state-play').click();
-  const paused=await page.locator('#state-progress').inputValue();check(+paused>0&&+paused<100,'Playback advances');await page.waitForTimeout(200);assert.equal(await page.locator('#state-progress').inputValue(),paused,'Pause holds frame');
-  await page.locator('#state-play').click();await page.waitForTimeout(2800);assert.equal(await page.locator('#state-progress').inputValue(),'100','Resume reaches endpoint');
-  await page.locator('#state-reset').click();assert.equal(await page.locator('#state-progress').inputValue(),'0','Reset returns to M');
-  await page.locator('#state-progress').focus();await page.keyboard.press('End');assert.equal(await page.locator('#state-progress').inputValue(),'100','Keyboard End');await page.keyboard.press('Home');assert.equal(await page.locator('#state-progress').inputValue(),'0','Keyboard Home');
-  for(const n of [2,9,4,8]) await page.locator(`[data-state="${n}"]`).click();
-  assert.equal(await page.locator('.state-explorer').getAttribute('data-target'),'8','Latest selection wins');
+  assert.equal(await page.locator('#uso video, .motion-symbol-preview video').count(),0,
+    'Motion videos belong to the Motion chapter only');
+  const expanded=page.locator('#uso .lm-geometry-proof[data-mode="expanded"]');
+  const compositionGeometry=await page.evaluate(async()=>{
+    const response=await fetch('/composicao.html');
+    if(!response.ok)throw new Error('Composition reference unavailable');
+    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+    const model=doc.querySelector('.lm-form-expanded[style*="--proof-mask"]');
+    const uri=model?.getAttribute('style').match(/url\('([^']+)'\)/)?.[1];
+    if(!uri)throw new Error('Expanded composition reference missing');
+    const svg=new DOMParser().parseFromString(decodeURIComponent(uri.slice(uri.indexOf(',')+1)),'image/svg+xml');
+    return {d:svg.querySelector('path').getAttribute('d'),viewBox:svg.documentElement.getAttribute('viewBox')};
+  });
+  assert.equal(await expanded.locator('svg>path').getAttribute('d'),compositionGeometry.d,'Expanded M reuses exact Composition geometry');
+  assert.equal(await expanded.locator('svg').getAttribute('viewBox'),compositionGeometry.viewBox,'Expanded M preserves its canonical canvas');
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:900});
+    const state=await expanded.evaluate(el=>{
+      const svg=el.querySelector('svg'),path=svg.querySelector('path'),v=svg.viewBox.baseVal;
+      const integral=document.querySelector('#uso .lm-geometry-proof[data-mode="integral"]>svg');
+      const rect=svg.getBoundingClientRect(),other=integral.getBoundingClientRect();
+      return {width:rect.width,scaleError:Math.abs(rect.height-other.height),sides:[path.isPointInFill(new DOMPoint(v.width*.05,v.height*.5)),path.isPointInFill(new DOMPoint(v.width*.95,v.height*.5))],caption:el.nextElementSibling?.querySelector('.detail')?.getBoundingClientRect().height||0};
+    });
+    assert.ok(state.width>0&&state.scaleError<1&&state.sides.every(Boolean),'Expanded side fields and comparable scale at '+width);
+    assert.ok(state.caption>0,'Geometry captions are visible at '+width);
+    await expanded.screenshot({path:`symbols-proof/${phase}-expanded-m-${width}.png`});
+  }
+  // The 3D gallery loads only when visible. Complete the real GLB downloads
+  // before navigating this page to /editor, otherwise Chromium aborts an
+  // in-flight P1.glb fetch and reports a false network regression.
+  // Do not suppress ERR_ABORTED: assert that the viewer actually loads all
+  // nine approved numeric models and that the selection is functional.
+  const vesselGallery=page.locator('#lm-vasos3d');
+  await vesselGallery.scrollIntoViewIfNeeded();
+  const loadedVessels=[];
+  for(const number of [1,2,3,4,5,6,7,8,9]){
+    if(number!==1) await vesselGallery.locator('[data-vaso="'+number+'"]').click();
+    await page.waitForFunction(n=>{
+      const el=document.querySelector('#lm-vasos3d');
+      return el?.dataset.active===String(n)&&el.dataset.ready==='true';
+    },number,{timeout:45000});
+    assert.equal(await vesselGallery.locator('[data-vaso="'+number+'"]').getAttribute('aria-pressed'),'true',
+      'Selected 3D vessel '+number+' must be active after its model loads');
+    const modelState=await vesselGallery.evaluate(el=>({
+      rendered:el.dataset.rendered,
+      modelCount:el.dataset.modelCount,
+      fallback:getComputedStyle(el.querySelector('.lm-3d-fallback')).display
+    }));
+    assert.equal(modelState.rendered,String(number),'Rendered 3D vessel must match the selected number');
+    assert.equal(modelState.modelCount,'1','Exactly one 3D model may occupy the scene');
+    assert.equal(modelState.fallback,'none','Temporary silhouette must not overlap a rendered 3D vessel');
+    loadedVessels.push(number);
+  }
+  // Revisit a cached model and switch quickly: the previous model must be
+  // removed and its centering must not accumulate across selections.
+  for(const number of [1,9,2,1]){
+    await vesselGallery.locator('[data-vaso="'+number+'"]').click();
+    await page.waitForFunction(n=>{
+      const el=document.querySelector('#lm-vasos3d');
+      return el?.dataset.rendered===String(n)&&el?.dataset.modelCount==='1';
+    },number,{timeout:15000});
+  }
+  assert.equal(await vesselGallery.getAttribute('data-rendered'),'1','Rapid re-selection ends at the final requested vessel');
+  const canvasSize=await vesselGallery.locator('canvas').evaluate(el=>({width:el.width,height:el.height}));
+  assert.ok(canvasSize.width>0&&canvasSize.height>0,'The 3D canvas must have a rendering surface');
+  report.threeDimensional={loadedVessels,canvasSize};
+  await vesselGallery.screenshot({path:`symbols-proof/${phase}-vessels-3d-390.png`});
+  const motionPage=await browser.newPage({viewport:{width:390,height:844}});
+  try{
+    await motionPage.goto(new URL('/motion.html',url).href,{waitUntil:'networkidle'});
+    assert.equal(await motionPage.locator('.lm-site-nav [data-area="motion"][aria-current="page"]').count(),1);
+    assert.equal(await motionPage.locator('.lm-site-nav [data-area="laboratorio"][aria-current]').count(),0);
+    assert.deepEqual(await motionPage.locator('[data-motion-group]').evaluateAll(sections=>sections.map(s=>({id:s.id,cards:s.querySelectorAll('.motion-card').length}))),[
+      {id:'roteiros',cards:1},{id:'assinaturas',cards:4},{id:'transicoes',cards:3}
+    ]);
+    assert.equal(await motionPage.locator('.motion-card video').count(),8);
+    assert.equal(await motionPage.locator('.motion-card a[href$=".json"]').count(),0,'No JSON download links in the manual gallery');
+    assert.equal(await motionPage.locator('.motion-card h3').evaluateAll(items=>items.every(el=>getComputedStyle(el).whiteSpace==='nowrap')),true,'Motion titles stay on one line');
+    assert.equal(await motionPage.locator('[data-motion-group="assinaturas"] .motion-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'Signature motions use one column');
+    assert.equal(await motionPage.locator('[data-motion-group="transicoes"] .motion-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'Transitions use one column');
+    assert.equal(await motionPage.locator('.motion-status,[data-status]').count(),0);
+    assert.equal(await motionPage.locator('video[data-motion-ink][muted][loop][playsinline]:not([controls])').count(),8);
+    await motionPage.waitForSelector('.motion-card .motion-click-player');
+    assert.equal(await motionPage.locator('.motion-click-player').count(),8);
+    assert.equal(await motionPage.locator('.motion-card .motion-ink-toggle').count(),0);
+    await motionPage.waitForFunction(()=>{const v=document.querySelector('.motion-card video');const c=v?.parentElement.querySelector('.motion-ink-canvas');return v?.readyState>=2&&c?.width===v.videoWidth&&c?.height===v.videoHeight;});
+    const motionFrame=motionPage.locator('.motion-click-player').first();
+    await motionFrame.scrollIntoViewIfNeeded();
+    await motionPage.waitForFunction(()=>{const v=document.querySelector('.motion-card video');return !v.paused&&v.currentTime>0.1;});
+    await motionFrame.click();
+    await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').paused);
+    await motionPage.evaluate(()=>window.scrollTo(0,0));
+    await motionFrame.scrollIntoViewIfNeeded();
+    assert.equal(await motionFrame.locator('video').evaluate(v=>v.paused),true,'Manual pause survives scrolling');
+    await motionFrame.press('Enter');
+    await motionPage.waitForFunction(()=>!document.querySelector('.motion-card video').paused);
+    await motionPage.evaluate(()=>window.scrollTo(0,0));
+    await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').paused);
+    await motionFrame.scrollIntoViewIfNeeded();
+    await motionPage.waitForFunction(()=>!document.querySelector('.motion-card video').paused);
+    await motionFrame.click();
+    await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').paused);
+    assert.match(await motionPage.locator('main').innerText(),/PRINCÍPIOS DE TRANSFORMAÇÃO/,'Approved transformations are explained');
+    for(const width of [1440,390]){
+      await motionPage.setViewportSize({width,height:900});
+      assert.equal(await motionPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No Motion document overflow');
+      await motionPage.evaluate(()=>document.fonts.ready);
+      await motionPage.waitForFunction(()=>[...document.querySelectorAll('.motion-card video')].every(v=>{
+        const c=v.parentElement.querySelector('.motion-ink-canvas');
+        return v.readyState>=2&&c?.width===v.videoWidth&&c?.height===v.videoHeight;
+      }));
+      const scaled=await motionPage.locator('.motion-card video').evaluateAll(videos=>videos.map(v=>{
+        const f=v.parentElement,c=f.querySelector('.motion-ink-canvas'),r=c.getBoundingClientRect(),b=f.getBoundingClientRect();
+        return {id:v.closest('.motion-card').dataset.motionId,upscaled:r.width>v.videoWidth+1||r.height>v.videoHeight+1||b.width>v.videoWidth+1||b.height>v.videoHeight+1};
+      }).filter(x=>x.upscaled));
+      assert.deepEqual(scaled,[],'Motion never enlarges beyond its native dimensions at '+width);
+      const headings=await motionPage.locator('.motion-card h3,.motion-reading h3,.lm-motion-subtitle').evaluateAll(nodes=>nodes.map(el=>{const r=document.createRange();r.selectNodeContents(el);return {text:el.textContent,lines:r.getClientRects().length,overflow:el.scrollWidth-el.clientWidth};}));
+      assert.deepEqual(headings.filter(h=>h.lines!==1||h.overflow>1),[],'Subtitles fit on one line at '+width);
+      await motionPage.screenshot({path:`symbols-proof/${phase}-motion-gallery-${width}.png`,fullPage:true});
+    }
+    report.motion={groups:[1,4,3],players:8,statusLabels:false,visibleAutoplay:true,clickPause:true,overlayButtons:false};
+  }finally{await motionPage.close();}
   await page.setViewportSize({width:390,height:844});
-  await page.locator('.state-explorer').screenshot({path:`symbols-proof/${phase}-controls-mobile.png`});
-  await page.locator('header.top a[href="#estrutura"]').click();await page.waitForTimeout(100);
-  const menus=await page.evaluate(()=>({nav:document.querySelector('.lm-site-nav').getBoundingClientRect().bottom,header:document.querySelector('header.top').getBoundingClientRect().top,headerBottom:document.querySelector('header.top').getBoundingClientRect().bottom,title:document.querySelector('#estrutura h2').getBoundingClientRect().top}));
-  check(menus.header>=menus.nav-1,'Sticky menus do not overlap');check(menus.title>=menus.headerBottom-1,'Anchor title is visible');
+  assert.equal(await page.locator('header.top').count(),0,'Obsolete local navigation removed');
+  assert.equal(await page.locator('.lm-site-nav a[data-area="simbolos"][aria-current="page"]').count(),1,
+    'Canonical navigation identifies the Symbols chapter');
   for(const file of ['M.svg',...Array.from({length:9},(_,i)=>`vaso_${String(i+1).padStart(2,'0')}.svg`)]) {
     const r=await page.request.get(new URL('/identidade/'+file,url).href);assert.equal(r.status(),200,'Official asset '+file);
   }

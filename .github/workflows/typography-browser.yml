@@ -23,7 +23,8 @@ concurrency:
 jobs:
   browser:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    # Keep the browser checks on the OS supported by the pinned Playwright.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +40,7 @@ jobs:
       - name: Preparar pagina com navegacao e fontes oficiais
         if: github.event_name != 'workflow_run'
         run: |
-          for page in tipografia cores composicao laboratorio; do cp "design/$page.html" "public/$page.html"; done
+          for page in tipografia cores composicao laboratorio compor; do cp "design/$page.html" "public/$page.html"; done
           python3 design/integrate-areas.py
           mkdir -p public/fonts
           curl --fail --location --retry 3 https://labmattar.com/fonts/univers-lt-std-45-light.otf -o public/fonts/univers-lt-std-45-light.otf

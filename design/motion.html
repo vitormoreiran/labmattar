@@ -3,29 +3,29 @@
 <meta name="description" content="Motion Mattar: roteiros prontos, lógica de transformação e Matriz Vetorial.">
 <title>LABMATTAR — Motion</title>
 <link rel="stylesheet" href="/manual-composition-layout.css">
-<link rel="stylesheet" href="/manual-headings.css">
+<link rel="stylesheet" href="/manual-headings.css?v=20261104-corpo-19">
 <link rel="stylesheet" href="/manual-layout.css">
 <link rel="stylesheet" href="/motion.css">
 <script defer src="/manual-type-roles.js"></script>
 </head><body>
 <main>
 <section class="chapter lm-manual-cover"><div class="inner">
-<p class="eyebrow">LABMATTAR / LABORATÓRIO / MOTION</p>
 <h1 class="big"><span class="lm-cover-title-content">MOTION</span></h1>
-<div class="intro"><p>O movimento conecta o M, a assinatura e os pictogramas. Consulte os roteiros prontos ou abra a Matriz para ajustar tempos, giros e transformações.</p><p class="detail"><a href="/motion/matriz/index.html">ABRIR MATRIZ VETORIAL ↗</a><br><a href="#roteiros">VER ROTEIROS EXPORTADOS ↓</a></p></div>
-</div></section>
-<section class="chapter lm-manual-section" id="principio"><div class="inner">
-<p class="eyebrow">01 / CONSTRUÇÃO DO MOVIMENTO</p>
-<h2 class="lm-manual-section-title">GIRAR E TRANSFORMAR</h2>
-<div class="motion-reading"><p>As formas giram com seus volumes originais. A passagem de letra para pictograma acontece no perfil compatível de 90°, conservando a orientação acumulada. Entradas e saídas por linha podem acontecer durante o giro.</p><p class="detail">Uma volta completa continua sendo movimento: 90° + 360° termina em 450°. As passagens entre letras e pictogramas interpolam contornos no perfil; não são um morph volumétrico entre dois objetos.</p></div>
-<p>Na Matriz, escolha um roteiro e ajuste a letra ou o roteiro inteiro. A velocidade geral preserva a relação entre as pistas. Salve o JSON para continuar em outro dispositivo; projetos do endereço local precisam ser importados no site.</p>
+<div class="intro"><p>O movimento revela as correspondências entre o M, as letras de MATTAR e os recipientes. Giros e transformações dão origem às assinaturas animadas e às passagens entre composições.</p></div>
 </div></section>
 <!--MOTION_GALLERY-->
+<section class="chapter lm-manual-section" id="principio"><div class="inner">
+<h2 class="lm-manual-section-title">PRINCÍPIOS DE TRANSFORMAÇÃO</h2>
+<div class="motion-principles">
+<div class="motion-reading"><article class="motion-rule"><h3>M E RECIPIENTES</h3><p class="motion-rule-sequence">M ↔ Recipiente</p><p>O M pode se transformar em cada um dos nove recipientes e retornar à sua configuração original. Para passar de um recipiente a outro, é necessário retornar ao M.</p></article>
+<article class="motion-rule"><h3>LETRAS E RECIPIENTES</h3><p class="motion-rule-sequence">Letra ↔ Recipiente</p><p>As letras de MATTAR têm correspondências próprias com os recipientes. Podem se transformar simultaneamente ou em sequência, conforme o roteiro.</p></article></div>
+<div class="motion-reading"><article class="motion-rule"><h3>GIRO E PERFIL</h3><p>O giro acontece no volume. A transformação entre letra e recipiente acontece no perfil compatível, a 90°. Preservar a orientação e o percurso de cada transformação.</p></article>
+<article class="motion-rule"><h3>LIMITES</h3><p>O M não se transforma em MATTAR, e os recipientes não se transformam diretamente entre si. O M expandido é uma configuração estática de composição: no movimento, utilizar o M integral.</p></article></div>
+</div>
+</div></section>
 <section class="chapter lm-manual-section" id="aplicacao"><div class="inner">
-<p class="eyebrow">04 / APLICAÇÃO E CUIDADOS</p>
-<h2 class="lm-manual-section-title">PRESERVAR A LEITURA</h2>
-<div class="motion-reading"><div><h3>Faça</h3><ul><li>Escolha o roteiro pela função: assinatura, abertura ou transição.</li><li>Preserve proporções, pivôs e pares preparados.</li><li>Deixe tempo para ler MATTAR no fechamento de uma assinatura.</li><li>Confira o enquadramento e assista ao arquivo exportado.</li><li>Guarde o JSON que corresponde ao vídeo final.</li></ul></div><div><h3>Evite</h3><ul><li>Tratar um teste como aplicação aprovada.</li><li>Trocar uma malha por um SVG frontal durante um giro.</li><li>Resetar a orientação ou pular o perfil de encaixe.</li><li>Esticar letras ou criar cores fora das regras do manual.</li><li>Usar movimento para transmitir a única informação da peça.</li></ul></div></div>
-<p>Os tempos dos presets são pontos de partida. Nas transições, o instante de corte é indicado em 1×; a troca entre conteúdos é feita na edição. Os cinco estudos seguem em avaliação, inclusive sua aplicação entre conteúdos reais.</p>
-<p><a href="/motion/matriz/index.html">ABRIR A MATRIZ ↗</a> · <a href="/cores.html">CONSULTAR CORES</a> · <a href="/composicao.html">CONSULTAR COMPOSIÇÃO</a></p>
+<h2 class="lm-manual-section-title">APLICAÇÃO DO MOVIMENTO</h2>
+<div class="motion-reading motion-application"><article class="motion-rule"><h3>ASSINATURAS</h3><p>Utilizar as sequências de MATTAR para abrir ou encerrar conteúdos. Ao final, manter o logotipo completo, legível e com tempo de leitura.</p></article><article class="motion-rule"><h3>PASSAGENS</h3><p>Articular o movimento com as imagens e os textos. Usar os pontos de corte definidos nos roteiros, evitando interromper um giro ou uma transformação arbitrariamente.</p></article><article class="motion-rule"><h3>GEOMETRIA</h3><p>Preservar proporções, pivôs e correspondências. Não distorcer os volumes, substituir os pares de transformação ou animar o M expandido.</p></article><article class="motion-rule"><h3>LEITURA</h3><p>Aplicar as cores do sistema e respeitar os enquadramentos da identidade. Não sobrepor movimentos que comprometam a leitura dos conteúdos.</p></article></div>
+<div class="motion-matrix-access"><h3 class="lm-motion-subtitle">MATRIZ VETORIAL</h3><p>Os roteiros podem ser editados na Matriz. Os arquivos e parâmetros de cada movimento permanecem disponíveis na ferramenta.</p><p class="motion-group-links"><a href="/motion/matriz/index.html">ABRIR A MATRIZ ↗</a> <a href="/cores.html">CONSULTAR CORES</a> <a href="/composicao.html">CONSULTAR COMPOSIÇÃO</a></p></div>
 </div></section>
 </main><script src="/motion.js" defer></script></body></html>

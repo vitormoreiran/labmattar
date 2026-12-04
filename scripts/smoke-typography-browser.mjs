@@ -18,25 +18,29 @@ try{
  await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(200);
  report.fonts=await page.evaluate(()=>[...document.fonts].map(f=>({family:f.family,status:f.status})));
  for(const family of ['UniversMattar','PerpetuaMattar'])assert.ok(report.fonts.some(f=>f.family===family&&f.status==='loaded'),family);
- assert.deepEqual(await page.locator('[data-text-role]').evaluateAll(els=>els.map(e=>e.dataset.textRole)),['title','body','detail']);
+ assert.deepEqual(await page.locator('[data-text-role]').evaluateAll(els=>els.map(e=>e.dataset.textRole)),['title','subtitle','body','detail']);
  assert.equal(await page.locator('.lm-motion-unit').count(),1);
  assert.equal(await page.locator('.massive,.display,.category,.editorial').count(),0);
- assert.equal(await page.locator('.rules .rule').count(),5);
- assert.match(await page.locator('.rules .rule').first().innerText(),/fixo na r\u00e9gua da p\u00e1gina/);
+ assert.equal(await page.locator('#regras .rules .rule').count(),5);
+ assert.match(await page.locator('#regras .rules .rule').first().innerText(),/Reservar o título/);
  assert.ok(!(await page.locator('main').innerText()).includes('posicionado livremente'));
- assert.match(await page.locator('[data-motion-role="body"] [data-original]').innerText(),/devem usar a mesma anima\u00e7\u00e3o de entrada em todo o site/);
+ assert.match(await page.locator('[data-motion-role="body"] [data-original]').innerText(),/sem deslocar seu eixo de composição/);
  for(const [width,height] of [[1920,1080],[1440,900],[1024,768],[768,1024],[390,844],[375,667],[320,640]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(150);
   const g=await geometry();report.viewports.push(g);assert.equal(g.document,width,'No horizontal scroll');assert.deepEqual(g.overflow,[],'No clipped words');assert.equal(g.styles.length,1,'Exactly ONE title style everywhere');
   const bodySize=await page.locator('.body-sample').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
   const detailSize=await page.locator('.detail-specimen .detail').evaluate(e=>parseFloat(getComputedStyle(e).fontSize));assert.ok(bodySize>detailSize);
+  const expected=width<=760?[17,12]:[19,13];
+  assert.deepEqual([bodySize,detailSize],expected,'Official size on '+width+'px');
+  assert.equal(await page.locator('#hierarquia .technical,#type-guides,.board-guides').count(),0,'No technical metadata or guides');
+  const specimens=await page.locator('.font-card').evaluateAll(cards=>cards.map(card=>({glyphs:[...card.querySelectorAll('.lm-glyph')].map(e=>e.textContent),family:getComputedStyle(card.querySelector('.lm-glyph')).fontFamily,top:card.getBoundingClientRect().top,width:card.getBoundingClientRect().width,rows:[...card.querySelectorAll('.lm-glyph-row')].map(e=>getComputedStyle(e).gridTemplateColumns),case:getComputedStyle(card.querySelector('.lm-glyph')).textTransform})));assert.equal(specimens.length,2);assert.deepEqual(specimens[0].glyphs,specimens[1].glyphs);assert.ok(specimens[0].family.startsWith('UniversMattar'));assert.ok(specimens[1].family.startsWith('PerpetuaMattar'));assert.ok(specimens[1].top>specimens[0].top);assert.equal(specimens[0].width,specimens[1].width);assert.deepEqual(specimens[0].rows,specimens[1].rows);assert.ok(specimens.every(s=>s.case==='none'));
   if([1440,390].includes(width)){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`typography-proof/cover-${width}.png`});await page.locator('#titulo').screenshot({path:`typography-proof/title-${width}.png`});}
-  await page.locator('header.top a[href="#titulo"]').click();await page.waitForTimeout(100);
-  const nav=await page.evaluate(()=>({global:document.querySelector('.lm-site-nav').getBoundingClientRect().bottom,local:document.querySelector('header.top').getBoundingClientRect().top,bottom:document.querySelector('header.top').getBoundingClientRect().bottom,title:document.querySelector('#titulo h2').getBoundingClientRect().top}));assert.ok(nav.local>=nav.global-1,'Menus do not overlap');assert.ok(nav.title>=nav.bottom-1,'Anchor title not covered');
+  await page.goto(new URL('#titulo',url).href);
+  const nav=await page.evaluate(()=>({global:document.querySelector('.lm-site-nav').getBoundingClientRect().bottom,title:document.querySelector('#titulo h3').getBoundingClientRect().top}));assert.ok(nav.title>=nav.global-1,'Anchor title not covered by the chapter menu');
  }
- await page.locator('#type-guides').click();assert.equal(await page.locator('#type-guides').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('.board-guides').evaluate(e=>getComputedStyle(e).display),'block');
+ assert.ok(await page.locator('#lm-motion-play').evaluate(e=>!!(document.getElementById('motion-composition').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)),'Playback control follows the specimen');
  await page.setViewportSize({width:1440,height:900});await page.waitForTimeout(150);await page.locator('#regras').screenshot({path:'typography-proof/composition-1440.png'});
- await page.locator('#type-guides').click();assert.equal(await page.locator('#type-guides').getAttribute('aria-pressed'),'false');
+
  const originals=await texts();
  await page.emulateMedia({reducedMotion:'no-preference'});
  for(const width of [1440,390,320]){
@@ -44,7 +48,7 @@ try{
   const before=await ruler();await page.locator('#lm-motion-play').click();await page.waitForTimeout(150);
   assert.equal(await page.locator('#motion-composition').getAttribute('data-playing'),'true');
   const states=await page.locator('[data-motion-role]').evaluateAll(els=>els.map(e=>({role:e.dataset.motionRole,animated:e.getAnimations().length===1,start:e.getAnimations()[0]?.startTime,text:[...e.querySelectorAll('[data-original]')].some(l=>l.textContent!==l.dataset.original)})));
-  assert.equal(states.length,3);assert.ok(states.every(s=>s.animated&&s.text),'Title, body and detail all animate');assert.equal(new Set(states.map(s=>s.start)).size,1,'One synchronized entrance');
+  assert.deepEqual(states.map(s=>s.role),['title','subtitle','body','detail']);assert.ok(states.every(s=>s.animated&&s.text),'All four treatments animate');assert.equal(new Set(states.map(s=>s.start)).size,1,'One synchronized entrance');
   assert.deepEqual(await ruler(),before,'Layout stays fixed on the page ruler');
   for(let i=0;i<4;i++){assert.deepEqual((await geometry()).overflow,[],'Animated characters stay inside their reserved words');await page.waitForTimeout(200);}
   await page.waitForTimeout(750);assert.deepEqual(await texts(),originals,'Exact final text in every role');assert.equal(await page.locator('#motion-composition').getAttribute('data-playing'),'false');assert.equal((await geometry()).styles.length,1);
@@ -53,5 +57,5 @@ try{
  }
  await page.locator('#lm-motion-play').click();await page.waitForTimeout(100);await page.locator('#lm-motion-play').click();await page.waitForTimeout(1800);assert.deepEqual(await texts(),originals,'Restart settles correctly');
  await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#lm-motion-play').click();assert.deepEqual(await texts(),originals);assert.equal(await page.locator('#motion-composition').getAttribute('data-playing'),'false');
- assert.deepEqual(report.errors,[]);assert.deepEqual(report.failedRequests,[]);report.animation=true;report.reducedMotion=true;report.guides=true;report.passed=true;
+ assert.deepEqual(report.errors,[]);assert.deepEqual(report.failedRequests,[]);report.animation=true;report.reducedMotion=true;report.specimens=true;report.passed=true;
 }catch(e){report.passed=false;report.failure=e.stack;await page.screenshot({path:'typography-proof/failure.png'}).catch(()=>{});throw e;}finally{await writeFile('typography-proof/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser.close();}

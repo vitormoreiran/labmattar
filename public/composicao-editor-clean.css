@@ -2723,3 +2723,504 @@ html body.lm-studio-open main #laboratorio .lm-lab-inspector .lm-composition-mod
   body.lm-studio-open #laboratorio .lm-lab-workspace .lm-lab-inspector{margin:0!important}
   body.lm-studio-open #laboratorio .lm-composition-module-index{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* M / interface sequencial. Uma escolha principal, apenas os ajustes ativos.
+   Mantem os estados e valores da matriz editorial sem criar outros perfis. */
+body.lm-studio-open #laboratorio .lm-lab-m-application-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:4px!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-m-application-grid .lm-ctrl-choice{
+  min-width:0!important;
+  min-height:49px!important;
+  height:49px!important;
+  padding:9px 3px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-m-application-grid .lm-ctrl-choice::before,
+body.lm-studio-open #laboratorio #labMContentField .lm-ctrl-choice::before{
+  display:none!important;
+}
+body.lm-studio-open #laboratorio #labMContentField[hidden],
+body.lm-studio-open #laboratorio #labOpenPhotoFromM[hidden],
+body.lm-studio-open #laboratorio .lm-marker-field[hidden],
+body.lm-studio-open #laboratorio .lm-m-scale-field[hidden],
+body.lm-studio-open #laboratorio .lm-photo-library-field[hidden],
+body.lm-studio-open #laboratorio .lm-ctrl-focus-field[hidden]{
+  display:none!important;
+}
+body.lm-studio-open #laboratorio #labMContentField{
+  margin-top:15px!important;
+  padding-top:13px!important;
+  border-top:1px solid #d8d6d0!important;
+}
+body.lm-studio-open #laboratorio #labMContentField .lm-ctrl-choice{
+  min-height:43px!important;height:43px!important;
+  justify-content:center!important;padding:7px 9px!important;
+}
+body.lm-studio-open #laboratorio #labOpenPhotoFromM{
+  display:block;
+  margin-top:9px;
+  padding:9px 0;
+  border:0;
+  background:transparent;
+  color:#66625d;
+  text-align:left;
+  cursor:pointer;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+body.lm-studio-open #laboratorio #labOpenPhotoFromM:hover{color:#181818}
+body.lm-studio-open #laboratorio .lm-lab-m-flow{gap:0!important}
+body.lm-studio-open #laboratorio #labMContentField .lm-ctrl-choice-grid{gap:5px!important}
+
+
+/* Editor simplificado | quatro gestos essenciais, parametros sob demanda.
+   Somente o modo de edicao em tela cheia; sem mudar o modelo de dados. */
+body.lm-studio-open #laboratorio .lm-composition-module-index{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-rows:auto!important;
+  gap:6px!important;
+  padding:11px 7px 12px!important;
+  align-items:stretch!important;
+}
+body.lm-studio-open #laboratorio .lm-composition-module-index>button{
+  min-width:0!important;
+  width:100%!important;
+  height:58px!important;
+  min-height:58px!important;
+  padding:8px 2px!important;
+  
+  
+  border-radius:9px!important;
+  
+  white-space:normal!important;
+}
+body.lm-studio-open #laboratorio .lm-composition-module-index>button[aria-pressed=false]{
+  background:#ecebe6!important;
+  color:#393a35!important;
+  border:1px solid transparent!important;
+}
+body.lm-studio-open #laboratorio .lm-studio-secondary{
+  grid-column:1/-1!important;
+  padding:3px 0 0;
+  min-width:0;
+}
+body.lm-studio-open #laboratorio .lm-studio-secondary summary{
+  cursor:pointer;
+  list-style:none;
+  padding:9px 4px 6px;
+  border-top:1px solid #deddd6;
+  
+  
+  color:#65665e;
+}
+body.lm-studio-open #laboratorio .lm-studio-secondary summary::-webkit-details-marker{display:none}
+body.lm-studio-open #laboratorio .lm-studio-secondary summary::after{
+  content:"+";
+  float:right;
+  
+  
+}
+body.lm-studio-open #laboratorio .lm-studio-secondary[open] summary::after{content:"−"}
+body.lm-studio-open #laboratorio .lm-studio-secondary-tools{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  padding:6px 0 5px;
+}
+body.lm-studio-open #laboratorio .lm-studio-secondary-tools button{
+  min-height:40px!important;
+  height:auto!important;
+  border:1px solid #deddd5!important;
+  border-radius:7px!important;
+  
+  background:#fff!important;
+  padding:7px 5px!important;
+}
+body.lm-studio-open #laboratorio .lm-studio-secondary-tools button[aria-pressed=true]{
+  background:#262923!important;color:white!important;
+}
+body.lm-studio-open #laboratorio .lm-inspector-head{
+  justify-content:space-between!important;
+  gap:8px!important;
+}
+body.lm-studio-open #laboratorio .lm-studio-details-toggle{
+  
+  
+  padding:6px 0!important;
+  min-height:28px!important;
+  border:0!important;
+  color:#555850!important;
+  background:transparent!important;
+  cursor:pointer;
+  white-space:nowrap;
+}
+body.lm-studio-open #laboratorio .lm-inspector-panel-heading{
+  margin-bottom:12px!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-helper,
+body.lm-studio-open #laboratorio .lm-control-effect,
+body.lm-studio-open #laboratorio .lm-lab-fit-info,
+body.lm-studio-open #laboratorio .lm-title-word-field{
+  display:none!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector:not(.lm-studio-details) .lm-marker-field,
+body.lm-studio-open #laboratorio .lm-lab-inspector:not(.lm-studio-details) .lm-ctrl-focus-field,
+body.lm-studio-open #laboratorio .lm-lab-inspector:not(.lm-studio-details) .lm-lab-range-scale,
+body.lm-studio-open #laboratorio .lm-lab-inspector:not(.lm-studio-details) #labMPositionField,
+body.lm-studio-open #laboratorio .lm-lab-inspector:not(.lm-studio-details) .lm-m-scale-field{
+  display:none!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector.lm-studio-details .lm-title-word-field{
+  display:grid!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector.lm-studio-details .lm-ctrl-helper,
+body.lm-studio-open #laboratorio .lm-lab-inspector.lm-studio-details .lm-lab-fit-info{
+  display:block!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector.lm-studio-details .lm-m-scale-field:not([hidden]){
+  display:grid!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-choice-grid{border-radius:10px!important}
+body.lm-studio-open #laboratorio .lm-ctrl-choice{border-radius:8px!important}
+body.lm-studio-open #laboratorio .lm-ctrl-photos .lm-ctrl-visual,
+body.lm-studio-open #laboratorio .lm-ctrl-mini-photo{height:64px!important}
+body.lm-studio-open #laboratorio .lm-ctrl-photos .lm-ctrl-choice{min-height:90px!important}
+body.lm-studio-open #laboratorio .lm-lab-inspector .lm-composition-module:not([hidden]){
+  padding-top:12px!important;
+}
+@media(max-width:850px){
+  body.lm-studio-open #laboratorio .lm-composition-module-index>button{
+    height:48px!important;min-height:48px!important;
+  }
+  body.lm-studio-open #laboratorio .lm-studio-details-toggle{
+    display:block!important;
+  }
+}
+
+
+/* Accommodate the new four-tool index in legacy fixed-height inspector grids. */
+body.lm-studio-open #laboratorio .lm-lab-workspace .lm-lab-inspector{
+  grid-template-rows:48px auto minmax(0,1fr)!important;
+}
+body.lm-studio-open #laboratorio .lm-composition-module-index{
+  box-sizing:border-box!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  grid-auto-flow:row!important;
+}
+body.lm-studio-open #laboratorio .lm-studio-secondary-tools .lm-studio-details-toggle{
+  grid-column:1/-1;
+  width:100%!important;
+  height:34px!important;
+  min-height:34px!important;
+  padding:8px!important;
+  text-align:left;
+  border-radius:7px!important;
+  background:#ecebe6!important;
+}
+@media(max-width:850px){
+  body.lm-studio-open #laboratorio .lm-composition-module-index{
+    position:relative!important;
+    top:auto!important;
+    margin:0!important;
+    width:100%!important;
+    padding:8px 0!important;
+    overflow:visible!important;
+  }
+  body.lm-studio-open #laboratorio .lm-lab-workspace .lm-lab-inspector{
+    display:block!important;
+  }
+}
+
+
+/* Studio refinement: restrained controls and a fully visible tool index. */
+body.lm-studio-open #laboratorio .lm-composition-module-index{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  width:100%!important;max-width:100%!important;margin:0!important;
+  gap:7px!important;padding:10px 0 12px!important;
+  height:auto!important;overflow:visible!important;
+}
+body.lm-studio-open #laboratorio .lm-composition-module-index>button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;min-width:0!important;width:100%!important;
+  min-height:43px!important;height:43px!important;padding:6px!important;
+  border-radius:7px!important;white-space:nowrap!important;
+}
+body.lm-studio-open #laboratorio .lm-studio-secondary{grid-column:1/-1!important}
+body.lm-studio-open #laboratorio .lm-inspector-panel-heading{
+  margin-bottom:15px!important;border-bottom:1px solid #deddd6!important;
+  padding-bottom:11px!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-choice-grid{
+  border-radius:9px!important;gap:4px!important;padding:4px!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-choice{
+  box-shadow:none!important;border-radius:7px!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-choice[aria-pressed=true]{
+  box-shadow:none!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-photos{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-photos .lm-ctrl-choice{
+  min-width:0!important;width:100%!important;padding:4px!important;overflow:hidden!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-photos .lm-ctrl-visual,
+body.lm-studio-open #laboratorio .lm-ctrl-mini-photo{
+  width:100%!important;height:66px!important;overflow:hidden!important;
+}
+body.lm-studio-open #laboratorio .lm-ctrl-photos img{
+  width:100%!important;height:100%!important;object-fit:cover!important;
+}
+body.lm-studio-open #laboratorio #labPhotoContrastField{
+  padding-top:15px!important;border-top:1px solid #deddd6!important;
+}
+body.lm-studio-open #laboratorio #labPhotoContrastField>.lm-ctrl-choice-grid{
+  display:none!important;
+}
+body.lm-studio-open #laboratorio .lm-composition-module:not([hidden]){
+  padding-top:15px!important;
+}
+
+/* Ferramenta M: só ativação, escala e posição. */
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMPresentationField{
+  padding:0!important;border:0!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] .lm-m-enabled-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:44px;padding:4px 0;cursor:pointer;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMEnabled{
+  appearance:auto!important;accent-color:#272923;width:18px;height:18px;
+  order:2;cursor:pointer;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] .lm-lab-m-application-grid,
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMPresentationHint,
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labOpenPhotoFromM,
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMContentField,
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMExpandedPositionField{
+  display:none!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] .lm-m-scale-field:not([hidden]),
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMPositionField:not([hidden]){
+  display:grid!important;gap:9px!important;
+  border-top:1px solid #deddd6!important;padding-top:16px!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMScaleState{
+  color:#777872;display:block;text-align:right;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMPositionField .lm-lab-caption-field{
+  display:none!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMPositionField .lm-lab-range-scale{
+  display:none!important;
+}
+
+
+/* The M is a geometry, not a photograph-only object. Give the author
+   a compact material choice while retaining scale and vertical position. */
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMContentField:not([hidden]){
+  display:block!important;
+  margin:12px 0 0!important;
+  padding:12px 0 0!important;
+  border-top:1px solid #deddd6!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMContentField .lm-ctrl-choice-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:5px!important;
+  padding:4px!important;
+}
+body.lm-studio-open #laboratorio .lm-lab-inspector[data-mobile-module=m] #labMContentField .lm-ctrl-choice{
+  display:flex!important;
+  min-height:43px!important;
+  width:100%!important;
+}
+
+
+/* Compact editor: one viewport, persistent preview, independently scrolling tools. */
+.lm-studio-preview-controls{display:none}
+.lm-studio-preview-controls[hidden],.lm-studio-preview-zoom[hidden]{display:none!important}
+@media(max-width:1180px){
+  html:has(body.lm-studio-open),html body.lm-studio-open{
+    height:var(--lm-app-h,100dvh)!important;min-height:0!important;
+    overflow:hidden!important;overscroll-behavior:none!important;
+  }
+  html body.lm-studio-open main #laboratorio.lm-lab{
+    position:fixed!important;inset:0!important;z-index:2000;
+    box-sizing:border-box!important;display:grid!important;
+    grid-template-rows:48px minmax(0,1fr)!important;
+    width:100%!important;max-width:none!important;
+    height:var(--lm-app-h,100dvh)!important;max-height:none!important;min-height:0!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-lab-prep{
+    position:relative!important;inset:auto!important;display:flex!important;
+    box-sizing:border-box!important;height:48px!important;min-height:48px!important;
+    width:100%!important;margin:0!important;padding:2px 8px!important;
+    overflow:visible!important;border-bottom:1px solid #d9d9d3!important;
+    background:#fafaf9!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-studio-launch{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    box-sizing:border-box!important;width:100%!important;height:44px!important;min-width:0!important;margin:0!important;padding:0!important;gap:4px!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-studio-launch :is(#labMotionPlay,#labTourStudioHelp,#labStudioToggle,.lab-delivery-launch){position:static!important;inset:auto!important;transform:none!important;translate:none!important;float:none!important;align-self:center!important;visibility:visible!important;opacity:1!important}
+  html body.lm-studio-open main #laboratorio .lab-tool-navigation{order:0!important}
+  html body.lm-studio-open main #laboratorio #labTourStudioHelp{order:1!important;color:#181818!important;background:transparent!important}
+  html body.lm-studio-open main #laboratorio #labMotionPlay{order:2!important;color:#181818!important;background:transparent!important}
+  html body.lm-studio-open main #laboratorio .lab-delivery-launch{order:3!important}
+  html body.lm-studio-open main #laboratorio #labStudioToggle{order:4!important;color:#181818!important;background:transparent!important}
+  html body.lm-studio-open main #laboratorio .lm-studio-launch :is(button,.lab-tool-navigation){
+    position:static!important;box-sizing:border-box!important;flex:0 0 auto!important;
+    min-height:44px!important;height:44px!important;margin:0!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-studio-launch :is(.lab-tool-navigation,#labTourStudioHelp,#labMotionPlay,#labStudioToggle){
+    width:44px!important;min-width:44px!important;max-width:44px!important;
+    padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  }
+  html body.lm-studio-open main #laboratorio .lab-tool-navigation>button{
+    width:44px!important;min-width:44px!important;padding:0!important;display:grid!important;place-items:center!important;
+  }
+  html body.lm-studio-open main #laboratorio :is(#labStudioQuickReset,.lab-tools-label,.lm-studio-help-label,#labMotionPlayText,#labMotionStatus,#labStudioToggleText,.lm-studio-launch-symbol){display:none!important}
+  html body.lm-studio-open main #laboratorio #labStudioToggle::after{content:""!important;display:block!important;width:13px;height:13px;background:linear-gradient(45deg,transparent 46%,#181818 47%,#181818 53%,transparent 54%),linear-gradient(-45deg,transparent 46%,#181818 47%,#181818 53%,transparent 54%)}
+  html body.lm-studio-open main #laboratorio .lab-delivery-launch{flex:0 1 120px!important;min-width:82px!important;width:auto!important;margin:0!important}
+  html body.lm-studio-open main #laboratorio #labOpenDelivery{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;min-width:82px!important;max-width:120px!important;
+    min-height:44px!important;padding:0 12px!important;
+    background:#181818!important;color:#fff!important;border:1px solid #181818!important;
+  }
+  html body.lm-studio-open main #laboratorio #labOpenDelivery>span{display:none!important}
+  html body.lm-studio-open main #laboratorio #labOpenDelivery::after{content:"EXPORTAR";color:inherit}
+  html body.lm-studio-open main #laboratorio .lm-lab-workspace{
+    position:relative!important;inset:auto!important;box-sizing:border-box!important;
+    width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+    max-height:none!important;margin:0!important;padding:0!important;gap:0!important;overflow:hidden!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-lab-preview{
+    position:relative!important;inset:auto!important;display:grid!important;
+    grid-template-rows:44px minmax(0,1fr)!important;box-sizing:border-box!important;
+    width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+    max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+    border:0!important;border-bottom:1px solid #d9d9d3!important;background:#edeeec!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-lab-preview-head{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    box-sizing:border-box!important;width:100%!important;height:44px!important;min-height:44px!important;
+    padding:0 8px!important;gap:8px!important;overflow:hidden!important;border:0!important;
+    background:#edeeec!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-lab-preview-head>span:not(#labFormatLabel),
+  html body.lm-studio-open main #laboratorio .lm-lab-preview-foot{display:none!important}
+  html body.lm-studio-open main #laboratorio #labFormatLabel{margin:0!important;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html body.lm-studio-open main #laboratorio .lm-studio-preview-controls,
+  html body.lm-studio-open main #laboratorio .lm-studio-preview-zoom{display:flex;align-items:center;gap:3px;flex:0 0 auto}
+  html body.lm-studio-open main #laboratorio .lm-studio-preview-controls{margin-left:auto}
+  html body.lm-studio-open main #laboratorio .lm-studio-preview-controls button{
+    appearance:none;min-height:44px;min-width:44px;padding:0 9px;margin:0;border:0;border-radius:0;
+    background:transparent;color:#181818;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  html body.lm-studio-open main #laboratorio .lm-studio-preview-controls button:disabled{opacity:.35}
+  html body.lm-studio-open main #laboratorio :is(#labPreviewZoomIn,#labPreviewZoomOut){font-size:0!important}
+  html body.lm-studio-open main #laboratorio :is(#labPreviewZoomIn,#labPreviewZoomOut)::after{content:"";display:block;width:14px;height:14px;background:linear-gradient(#181818,#181818) center/14px 1px no-repeat}
+  html body.lm-studio-open main #laboratorio #labPreviewZoomIn::after{background:linear-gradient(#181818,#181818) center/14px 1px no-repeat,linear-gradient(#181818,#181818) center/1px 14px no-repeat}
+  html body.lm-studio-open main #laboratorio .lm-lab-stage{
+    position:relative!important;display:block!important;box-sizing:border-box!important;
+    width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+    max-height:none!important;padding:8px!important;margin:0!important;
+    overflow:hidden!important;border:0!important;pointer-events:auto!important;background:#edeeec!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-lab-artboard-frame{
+    position:relative!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+    margin:0 auto!important;overflow:visible!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-lab-board{pointer-events:none!important}
+  html body.lm-studio-open main #laboratorio .lm-lab-workspace .lm-lab-inspector{
+    position:relative!important;inset:auto!important;box-sizing:border-box!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:44px 24px 56px minmax(0,1fr)!important;
+    width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+    max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+    overflow:hidden!important;background:#fafaf9!important;border:0!important;border-left:1px solid #d9d9d3!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-lab-inspector>.lab-workflow-switch{
+    grid-row:1!important;position:relative!important;inset:auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    height:44px!important;min-height:44px!important;padding:0 8px!important;margin:0!important;gap:0!important;z-index:4!important;
+  }
+  html body.lm-studio-open main #laboratorio .lab-workflow-switch button{height:44px!important;min-height:44px!important;padding:0 6px!important}
+  html body.lm-studio-open main #laboratorio .lm-inspector-head{display:none!important}
+  html body.lm-studio-open main #laboratorio :is(#labWorkflowContext,#labSectionScope):not([hidden]){
+    grid-row:2!important;grid-column:1!important;box-sizing:border-box!important;height:24px!important;min-height:0!important;
+    margin:0!important;padding:0 12px!important;display:flex!important;align-items:center!important;
+    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  html body.lm-studio-open main #laboratorio #labSectionScope:not([hidden]){display:block!important;z-index:2;background:#fafaf9}
+  html body.lm-studio-open main #laboratorio .lm-lab-inspector[data-workspace-context=edit]>.lm-composition-module-index{
+    grid-row:3!important;position:relative!important;inset:auto!important;display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) 44px!important;grid-template-rows:44px!important;
+    grid-auto-flow:row!important;box-sizing:border-box!important;width:100%!important;height:56px!important;min-height:56px!important;
+    margin:0!important;padding:6px 8px!important;gap:4px!important;overflow:visible!important;z-index:10!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-composition-module-index>button{
+    position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;
+    padding:0 3px!important;gap:3px!important;white-space:nowrap!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-composition-module-index>button::before{display:none!important}
+  html body.lm-studio-open main #laboratorio .lm-studio-secondary{
+    position:static!important;grid-column:5!important;grid-row:1!important;height:44px!important;min-height:44px!important;padding:0!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-studio-secondary>summary{
+    display:grid!important;place-items:center!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-height:44px!important;
+    margin:0!important;padding:0!important;font-size:0!important;border:1px solid transparent!important;border-radius:7px;background:transparent;
+  }
+  html body.lm-studio-open main #laboratorio .lm-studio-secondary>summary::after,
+  html body.lm-studio-open main #laboratorio .lm-studio-secondary[open]>summary::after{content:""!important;float:none!important;width:18px;height:6px;background:radial-gradient(circle at 2px 3px,#181818 1px,transparent 1.5px),radial-gradient(circle at 9px 3px,#181818 1px,transparent 1.5px),radial-gradient(circle at 16px 3px,#181818 1px,transparent 1.5px)}
+  html body.lm-studio-open main #laboratorio .lm-studio-secondary[open]>summary,
+  html body.lm-studio-open main #laboratorio .lm-studio-secondary:has(button[aria-pressed=true])>summary{border-color:#181818!important}
+  html body.lm-studio-open main #laboratorio .lm-studio-secondary .lm-studio-secondary-tools{
+    position:fixed!important;top:var(--lm-more-top,130px)!important;right:var(--lm-more-right,8px)!important;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;box-sizing:border-box!important;
+    width:min(300px,calc(100vw - 24px))!important;max-height:calc(var(--lm-app-h,100dvh) - 70px)!important;
+    padding:8px!important;gap:6px!important;overflow:auto!important;z-index:2200!important;
+    background:#fafaf9!important;border:1px solid #d9d9d3!important;box-shadow:0 8px 24px #0002;
+  }
+  html body.lm-studio-open main #laboratorio .lm-studio-secondary .lm-studio-secondary-tools>button{height:44px!important;min-height:44px!important;padding:6px!important}
+  html body.lm-studio-open main #laboratorio .lm-lab-inspector[data-workspace-context=edit]>.lm-composition-module:not([hidden]){
+    grid-row:4!important;position:relative!important;display:block!important;box-sizing:border-box!important;
+    width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:14px 12px 24px!important;overflow-y:auto!important;overflow-x:hidden!important;
+    overscroll-behavior:contain!important;touch-action:pan-y!important;scroll-padding:16px!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-composition-module>.lm-lab-fields,
+  html body.lm-studio-open main #laboratorio .lm-inspector-more{height:auto!important;max-height:none!important;overflow:visible!important}
+  html body.lm-studio-open main #laboratorio .lm-inspector-panel-heading{display:none!important}
+  html body.lm-studio-open main #laboratorio .lm-lab-inspector>.lm-lab-mini-actions{
+    display:none!important;
+  }
+  html body.lm-studio-open main #laboratorio .lm-lab-mini-actions button{height:44px!important;min-height:44px!important;white-space:nowrap!important}
+  html body.lm-studio-open main #laboratorio #labSaveState{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body.lm-studio-open main #laboratorio .lm-lab-inspector:is([data-workspace-context=pages],[data-workspace-context=motion]){grid-template-rows:44px minmax(0,1fr)!important}
+  html body.lm-studio-open main #laboratorio :is(#labPages,#labWorkflowMotion):not([hidden]){grid-row:2!important;position:relative!important;height:100%!important;min-height:0!important;margin:0!important;padding:14px 12px!important;overflow:auto!important;overscroll-behavior:contain!important;touch-action:pan-y!important}
+  html body.lm-studio-open main #laboratorio .lm-lab-inspector :is(input[type=text],input[type=number],input[type=email],input[type=tel],textarea,select){min-height:44px!important}
+  html body.lm-studio-open main #laboratorio .lm-lab-inspector .lm-ctrl-columns-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  html body.lm-studio-open main #laboratorio .lm-lab-inspector [hidden]{display:none!important}
+  html body.lm-studio-open main #laboratorio[data-preview-expanded=true] .lm-lab-inspector{display:none!important}
+  html body.lm-studio-open main #laboratorio[data-preview-expanded=true] .lm-lab-stage{overflow:auto!important;overscroll-behavior:contain!important;touch-action:pan-x pan-y pinch-zoom!important}
+  html body.lm-studio-open main #laboratorio[data-keyboard=true]:not([data-preview-expanded=true]) .lm-lab-inspector[data-workspace-context=edit]{grid-template-rows:44px 0 56px minmax(0,1fr) 0!important}
+  html body.lm-studio-open main #laboratorio[data-keyboard=true]:not([data-preview-expanded=true]) .lm-lab-inspector[data-workspace-context=edit]>:is(#labWorkflowContext,#labSectionScope,.lm-lab-mini-actions){display:none!important}
+}
+@media(max-width:520px){
+  html body.lm-studio-open main #laboratorio[data-preview-expanded=true] #labFormatLabel{display:none!important}
+}

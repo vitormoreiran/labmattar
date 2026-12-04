@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "status": "preparado-para-curadoria",
+  "chapter": "06 / Redes Sociais",
+  "instructions": "Alterar source, focus e alt de cada campo. Arquivos locais de public/. P01 e P02 mantêm a mesma fonte nas comparações; as peças do perfil reutilizam os mesmos campos. R01 aceita poster em source e um vídeo MP4/WebM opcional em video. As aplicações atuais são estudos, não publicações aprovadas.",
+  "slots": {
+    "P01": {
+      "source": "/redes-cpc/BOXDOSENTIR-147.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Registro de estudo de Cada Corpo Abre um Mundo",
+      "format": "4:5",
+      "direction": "Fotografia que sustente o registro sem texto e também o recorte da identificação em faixa neutra. Repetir a fonte e o foco.",
+      "status": "referencia-provisoria"
+    },
+    "P02": {
+      "source": "/redes-cpc/BOXDOSENTIR-61.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Registro de estudo para composição sobre fotografia",
+      "format": "4:5",
+      "direction": "Imagem com assunto reconhecível, campo adequado à leitura e contraste. A mesma fotografia sustenta o campo integral, M Elemento e M Expandido.",
+      "status": "referencia-provisoria"
+    },
+    "C01": {
+      "source": "/redes-cpc/BOXDOSENTIR-61.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Registro de contexto de Cada Corpo Abre um Mundo",
+      "format": "4:5",
+      "direction": "Vista de contexto, que situe a obra e a experiência.",
+      "status": "referencia-provisoria"
+    },
+    "C02": {
+      "source": "/redes-cpc/BOXDOSENTIR-174.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Registro de gesto de Cada Corpo Abre um Mundo",
+      "format": "4:5",
+      "direction": "Gesto ou ação relacionado ao contexto da página anterior.",
+      "status": "referencia-provisoria"
+    },
+    "C03": {
+      "source": "/redes-cpc/BOXDOSENTIR-181.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Registro de matéria de Cada Corpo Abre um Mundo",
+      "format": "4:5",
+      "direction": "Aproximação que acrescente informação à sequência.",
+      "status": "referencia-provisoria"
+    },
+    "S01": {
+      "source": "/redes-cpc/BOXDOSENTIR-174.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Registro vertical de estudo",
+      "format": "9:16",
+      "direction": "Imagem com eixo vertical; preservar assunto nas áreas livres da interface.",
+      "status": "referencia-provisoria"
+    },
+    "S02": {
+      "source": "/redes-cpc/BOXDOSENTIR-61.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Fotografia de estudo para story editorial",
+      "format": "9:16",
+      "direction": "Fotografia que aceite título e contraste inicial de 40%, com leitura na região central.",
+      "status": "referencia-provisoria"
+    },
+    "R01": {
+      "source": "/redes-cpc/BOXDOSENTIR-147.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Quadro de referência para o registro do reel",
+      "format": "9:16",
+      "direction": "Inserir poster e, quando disponível, vídeo vertical de registro. A duração pertence à edição, não ao manual.",
+      "status": "referencia-provisoria",
+      "video": null
+    },
+    "F01": {
+      "source": "/redes-acervo/aleteia-18.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Aleteia: registro",
+      "format": "4:5",
+      "direction": "Registro de projeto; recorte da miniatura.",
+      "status": "referencia-provisoria"
+    },
+    "F02": {
+      "source": "/redes-acervo/aleteia-14.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Aleteia: detalhe",
+      "format": "4:5",
+      "direction": "Detalhe relacionado ao registro.",
+      "status": "referencia-provisoria"
+    },
+    "F03": {
+      "source": "/redes-acervo/aleteia-08.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Aleteia: contexto",
+      "format": "4:5",
+      "direction": "Vista complementar e referência do destaque.",
+      "status": "referencia-provisoria"
+    },
+    "F04": {
+      "source": "/redes-acervo/poiesis-37.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Poiesis: registro",
+      "format": "4:5",
+      "direction": "Registro de outra temporada.",
+      "status": "referencia-provisoria"
+    },
+    "F05": {
+      "source": "/redes-acervo/poiesis-36.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Poiesis: mesa e público",
+      "format": "4:5",
+      "direction": "Contexto de Poiésis.",
+      "status": "referencia-provisoria"
+    },
+    "F06": {
+      "source": "/redes-acervo/poiesis-34.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Poiesis: vista da experiência",
+      "format": "4:5",
+      "direction": "Vista complementar e referência do destaque.",
+      "status": "referencia-provisoria"
+    },
+    "F07": {
+      "source": "/redes-cpc/BOXDOSENTIR-99.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Cada Corpo Abre um Mundo: detalhe de dispositivo",
+      "format": "4:5",
+      "direction": "Registro complementar de acervo.",
+      "status": "referencia-provisoria"
+    },
+    "F08": {
+      "source": "/redes-cpc/BOXDOSENTIR-179.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "alt": "Cada Corpo Abre um Mundo: detalhe",
+      "format": "4:5",
+      "direction": "Aproximação complementar.",
+      "status": "referencia-provisoria"
+    }
+  }
+}

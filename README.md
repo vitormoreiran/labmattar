@@ -1,66 +1,58 @@
-# LABMATTAR — plataforma de identidade visual
+# LABMATTAR — identidade, Motion e Laboratório
 
-Repositório de desenvolvimento da prévia independente da identidade LABMATTAR. **Este projeto não deve publicar alterações em `labmattar.com`**.
+Este repositório contém código de dois produtos com **deploys independentes**: site institucional/portfólio em labmattar.com e manual de identidade/ferramentas em identidade.labmattar.com. O código pode conviver no GitHub; os Workers e artefatos publicados não devem ser misturados. As instruções de publicação estão em [site-oficial/README.md](site-oficial/README.md).
 
-## Para trabalhar com Codex local
+## Separação das publicações
 
-1. Faça checkout da branch `main` atualizada. Os diretórios `app/` e `public/` já estão versionados. A branch `refactor/source-files` é histórica; não é necessária para iniciar o trabalho.
-2. Abra a pasta raiz do repositório no VS Code / Codex.
-3. Utilize Node.js 22.13+ e um terminal Unix compatível (WSL no Windows, pois os scripts atuais são Bash).
-4. Execute `npm ci` e `npm run dev` para iniciar o aplicativo.
-5. Antes de publicar, execute `npm run build`.
+- **https://identidade.labmattar.com/inicio**: manual, capítulos, símbolos, Matriz, Laboratório, editor de composição, cartão de e-mail e todo material da identidade. Serviço separado `labmattar-identidade`, gerado de `dist/client` e `dist/server` pelo `scripts/build-identity.mjs`.
+- **https://labmattar.com/**: site institucional, portfólio e apresentações, sem páginas, assets ou API exclusivos do manual. Serviço histórico `mattar-portfolio`, gerado da base recuperada de `site-oficial/` com as publicações institucionais.
+- Os Workers, as configurações, os artefatos e os fluxos de publicação são independentes, embora compartilhem um repositório.
+- A transferência do domínio oficial da identidade não é automática: veja `docs/domain-separation.md` antes de qualquer alteração Cloudflare.
 
-## Estrutura
+## Fonte canônica e revisão
 
-- `app/`: aplicativo React/Next com Vinext e editor vetorial.
-- `public/`: assets estáticos, SVGs oficiais e manual.
-- `design/`: páginas de identidade, componentes editoriais e scripts de integração.
-- `scripts/`: instalação, compilação e validação.
-- `.github/workflows/build.yml`: verificação de compilação.
-- `.github/workflows/preview-cloudflare.yml`: publicação exclusiva da prévia `labmattar-identidade-previa`.
-- `tools/matriz-vetorial/`: Matriz atual de Motion, isolada do editor anterior.
-- `design/motion.html` e `scripts/prepare-motion.mjs`: galeria de oito roteiros, vídeos e projetos correspondentes.
+- `main` é a única fonte vigente para a prévia compartilhada. Branches de trabalho passam por integração; não publicam a prévia nem os domínios oficiais.
+- A prévia expõe `/preview-release.json` com o SHA exato. Não reutilizar builds anteriores sem conferir a revisão.
+- As capas normativas apresentam apenas Título e Corpo. A Introdução preserva a abertura autoral. O teste de coerência impede a reintrodução dos metadados removidos.
+- Os fluxos oficiais permanecem separados e manuais. Nenhum merge do manual autoriza publicação em produção.
 
-O pacote `LABMATTAR_CODIGO_PARA_GITHUB (1).zip` permanece como legado. Os fluxos atuais de compilação e publicação usam os arquivos editáveis, sem extrair o pacote. **Não editar o ZIP**; o código-fonte deve ser alterado nos diretórios acima.
+## Referências vigentes
 
-### Observação sobre a prévia
+- Manual: capítulos 00 Introdução, 01 Tipografia, 02 Cores, 03 Símbolos, 04 Motion, 05 Composição, 06 Redes Sociais e 07 Laboratório. A ordem vem de [design/identity-system.json](design/identity-system.json).
+- Matriz atual: /motion/matriz/index.html; código em tools/matriz-vetorial/. Os oito roteiros aprovados e suas geometrias são a referência. A interface não é reconstruída pelo Laboratório.
+- /editor/ e o editor de contornos são legados preservados para abrir trabalhos anteriores. Não são o acesso principal à Matriz atual.
+- Laboratório: /laboratorio.html é a entrada para a Mesa Unificada, mantida separadamente. A prévia atual é https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio. O endereço definitivo deverá ser confirmado antes da entrega oficial.
+- Compor: /compor.html?studio=1. O acesso direto preserva a ferramenta e os trabalhos anteriores; não constitui uma segunda mesa no manual.
+- Cartão MATTAR: /assinatura-email.html, preservado no endereço direto e no menu Ferramentas do editor. Composição personalizada em PNG e GIF, com formatos para cartão digital e Gmail / Google Workspace. Começa com fundo Papel, texto e marca em Preto e forma em Vermelho. A paleta permite escolher as três tintas separadamente. O menu abre outras ferramentas em outra aba para preservar a edição atual.
+- Fontes vigentes: Univers LT Std 45 Light e Perpetua Titling MT Light. O manifesto content/identity-fonts.json registra os arquivos exatos; scripts/prepare-identity-kit.py verifica e prepara /identidade-kit/fontes-vigentes.zip.
+- Tipografia: Título, Subtítulo, Corpo e Detalhe, definidos em public/manual-headings.css. A Introdução e o índice preservam as aberturas autorais; suas exceções são explicitadas no contrato de layout.
 
-O workflow ainda aplica scripts de `design/` para montar páginas e integrar o editor antes de compilar. A migração do ZIP **não implica** que esses scripts estejam eliminados; simplificá-los será uma etapa posterior, depois de verificar equivalência visual e funcional.
+## Aplicações validadas
 
-## Próxima etapa: vídeos locais
+O manifesto registra as referências e os estados do sistema; o CSS executa a tipografia e a grade. As verificações devem detectar divergências entre esses arquivos. Recursos disponíveis não tornam uma aplicação aprovada.
 
-Os arquivos de vídeo originais permanecem no computador do autor. Não colocar arquivos `.mp4`/`.mov` grandes no Git.
+O tratamento preto de leitura é ajustável de 0% a 80%, com atalhos 0%, 20%, 40% e 60%. Novas composições começam em 40%; projetos anteriores conservam o valor salvo ou o padrão legado de 20%. A intensidade acompanha a fotografia e seu recorte; não substitui a conferência de leitura no tamanho real. Novas composições recomendam branco puro sobre vermelho; projetos anteriores conservam seu perfil de cor até o usuário escolher novamente a cor do fundo ou Padrão.
 
-Estrutura preparada:
-- `content/media.json`: catálogo vazio inicial, com validação em `npm run validate:media` e esquema em `content/media.schema.json`.
-- `public/media/posters/`: capas otimizadas, se tiverem dimensão apropriada.
-- Cloudflare R2 ou outro storage: vídeos publicados, servidos por URL.
-- Interface de acervo: player com poster, controles, legendas opcionais, loading e suporte mobile.
+As 12 escolhas do autor estão registradas em content/application-review-approved.json e em /aplicacoes-validadas.html. Azul editorial, marrom de apoio e redução digital permanecem definidos. A revisão de 04/12/2026 substitui H/4 pelo módulo X, a profundidade da reentrância superior do M, apenas para a assinatura; as superfícies e formas cromáticas substituem a antiga lógica de acentos. O manifesto vigente prevalece sobre o caderno histórico. O M Elemento aceita posição vertical e legenda; o título permite escolher a fonte de cada palavra. A assinatura vale para todo o documento. Contraste baixo pede confirmação para exportação como estudo. Os motions na galeria do capítulo Motion reproduzem automaticamente em loop silencioso quando visíveis; clicar no quadro pausa ou retoma, sem botões sobre o vídeo. Respeitar movimento reduzido e manter a pausa individual. Nas demais aplicações, a reprodução permanece iniciada pelo leitor. O papel continua removido da exibição e das composições. /validacao-identidade.html conserva o caderno original de comparação.
 
-Não criar URLs fictícias nem considerar qualquer material aprovado sem validação do autor.
+## Produção e publicação
 
-Os exports web de Motion são uma exceção aos originais grandes: somente MP4 otimizados, menores que 20 MiB, entram em `public/motion/videos/`. A correspondência entre vídeo e projeto é verificada no build. As instruções estão em [design/motion-matriz.md](design/motion-matriz.md).
+PNG, PDF, HTML e MP4 usam a cena lógica do Laboratório. PDF incorpora fontes e preserva texto e vetores; PNG/PDF capturam o quadro escolhido do motion. HTML conserva os movimentos. MP4 usa H.264, 30 fps e não contém áudio. A exportação não publica o projeto.
 
-## Motion e Matriz atual
+Para o capítulo 4, exporte HTML, prepare um pacote com scripts/prepare-chapter4-publication.mjs, revise as mídias, marque o manifesto como published e envie por PR. Consulte as instruções completas em site-oficial/README.md.
 
-O manual aponta para `/motion.html` e para `/motion/matriz/index.html`. `/editor/` permanece disponível como versão anterior. Motion é uma área do Laboratório; os cinco capítulos e suas regras visuais são preservados.
+Projetos ficam no navegador e podem ser transferidos por JSON. Fotografias locais são incorporadas ao JSON; vídeos locais dependem do original ou do HTML com mídia incorporada. O acervo público usa um índice de 19 projetos; atualizar arquivos no Drive exige atualizar o índice. PPTX, intercâmbio After Effects, perfis de gráfica e o formato 4:5 são desenvolvimento futuro.
 
-```sh
-npm ci --prefix tools/matriz-vetorial
-npm test --prefix tools/matriz-vetorial
-npm run build --prefix tools/matriz-vetorial
-node scripts/prepare-motion.mjs
-python3 design/integrate-areas.py motion.html
-```
+## Desenvolvimento
 
-Os workflows executam essa preparação antes de compilar o manual. O catálogo e os downloads JSON são gerados dos mesmos projetos que alimentam a Matriz. Vídeos desatualizados ou ausentes bloqueiam a publicação; `--allow-pending-exports` serve apenas para prévia local.
+Use Node 22.13+ e terminal Bash/WSL para a compilação principal. Execute npm ci. A preparação das páginas está descrita em .github/workflows/preview-cloudflare.yml; os scripts de design/ continuam necessários. Não editar saídas compiladas para corrigir o conteúdo.
 
-## Proteções
+Na Matriz: npm ci --prefix tools/matriz-vetorial, npm test --prefix tools/matriz-vetorial e npm run build --prefix tools/matriz-vetorial. Depois execute node scripts/prepare-motion.mjs. O catálogo, os JSONs e a galeria são gerados dos mesmos projetos; vídeos divergentes bloqueiam a preparação.
 
-- Nunca publicar na conta ou domínio de produção; usar somente o Worker de prévia.
-- Preservar os SVGs oficiais e a lógica de transformação vetorial enquanto não houver instrução específica.
-- Validar em ambiente local e CI antes de integrar mudanças em `main`.
+## Preservação
 
-## Situação da migração
-
-A versão atual de `main` contém os fontes editáveis e o workflow de prévia não depende mais do ZIP. Os scripts em `design/` ainda transformam arquivos durante a publicação; mantenha essa etapa enquanto os resultados finais não forem convertidos em páginas-fonte definitivas. A entrada `/` continua direcionando para `/manual.html`; a introdução editorial separada encontra-se em `/inicio.html`.
+- Preservar os SVGs, modelos, roteiros e interface aprovados da Matriz.
+- Preservar site-oficial/: é a base congelada de recuperação, protegida por hashes.
+- Validar em prévia antes de integrar ao main. A publicação oficial ocorre pelo workflow autorizado, sem substituir rotas existentes.
+- O ZIP antigo e as branches anteriores são históricos. O build usa os fontes versionados.
+- Original, estudo, export e cache têm funções diferentes. Limpeza do acervo exige conferência de dependências e não faz parte dos blocos 1–3.

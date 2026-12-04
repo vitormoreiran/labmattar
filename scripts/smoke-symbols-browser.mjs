@@ -541,6 +541,9 @@ try {
     for(const width of [1440,390]){
       await motionPage.setViewportSize({width,height:900});
       assert.equal(await motionPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No Motion document overflow');
+      await motionPage.evaluate(()=>document.fonts.ready);
+      const headings=await motionPage.locator('.motion-card h3,.motion-reading h3,.lm-motion-subtitle').evaluateAll(nodes=>nodes.map(el=>{const r=document.createRange();r.selectNodeContents(el);return {text:el.textContent,lines:r.getClientRects().length,overflow:el.scrollWidth-el.clientWidth};}));
+      assert.deepEqual(headings.filter(h=>h.lines!==1||h.overflow>1),[],'Subtitles fit on one line at '+width);
       await motionPage.screenshot({path:`symbols-proof/${phase}-motion-gallery-${width}.png`,fullPage:true});
     }
     report.motion={groups:[1,4,3],players:8,statusLabels:false,visibleAutoplay:true,clickPause:true,overlayButtons:false};

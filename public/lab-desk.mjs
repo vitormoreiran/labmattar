@@ -28,6 +28,20 @@ let draftSource;
 let teamAccount,starterDocument;
 let savedDraft,saving=false;
 const activeDraftKey=()=>teamAccount?'labmattar-desk-active-'+teamAccount.space:'labmattar-desk-active-v1';
+const pagePreferenceKey=id=>'labmattar-montar-page:'+teamAccount.space+':'+teamAccount.id+':'+id;
+
+function rememberPage(){
+  if(!teamAccount||!currentKey.startsWith('project-')||!selectedId)return;
+  try{sessionStorage.setItem(pagePreferenceKey(currentKey),selectedId);}catch{/* A edição segue sem a preferência de navegação. */}
+}
+
+function savedPageIndex(record){
+  let pageId=record.currentPageId;
+  if(teamAccount&&record.id){
+    try{pageId=sessionStorage.getItem(pagePreferenceKey(record.id))||pageId;}catch{/* Usa a página inicial. */}
+  }
+  return Math.max(0,record.document.pages.findIndex(page=>page.id===pageId));
+}
 const placeholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="%23eeefeb"/><text x="320" y="184" text-anchor="middle" fill="%23767873" font-family="Arial,sans-serif" font-size="18">Preparando prévia…</text></svg>'.replaceAll('%23','#'));
 const thumbs=new Map(),knownThumbs=new Map(),formatName={horizontal:'Horizontal / 16:9',vertical:'Vertical / 9:16',quadrado:'Quadrado / 1:1',editorial:'Editorial',a4:'A4 / 210 × 297 mm'};
 const row=()=>rows.find(p=>p.id===selectedId)||rows[0];
@@ -66,6 +80,7 @@ async function saveCurrent({commit=false}={}){
   if(record.id!==currentKey)return;
   if(inMesa){
     rememberSaved(record.document,record.currentPageId,saved.shared);
+    rememberPage();
     syncSaveState();
   }else{
     localStorage.setItem(activeDraftKey(),record.id);
@@ -262,6 +277,7 @@ async function select(target){
   });
   if(!changed)return;
   if(inMesa){
+    rememberPage();
     const drawerOpen=document.body.hasAttribute('data-montar-outline-open');
     if(drawerOpen){
       setPageOutline(false);
@@ -294,7 +310,7 @@ async function openProject(key,{reload=false}={}){
     const saved=inMesa&&!reference?await libraryGet(key):records.find(item=>item.id===key);
     if(!saved&&!reference)throw Error('Rascunho indisponível neste espaço.');
     const next=saved?.document||await loadStoryPreset(reference.id);
-    await native(()=>api.load(next,{currentIndex:Math.max(0,next.pages.findIndex(page=>page.id===saved?.currentPageId))}));
+    await native(()=>api.load(next,{currentIndex:saved?savedPageIndex(saved):0}));
     if(saved){records=records.filter(item=>item.id!==key);records.push(saved);}
     currentKey=key;draftSource=saved?.source;pendingText=false;history=[];filter='';read();fieldKey='';render();
     if(inMesa)rememberSaved(documentValue,selectedId,saved?.shared);
@@ -501,7 +517,7 @@ const matchesActiveDraft=hadDraft&&previous?.document?.pages.some(saved=>rows.so
 if(teamAccount){
   const initial=previous?.shared?await libraryGet(previous.id):null;
   const project=initial?.document||createModelProject(findModel('abertura'),'Nova apresentação',context(),{blank:true});
-  await api.load(project);
+  await api.load(project,{currentIndex:initial?savedPageIndex(initial):0});
   currentKey=initial?.id||'';read();
   starterDocument=JSON.stringify(documentValue);
 }else if(previous&&(inMesa||!hadDraft)){

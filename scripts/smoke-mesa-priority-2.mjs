@@ -280,6 +280,9 @@ export async function testPDF(page,base,output){
     await editor.locator('#labDeliveryDialog[aria-busy=false]').waitFor();
     await editor.locator('#labDeliveryBack').click();
     await editor.locator('#labDeliveryDialog').waitFor({state:'hidden'});
+    await text(lab,'Arquivo').click();
+    await lab.locator('#montar-save-changes').click();
+    await text(lab,'Salvo no espaço compartilhado').waitFor();
     console.log('PDF exportado pelo editor: '+model.name+' com o material de teste da Aleteia.');
   }
 }

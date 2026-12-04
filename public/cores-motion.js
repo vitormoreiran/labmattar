@@ -18,7 +18,7 @@
     button.type='button';button.className='color-motion-replay';
     const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('width','24');icon.setAttribute('height','24');icon.setAttribute('aria-hidden','true');const triangle=document.createElementNS('http://www.w3.org/2000/svg','path');triangle.setAttribute('d','M8 5L20 12L8 19Z');triangle.setAttribute('fill','currentColor');icon.append(triangle);button.append(icon);
     button.setAttribute('aria-label',`Repetir animação do exemplo ${index+1}`);
-    sample.closest('figure').append(button);
+    (sample.closest('figure').querySelector('.lm-study-caption-head') || sample.closest('figure')).append(button);
     sample.dataset.colorMotion='idle';
     sample.dataset.motionStandard='site-wide';
     const state={sample,button,played:false,frame:0,animations:[],ghosts:[],sources:[]};

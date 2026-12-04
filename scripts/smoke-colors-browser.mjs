@@ -16,8 +16,10 @@ try{
     try{
       assert.equal((await page.goto(url,{waitUntil:'networkidle'})).status(),200);
       await page.evaluate(()=>document.fonts.ready);
-      assert.equal(await page.locator('#uso .sample').count(),4);
-      assert.equal(await page.locator('.color-motion-replay svg').count(),4);
+      assert.equal(await page.locator('#uso .lm-color-study').count(),3);
+      assert.equal(await page.locator('#uso .sample').count(),1);
+      assert.equal(await page.locator('.lm-study-caption-head .color-motion-replay svg').count(),1);
+      assert.equal(await page.locator('#paleta .lm-palette-strip .swatch').count(),8);
       assert.equal(await page.locator('#leitura .contrast-row').count(),8);
       assert.equal(await page.locator('#leitura .contrast-status.good').count(),8);
       assert.equal(await page.locator('#leitura .contrast-status.bad').count(),8);

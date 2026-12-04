@@ -411,7 +411,14 @@ try {
   assert.equal(await page.locator('#uso .lm-symbol-minima .lm-minimum-frame').count(),3);
   assert.equal(await page.locator('#uso .lm-recipient-examples .lm-symbol-mask').count(),4);
   assert.equal(await page.locator('#uso .lm-geometry-proof').count(),3);
-  assert.equal(await page.locator('#uso .lm-signature-examples [data-source="composicao.html#relacoes-imagem"]').count(),2);
+  const signatureImages=page.locator('#uso .lm-signature-artifact img');
+  assert.deepEqual(await signatureImages.evaluateAll(els=>els.map(e=>e.getAttribute('src'))),['/manual-exemplos/proposta-de-realizacao.webp','/identidade/email/cartao-preview.png']);
+  for(const image of await signatureImages.all()){
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(e=>e.decode());
+    const state=await image.evaluate(e=>({ratio:e.getBoundingClientRect().width/e.getBoundingClientRect().height,original:e.naturalWidth/e.naturalHeight,filter:getComputedStyle(e).filter}));
+    assert.ok(Math.abs(state.ratio-state.original)<.01&&state.filter==='none','Existing model preserves original proportions and color');
+  }
   assert.equal(await page.locator('#uso video, .motion-symbol-preview video').count(),0,
     'Motion videos belong to the Motion chapter only');
   const expanded=page.locator('#uso .lm-geometry-proof[data-mode="expanded"]');

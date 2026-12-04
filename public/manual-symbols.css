@@ -154,3 +154,12 @@ html body #uso .lm-application-examples{gap:clamp(24px,3.2vw,44px)!important}
 
 /* A legenda da geometria usa Detalhe, no fluxo da figura. */
 html body #uso .lm-geometry-examples figcaption .detail{position:static;inset:auto;color:inherit;z-index:auto}
+
+/* Assinatura: aplicações existentes em suas proporções originais. */
+#uso .lm-signature-artifacts{display:grid;grid-template-columns:minmax(0,.707fr) minmax(0,1.714fr);gap:20px;align-items:start}
+#uso .lm-signature-artifacts>figure{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+#uso .lm-signature-artifact{display:block;min-width:0;border:1px solid var(--line);background:var(--paper)}
+html body #uso .lm-signature-artifact img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;filter:none;transform:none}
+#uso .lm-signature-artifacts figcaption .copy{margin-top:8px;max-width:60ch}
+#uso .lm-signature-artifact:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+@media(max-width:850px){#uso .lm-signature-artifacts{grid-template-columns:minmax(0,1fr);gap:32px}#uso .lm-signature-artifacts>figure:first-child{max-width:460px;width:100%}}

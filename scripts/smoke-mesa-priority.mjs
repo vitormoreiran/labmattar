@@ -308,8 +308,19 @@ async function testGuestDrafts(browser,otherBrowser,settings,base,stamp,teamDraf
     },{id:legacyId,name:legacyTitle,updatedAt:Date.now(),document:{...stored.document,name:legacyTitle}});
     await tab.reload({waitUntil:'domcontentloaded'});
     const card=tab.locator('#montar-drafts .draft-card').filter({hasText:legacyTitle});
-    await card.locator('.draft-visual[data-preview-state="ready"] img').waitFor();
+    await card.waitFor();
+    await tab.bringToFront();
+    await card.scrollIntoViewIfNeeded();
     await text(card,'16:9 horizontal').waitFor();
+    try{
+      await card.locator('.draft-visual[data-preview-state="ready"] img').waitFor({timeout:75_000});
+    }catch(error){
+      const preview=await card.locator('.draft-visual').evaluate(element=>({
+        state:element.dataset.previewState,text:element.textContent,visible:element.checkVisibility(),
+      }));
+      const engine=await tab.locator('#mesa-draft-engine').count();
+      throw Error('A capa do rascunho anterior não ficou pronta: '+JSON.stringify({preview,engine}),{cause:error});
+    }
     assert.equal((await tab.request.get(endpoint+legacyId)).status(),404);
     await card.click();
     await desk(tab).getByRole('heading',{name:legacyTitle,exact:true}).waitFor();

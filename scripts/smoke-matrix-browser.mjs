@@ -26,7 +26,7 @@ try {
      await route.fulfill({status:503});
    },{times:1});
  }
- const response=await page.goto(report.url,{waitUntil:'networkidle'});
+ const response=await page.goto(report.url,{waitUntil:'domcontentloaded'});
  assert.equal(response.status(),200);
  if(mesa){
    await page.getByRole('link',{name:/Matriz Vetorial/}).click();

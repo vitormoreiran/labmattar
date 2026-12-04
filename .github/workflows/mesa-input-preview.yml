@@ -4,28 +4,79 @@ on:
   push:
     branches: [preview/mesa-unificada]
     paths:
-      - '.github/workflows/mesa-input-preview.yml'
-      - 'scripts/smoke-mesa-ios-safari.mjs'
-      - 'scripts/smoke-mesa-ios-card.mjs'
-      - 'scripts/smoke-mesa-keyboard.mjs'
+      - 'public/montar.html'
       - 'public/lab-desk.mjs'
-      - 'public/mesa-unificada/mesa-compor.mjs'
+      - 'public/lab-desk.css'
+      - 'public/mesa-unificada/mesa-compor.*'
+      - 'public/mesa-unificada/mesa-controls.css'
       - 'public/mesa-unificada/mesa.mjs'
       - 'public/mesa-unificada/mesa-sort.*'
       - 'public/mesa-editor/chapter-editor.mjs'
       - 'public/mesa-editor/portfolio.js'
+      - 'public/assinatura-email*'
+      - 'public/email-card.mjs'
+      - 'public/email-compositions.mjs'
+      - 'public/email-signature.mjs'
+      - 'public/identidade/email/**'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: mesa-input-preview-${{ github.sha }}
+  group: mesa-input-preview-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  firefox:
+  aguardar-previa:
     if: github.ref == 'refs/heads/preview/mesa-unificada'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      firefox: ${{ steps.escopo.outputs.firefox }}
+      safari: ${{ steps.escopo.outputs.safari }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Escolher os testes de entrada afetados
+        id: escopo
+        env:
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          firefox=true
+          safari=true
+          if [[ "$GITHUB_EVENT_NAME" == push && -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
+            if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$BEFORE"
+            fi
+            changes=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+            firefox=false
+            safari=false
+            shared='montar\.html|lab-desk\.(mjs|css)|mesa-unificada/mesa-(compor|sort)\.[^/]+|mesa-unificada/mesa-controls\.css'
+            if grep -Eq "^public/($shared|mesa-unificada/mesa\.mjs|mesa-editor/chapter-editor\.mjs|mesa-editor/portfolio\.js)$" <<< "$changes"; then
+              firefox=true
+            fi
+            if grep -Eq "^public/($shared|assinatura-email[^/]*|email-(card|compositions|signature)\.mjs|identidade/email/.+)$" <<< "$changes"; then
+              safari=true
+            fi
+          fi
+          echo "firefox=$firefox" >> "$GITHUB_OUTPUT"
+          echo "safari=$safari" >> "$GITHUB_OUTPUT"
+      - name: Esperar a revisão antes de abrir os navegadores
+        if: steps.escopo.outputs.firefox == 'true' || steps.escopo.outputs.safari == 'true'
+        shell: bash
+        run: |
+          attempts=1
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then attempts=30; fi
+          bash scripts/wait-mesa-preview.sh "$attempts"
+
+  firefox:
+    needs: aguardar-previa
+    if: needs.aguardar-previa.outputs.firefox == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -41,20 +92,11 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install --with-deps firefox
       - name: Conferir controles, teclas e foco no Firefox
-        run: |
-          base=https://labmattar-mesa-previa.vitormoreiran.workers.dev
-          for path in lab-desk.mjs mesa-unificada/mesa-compor.mjs mesa-unificada/mesa.mjs; do
-            for attempt in $(seq 1 36); do
-              if curl --fail --silent --show-error --max-time 15 "$base/$path?commit=$GITHUB_SHA" -o "$RUNNER_TEMP/mesa-asset" &&
-                 cmp -s "public/$path" "$RUNNER_TEMP/mesa-asset"; then break; fi
-              if [ "$attempt" = 36 ]; then echo "A prévia não recebeu $path."; exit 1; fi
-              sleep 5
-            done
-          done
-          node scripts/smoke-mesa-keyboard.mjs
+        run: node scripts/smoke-mesa-keyboard.mjs
 
   safari-iphone:
-    if: github.ref == 'refs/heads/preview/mesa-unificada'
+    needs: aguardar-previa
+    if: needs.aguardar-previa.outputs.safari == 'true'
     runs-on: macos-15-intel
     timeout-minutes: 35
     steps:

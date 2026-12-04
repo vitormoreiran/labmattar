@@ -1,7 +1,13 @@
 name: Publicar previa LABMATTAR
+run-name: ${{ github.ref == 'refs/heads/preview/mesa-unificada' && (github.event_name == 'workflow_dispatch' && inputs.full_validation && 'Mesa · validação completa da prévia' || 'Mesa · publicar prévia') || github.event.head_commit.message || github.ref_name }}
 
 on:
   workflow_dispatch:
+    inputs:
+      full_validation:
+        description: Conferir a prévia já publicada com a bateria completa
+        type: boolean
+        default: true
   pull_request:
     paths:
       - 'public/montar.html'
@@ -67,6 +73,7 @@ on:
     paths:
       - '.github/workflows/preview-cloudflare.yml'
       - 'scripts/prepare-mesa-site.mjs'
+      - 'scripts/wait-mesa-preview.sh'
       - 'scripts/mesa-cada-corpo-publicado.json'
       - 'scripts/mesa-capitulo-4-previa.html'
       - 'scripts/smoke-mesa-video.mjs'
@@ -104,7 +111,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: labmattar-preview-${{ github.ref }}
+  group: labmattar-preview-${{ github.ref }}${{ github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation && '-validacao' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -115,6 +122,9 @@ jobs:
     environment: preview
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir a revisão publicada antes da bateria completa
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
+        run: bash scripts/wait-mesa-preview.sh 1
       - name: Delimitar verificações da prévia
         id: scope
         shell: bash
@@ -233,9 +243,10 @@ jobs:
           JSON
           if [ "$GITHUB_REF" = refs/heads/preview/mesa-unificada ]; then
             node scripts/configure-mesa-preview.mjs
+            printf '%s\n' "$GITHUB_SHA" > dist/client/mesa-preview-revision.txt
           fi
       - name: Publicar apenas Worker de previa
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/review/simbolos-motion-20261123' || github.ref == 'refs/heads/preview/mesa-unificada' || (github.event_name == 'pull_request' && github.head_ref == 'review/simbolos-motion-20261123')
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/review/simbolos-motion-20261123' || github.ref == 'refs/heads/preview/mesa-unificada' || (github.event_name == 'pull_request' && github.head_ref == 'review/simbolos-motion-20261123')) && !(github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -245,8 +256,17 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           # Preserve Cloudflare dashboard variables and all provider secrets across deploys.
           npx wrangler deploy --config wrangler.preview.jsonc --keep-vars
-      - name: Confirmar Mesa Unificada no Worker de previa
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+      - name: Confirmar a publicação da Mesa na prévia
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && !(github.event_name == 'workflow_dispatch' && inputs.full_validation)
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/wait-mesa-preview.sh 8
+          page="$(curl --fail --silent --show-error --location --max-time 15 https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada)"
+          grep -q 'id="mesa-montar"' <<< "$page"
+      - name: Validar a prévia e seu acervo
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         shell: bash
         run: |
           set -euo pipefail
@@ -340,7 +360,7 @@ jobs:
           done
           matches_preview capitulo-3 scripts/mesa-capitulo-3-publicado.html
       - name: Preparar inspeção do PDF
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         run: |
           python3 -m pip install --quiet pypdf==6.10.0
           if ! command -v pdftoppm >/dev/null || ! command -v ffmpeg >/dev/null; then
@@ -352,11 +372,12 @@ jobs:
             sudo apt-get install --no-install-recommends -y poppler-utils ffmpeg
           fi
       - name: Instalar navegador de testes
+        if: (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install chromium
       - name: Validar equipe, aprovações e recuperação da Aleteia em dois navegadores
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         timeout-minutes: 10
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then
@@ -365,17 +386,17 @@ jobs:
           npx playwright install --with-deps firefox
           node scripts/smoke-mesa-priority.mjs
       - name: Validar a Matriz Vetorial integrada à Mesa
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         timeout-minutes: 5
         env:
           MESA_URL: https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#montar
         run: node scripts/smoke-matrix-browser.mjs
       - name: Validar animação da Matriz no Montar com a Aleteia
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         timeout-minutes: 7
         run: node scripts/smoke-mesa-matrix-transfer.mjs
       - name: Validar edição, convites e documentos A4 da Aleteia
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         timeout-minutes: 8
         run: |
           python3 -m pip install --quiet pypdf==6.10.0
@@ -391,26 +412,26 @@ jobs:
           python3 scripts/verify-mesa-priority-2-pdf.py mesa-priority-2-proof
           for pdf in mesa-priority-2-proof/*.pdf; do pdftoppm -r 96 -png "$pdf" "${pdf%.pdf}"; done
       - name: Guardar PDFs A4 de teste e páginas renderizadas
-        if: always() && github.ref == 'refs/heads/preview/mesa-unificada'
+        if: always() && github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         uses: actions/upload-artifact@v4
         with:
           name: mesa-prioridade-2-a4
           path: mesa-priority-2-proof/
           if-no-files-found: ignore
       - name: Reproduzir o MP4 da Aleteia pelo convite no desktop e celular
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         timeout-minutes: 8
         run: node scripts/smoke-mesa-video.mjs
       - name: Validar a interface de Montar e Compor
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         timeout-minutes: 6
         run: node scripts/smoke-mesa-workbench.mjs
       - name: Validar Acervo, Site e Portfólio no desktop e celular
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         timeout-minutes: 6
         run: node scripts/smoke-mesa-areas.mjs
       - name: Conferir Cada Corpo Abre um Mundo no capítulo do Portfólio
-        if: github.ref == 'refs/heads/preview/mesa-unificada'
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
         shell: bash
         run: |
           node --input-type=module <<'JS'
@@ -446,6 +467,7 @@ jobs:
           }
           JS
       - name: Servir pacote compilado para as verificações
+        if: (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: |
           python3 -m http.server 8765 --directory dist/client > /tmp/manual-http.log 2>&1 &
@@ -456,65 +478,67 @@ jobs:
           cat /tmp/manual-http.log
           exit 1
       - name: Validar os quatro modelos de assinatura
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-email-card.mjs
       - name: Validar páginas e PDF do Laboratório
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-pages.mjs
       - name: Validar seções e publicação HTML
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-sections.mjs
       - name: Validar exportação de vídeo
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-video.mjs
       - name: Validar Redes Sociais
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: REDES_URL=http://127.0.0.1:8765/redes.html node scripts/smoke-redes-browser.mjs
       - name: Validar Símbolos
+        if: (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: MANUAL_URL=http://127.0.0.1:8765/manual.html node scripts/smoke-symbols-browser.mjs
       - name: Validar Cores
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COLORS_URL=http://127.0.0.1:8765/cores.html node scripts/smoke-colors-browser.mjs
       - name: Validar Matriz Vetorial
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: EDITOR_URL=http://127.0.0.1:8765/editor/ node scripts/smoke-matrix-browser.mjs
       - name: Validar composição
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-browser.mjs
       - name: Validar controles do Laboratório
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-composition-studio.mjs
       - name: Validar edição em telas de toque
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-mobile.mjs
       - name: Validar desfoque e vidro na fotografia
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-lab-photo-effects.mjs
       - name: Validar assinaturas na composição
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-signature-browser.mjs
       - name: Validar renderização PNG
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-laboratorio-export.mjs
       - name: Validar interface do acervo
-        if: steps.scope.outputs.editorial_only != 'true'
+        if: steps.scope.outputs.editorial_only != 'true' && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: COMPOSITION_URL=http://127.0.0.1:8765/compor.html node scripts/smoke-acervo-ui.mjs
       - name: Validar coerência do manual
+        if: (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         shell: bash
         run: node scripts/smoke-identity-review.mjs
       - name: Conferir pacote do domínio oficial sem publicar
@@ -580,7 +604,7 @@ jobs:
           node scripts/smoke-symbols-browser.mjs
           COLORS_URL=https://labmattar-identidade-previa.vitormoreiran.workers.dev/cores.html node scripts/smoke-colors-browser.mjs
       - name: Salvar evidencias visuais e relatorio
-        if: always()
+        if: always() && (github.ref != 'refs/heads/preview/mesa-unificada' || (github.event_name == 'workflow_dispatch' && inputs.full_validation))
         uses: actions/upload-artifact@v4
         with:
           name: manual-symbols-proof-${{ github.sha }}
@@ -594,3 +618,9 @@ jobs:
             laboratorio-export-4k.png
             composition-studio-*.png
           if-no-files-found: warn
+      - name: Confirmar que a revisão permaneceu na prévia durante os testes
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
+        run: bash scripts/wait-mesa-preview.sh 1
+  validar-entrada-da-mesa:
+    if: github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation
+    uses: ./.github/workflows/mesa-input-preview.yml

@@ -176,7 +176,15 @@
       "status": "approved",
       "path": "/aplicacoes-validadas.html",
       "evidence": "content/application-review-approved.json",
-      "date": "2026-11-06"
+      "date": "2026-11-06",
+      "supersedingRevision": {
+        "date": "2026-12-04",
+        "rules": [
+          "symbols.signatureClearSpace",
+          "colors.applications.colorSurfaces"
+        ],
+        "note": "The 2026-11-06 approval record is preserved as history; the current Manual and this manifest carry the superseding rules."
+      }
     }
   },
   "layout": {

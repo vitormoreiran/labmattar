@@ -46,27 +46,27 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector >
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector:not([data-workspace-context="edit"]) > :is(.mesa-flow-context,.mesa-compor-study) {
   display:none !important;
 }
-.mesa-flow-context { grid-row:2; min-width:0; padding:6px 12px 10px; border-bottom:1px solid var(--mesa-control-line); }
-.mesa-flow-context #mesa-inspector-sections { margin:10px 0 0; }
+.mesa-flow-context { grid-row:2; min-width:0; padding:6px 12px 0; }
+.mesa-flow-context #mesa-inspector-sections { margin:8px 0 0; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-context h2 {
   margin:0 !important; color:var(--mesa-control-text) !important;
   font:300 22px/1.2 var(--mesa-sans) !important; text-transform:none !important; letter-spacing:0 !important;
 }
 .mesa-flow-pane { display:grid; gap:12px; min-width:0; }
 .mesa-flow-switch {
-  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px; margin:0 0 16px; padding:3px;
-  border-radius:var(--mesa-control-radius); background:var(--mesa-work-stage);
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+  margin:0 0 18px; border-bottom:1px solid var(--mesa-control-line);
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-switch button {
   min-width:0; min-height:40px; margin:0; padding:5px 4px;
   color:var(--mesa-control-muted) !important; background:transparent !important;
-  border:1px solid transparent !important; border-radius:var(--mesa-control-radius);
+  border:0 !important; border-radius:0;
   text-transform:none !important; letter-spacing:0 !important;
 }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-switch button:hover { background:var(--mesa-control-hover) !important; }
+html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-switch button:hover { color:var(--mesa-control-text) !important; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-switch button[aria-pressed="true"] {
-  background:var(--mesa-control-fill) !important; color:var(--mesa-control-text) !important;
-  border-color:var(--mesa-control-edge) !important; box-shadow:inset 0 -2px var(--mesa-control-accent);
+  color:var(--mesa-control-text) !important;
+  box-shadow:inset 0 -2px var(--mesa-control-accent);
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-flow-primary {
   min-height:44px !important; margin:0; color:var(--mesa-action-text) !important;
@@ -133,18 +133,18 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-
   justify-content:flex-start !important;
   min-width:0 !important;
   min-height:40px !important;
-  padding:7px 10px !important;
+  padding:7px 0 !important;
   margin:0 !important;
-  border:1px solid var(--mesa-control-line) !important;
-  border-radius:var(--mesa-control-radius) !important;
-  background:var(--mesa-control-fill) !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
   color:var(--mesa-control-text) !important;
   font-size:.87rem !important;
   text-align:left !important;
   text-transform:none !important;
   letter-spacing:0 !important;
 }
-.mesa-compor-study-actions { display:grid; gap:6px; }
+.mesa-compor-study-actions { display:grid; }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study {
   grid-column:1; grid-row:5; min-width:0; margin:0; padding:0 12px; border:0;
   border-top:1px solid var(--mesa-control-line); overflow:auto; max-block-size:min(38vh,250px);
@@ -152,12 +152,16 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study 
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study > summary {
   min-height:40px; align-content:center; cursor:pointer;
   color:var(--mesa-control-muted); font:300 13px/1.25 var(--mesa-sans); text-transform:none;
+  padding-inline:0; border:0; border-radius:0; background:transparent;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-actions { padding-bottom:8px; }
 html body.lm-studio-open[data-mesa-compor] #mesa-page-images .lab-gallery-tools { margin:0; padding:0; border:0; }
 html body.lm-studio-open[data-mesa-compor] #labGalleryLayer [data-gallery-occurrence] { pointer-events:auto; cursor:pointer; }
 html body.lm-studio-open[data-mesa-compor] #laboratorio:has([data-mesa-module="images"]) [data-mesa-image-selected] {
   outline:2px solid var(--mesa-focus); outline-offset:-2px;
+}
+html body.lm-studio-open[data-mesa-compor] #laboratorio #mesa-page-images [data-mesa-image-selected] {
+  outline:0; box-shadow:inset 2px 0 var(--mesa-focus);
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-actions > button:not(:disabled):hover {
   background:var(--mesa-control-active) !important;
@@ -372,11 +376,6 @@ html body[data-mesa-compor] main #laboratorio .mesa-compor-adjust > summary::aft
 }
 html body[data-mesa-compor] main #laboratorio .mesa-compor-adjust[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
 html body[data-mesa-compor] main #laboratorio .mesa-compor-adjust[open] > :nth-child(2) { margin: 12px 0 0 !important; }
-html body[data-mesa-compor] main #laboratorio .mesa-compor-adjust[open] > summary {
-  background:var(--mesa-control-active);
-  border-color:#cdc2b1;
-}
-
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-sources {
   display: grid !important;
   gap: 7px !important;
@@ -575,6 +574,7 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-conten
   border:0 !important;
   border-top:1px solid var(--mesa-control-line) !important;
   border-radius:0 !important;
+  background:transparent !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust > summary {
   border:0 !important;
@@ -583,10 +583,6 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-conten
   padding-inline:0 !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust > summary:hover { background:var(--mesa-control-hover) !important; }
-html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust[open] > summary {
-  box-shadow:inset 2px 0 var(--mesa-control-accent);
-  padding-inline-start:10px !important;
-}
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust .mesa-compor-adjust {
   margin-block:4px 0 !important;
 }
@@ -647,8 +643,8 @@ html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] #laboratorio 
 html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector :is(.lm-lab-field-title,legend) {
   color:var(--mesa-control-text) !important;
 }
-html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] main #laboratorio .lm-lab-inspector .lm-ctrl-choice-grid {
-  background:var(--mesa-work-paper) !important;
+html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .lm-ctrl-choice-grid {
+  border:0 !important; background:transparent !important;
 }
 html[data-mesa-theme="dark"] body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-text-motion #labMotionPlay:enabled {
   color:var(--mesa-control-text) !important;

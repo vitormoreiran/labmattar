@@ -37,7 +37,7 @@ async function navigateArea(page, href) {
 try {
   const response = await page.goto(url,{waitUntil:'networkidle',timeout:60000});
   assert.equal(response.status(),200,'Manual HTTP 200');
-  await page.waitForSelector('#uso.lm-identity-application .lm-expanded-center img');
+  await page.waitForSelector('#uso.lm-identity-application .lm-geometry-proof[data-mode="expanded"] svg');
   await page.evaluate(()=>document.fonts.ready);
   report.fonts = await page.evaluate(()=>[...document.fonts].map(f=>({family:f.family,status:f.status})));
   for (const family of ['UniversMattar','PerpetuaMattar']) check(report.fonts.some(f=>f.family===family&&f.status==='loaded'),`Official font loaded: ${family}`);
@@ -410,33 +410,33 @@ try {
   assert.equal(await page.locator('#uso .lm-protection-diagram').count(),3);
   assert.equal(await page.locator('#uso .lm-symbol-minima .lm-minimum-frame').count(),3);
   assert.equal(await page.locator('#uso .lm-recipient-examples .lm-symbol-mask').count(),4);
+  assert.equal(await page.locator('#uso .lm-geometry-proof').count(),3);
+  assert.equal(await page.locator('#uso .lm-signature-examples [data-source="composicao.html#relacoes-imagem"]').count(),2);
   assert.equal(await page.locator('#uso video, .motion-symbol-preview video').count(),0,
     'Motion videos belong to the Motion chapter only');
-  const expanded = page.locator('#uso .lm-application-expanded');
-  assert.equal(await expanded.locator('.lm-expanded-field').count(),2,'Expanded M has two continuous side fields');
-  assert.equal(await expanded.locator('.lm-expanded-center img').getAttribute('src'),'/identidade/M.svg',
-    'Expanded M uses approved central geometry');
-  for (const width of [1440,390]) {
+  const expanded=page.locator('#uso .lm-geometry-proof[data-mode="expanded"]');
+  const compositionGeometry=await page.evaluate(async()=>{
+    const response=await fetch('/composicao.html');
+    if(!response.ok)throw new Error('Composition reference unavailable');
+    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+    const model=doc.querySelector('.lm-form-expanded[style*="--proof-mask"]');
+    const uri=model?.getAttribute('style').match(/url\('([^']+)'\)/)?.[1];
+    if(!uri)throw new Error('Expanded composition reference missing');
+    const svg=new DOMParser().parseFromString(decodeURIComponent(uri.slice(uri.indexOf(',')+1)),'image/svg+xml');
+    return {d:svg.querySelector('path').getAttribute('d'),viewBox:svg.documentElement.getAttribute('viewBox')};
+  });
+  assert.equal(await expanded.locator('svg>path').getAttribute('d'),compositionGeometry.d,'Expanded M reuses exact Composition geometry');
+  assert.equal(await expanded.locator('svg').getAttribute('viewBox'),compositionGeometry.viewBox,'Expanded M preserves its canonical canvas');
+  for(const width of [1440,390]){
     await page.setViewportSize({width,height:900});
-    const fields=await expanded.evaluate(el=>{
-      const left=el.querySelector('.lm-expanded-field');
-      const right=el.querySelector('.lm-expanded-field:last-child');
-      const img=el.querySelector('.lm-expanded-center img');
-      const bb=e=>e.getBoundingClientRect();
-      const a=bb(left),b=bb(right),m=bb(img),frame=bb(el);
-      return {
-        frameWidth:frame.width,leftWidth:a.width,rightWidth:b.width,
-        sideColor:getComputedStyle(left).backgroundColor,
-        otherColor:getComputedStyle(right).backgroundColor,
-        imageLoaded:img.complete&&img.naturalWidth>0,
-        aspectError:Math.abs((m.width/m.height)-(img.naturalWidth/img.naturalHeight))
-      };
+    const state=await expanded.evaluate(el=>{
+      const svg=el.querySelector('svg'),path=svg.querySelector('path'),v=svg.viewBox.baseVal;
+      const integral=document.querySelector('#uso .lm-geometry-proof[data-mode="integral"]>svg');
+      const rect=svg.getBoundingClientRect(),other=integral.getBoundingClientRect();
+      return {width:rect.width,scaleError:Math.abs(rect.height-other.height),sides:[path.isPointInFill(new DOMPoint(v.width*.05,v.height*.5)),path.isPointInFill(new DOMPoint(v.width*.95,v.height*.5))],caption:el.nextElementSibling?.querySelector('.detail')?.getBoundingClientRect().height||0};
     });
-    assert.ok(fields.frameWidth>0&&fields.leftWidth>8&&fields.rightWidth>8,
-      'Expanded M must fill both sides on '+width);
-    assert.equal(fields.sideColor,fields.otherColor,'Expanded sides use a single color');
-    assert.ok(fields.imageLoaded&&fields.aspectError<0.02,
-      'Expanded M must preserve the SVG central proportions on '+width);
+    assert.ok(state.width>0&&state.scaleError<1&&state.sides.every(Boolean),'Expanded side fields and comparable scale at '+width);
+    assert.ok(state.caption>0,'Geometry captions are visible at '+width);
     await expanded.screenshot({path:`symbols-proof/${phase}-expanded-m-${width}.png`});
   }
   // The 3D gallery loads only when visible. Complete the real GLB downloads

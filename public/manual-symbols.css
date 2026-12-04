@@ -121,3 +121,36 @@ html body main section.lm-identity-application .lm-geometry-examples{grid-templa
 
 /* Legendas normativas permanecem no fluxo da figura, fora do quadro. */
 html body #uso .lm-geometry-examples figcaption.detail{position:static;inset:auto;color:inherit;z-index:auto}
+
+/* Fechamento das regras: reutilização dos estudos de Composição e comparações controladas. */
+#uso .lm-application-axis>div:first-child{margin-bottom:clamp(22px,3vw,38px)}
+html body #uso .lm-application-examples{gap:clamp(24px,3.2vw,44px)!important}
+#uso .lm-symbol-pair>figure,#uso .lm-symbol-minima>figure{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+#uso .lm-application-examples figcaption{position:static;inset:auto;min-height:0;color:inherit;z-index:auto;padding:0;margin-top:8px}
+#uso .lm-application-examples figcaption p{margin:0}
+#uso .lm-reused-image-study{position:relative;container-type:inline-size;aspect-ratio:16/10;background:var(--paper);border:1px solid var(--line);min-width:0;--lm-type-title-size:6.9cqw;--lm-type-body-size:clamp(11px,1.82cqw,19px);--lm-type-detail-size:clamp(9px,1.25cqw,13px)}
+#uso .lm-reused-image-study .spec-inner{position:absolute;inset:6.5%;display:flex;flex-direction:column;gap:2.1cqw;min-width:0}
+#uso .lm-reused-image-study .sp-picture{background-position:center;background-size:cover;flex:1;min-height:8cqw}
+#uso .lm-reused-image-study .sp-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.8cqw;align-items:start}
+#uso .lm-reused-image-study p{margin:0;max-width:none}
+#uso .lm-reused-image-study .sp-stack{display:grid;gap:1.3cqw;min-width:0}
+#uso .lm-reused-image-study .sp-footer{display:flex;align-items:end;justify-content:flex-end}
+#uso .lm-reused-image-study .sp-footer .lm-symbol-mark{width:7.8%;aspect-ratio:822/627;height:auto}
+#uso .lm-reused-image-study .sp-footer .lm-symbol-mark[aria-label="Logotipo MATTAR"]{width:18%;aspect-ratio:822/199}
+#uso .lm-symbol-reference{margin:0}
+#uso .lm-geometry-proof{border:1px solid var(--line);aspect-ratio:16/10;display:grid;place-items:center;padding:clamp(12px,2vw,24px);min-width:0;background:var(--paper)}
+#uso .lm-geometry-proof svg{display:block;width:100%;height:auto;max-height:100%}
+#uso .lm-protection-main{max-width:750px}
+#uso .lm-clearspace .lm-symbol-pair figure{border-top:1px solid var(--line);padding-top:14px}
+#uso .lm-clearspace .lm-symbol-pair .lm-protection-diagram{width:100%;height:auto}
+#uso .lm-minimum-frame{height:clamp(112px,11vw,160px);min-height:112px;aspect-ratio:auto}
+#uso .lm-reused-crop{position:relative;display:grid;place-items:center;aspect-ratio:16/9;min-width:0;border:1px solid var(--line);background:var(--symbol-field);isolation:isolate}
+#uso .lm-reused-crop>.lm-symbol-mask,#uso .lm-reused-crop>.lm-crop-vessel{width:44%;height:auto;aspect-ratio:435/400;max-height:86%}
+#uso .lm-reused-crop-sign{position:absolute;right:7%;bottom:8%;width:16%;display:grid;justify-items:end;align-items:end}
+#uso .lm-reused-crop-sign .lm-symbol-mark{width:100%;height:auto;aspect-ratio:822/627}
+#uso .lm-reused-crop-sign .lm-symbol-mark[aria-label="Logotipo MATTAR"]{aspect-ratio:822/199}
+#uso .lm-reused-crop-sign .lm-symbol-mark[aria-label="Recipiente"]{width:56%;aspect-ratio:1}
+@media(max-width:700px){#uso .lm-reused-image-study{aspect-ratio:4/3}#uso .lm-reused-image-study .sp-cols{grid-template-columns:1fr}#uso .lm-reused-image-study .sp-stack{gap:1.8cqw}#uso .lm-reused-image-study .spec-inner{gap:3cqw}#uso .lm-geometry-proof{aspect-ratio:16/9}}
+
+/* A legenda da geometria usa Detalhe, no fluxo da figura. */
+html body #uso .lm-geometry-examples figcaption .detail{position:static;inset:auto;color:inherit;z-index:auto}

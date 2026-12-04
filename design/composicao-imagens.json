@@ -11,7 +11,7 @@
         50
       ],
       "format": "original horizontal; recomposições 16:9, 1:1 e 9:16",
-      "direction": "Uma fotografia do Box do Sentir com textura, contraste e assunto reconhecível nos recortes central, vertical e quadrado. Não pré-aplicar máscara, blur, filtro, texto ou cor. A mesma fonte em todos os campos, marcadores, percentuais e formatos.",
+      "direction": "Uma fotografia do Box do Sentir com textura, contraste e assunto reconhecível nos recortes central, vertical e quadrado. Não pré-aplicar máscara, blur, filtro, texto ou cor. A mesma fonte em todos os campos, marcadores, percentuais e formatos. A referência atual é vertical; na curadoria final, selecionar a fotografia horizontal prevista sem alterar as comparações.",
       "alt": "Fotografia de estudo do acervo Box do Sentir",
       "status": "referencia-provisoria"
     },
@@ -71,14 +71,14 @@
       "status": "referencia-provisoria"
     },
     "B06": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
       "focus": [
         50,
-        50
+        58
       ],
       "format": "horizontal",
       "direction": "Imagem dominante: contexto principal.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "alt": "Vista da experiência e do público no Box do Sentir",
       "status": "referencia-provisoria"
     },
     "B07": {
@@ -89,7 +89,7 @@
       ],
       "format": "par de proporções iguais",
       "direction": "Primeira fotografia de uma comparação direta.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "alt": "Detalhe de frascos e materiais do Box do Sentir",
       "status": "referencia-provisoria"
     },
     "B08": {
@@ -100,7 +100,7 @@
       ],
       "format": "par de proporções iguais",
       "direction": "Segunda fotografia da mesma comparação, com escala equivalente.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "alt": "Vista da experiência e do público no Box do Sentir",
       "status": "referencia-provisoria"
     },
     "B09": {
@@ -133,29 +133,29 @@
       ],
       "format": "1:1",
       "direction": "Terceiro momento do mesmo gesto ou processo.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "alt": "Registro de gesto de participante à mesa",
       "status": "referencia-provisoria"
     },
     "B12": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
       "focus": [
         50,
-        50
+        58
       ],
       "format": "imagem principal",
       "direction": "Conjunto hierarquizado: contexto ou matéria principal.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "alt": "Vista de contexto da experiência Box do Sentir",
       "status": "referencia-provisoria"
     },
     "B13": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
       "focus": [
         50,
         50
       ],
       "format": "imagem complementar",
       "direction": "Aproximação relacionada à imagem principal.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "alt": "Detalhe de frascos e materiais do Box do Sentir",
       "status": "referencia-provisoria"
     },
     "B14": {
@@ -166,7 +166,7 @@
       ],
       "format": "imagem complementar",
       "direction": "Detalhe relacionado à imagem principal.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
+      "alt": "Registro de gesto de participante à mesa",
       "status": "referencia-provisoria"
     },
     "B15": {

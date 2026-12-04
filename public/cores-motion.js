@@ -16,9 +16,9 @@
   const states=samples.map((sample,index)=>{
     const button=document.createElement('button');
     button.type='button';button.className='color-motion-replay';
-    button.textContent='REPETIR TEXTO';
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('width','24');icon.setAttribute('height','24');icon.setAttribute('aria-hidden','true');const triangle=document.createElementNS('http://www.w3.org/2000/svg','path');triangle.setAttribute('d','M8 5L20 12L8 19Z');triangle.setAttribute('fill','currentColor');icon.append(triangle);button.append(icon);
     button.setAttribute('aria-label',`Repetir animação do exemplo ${index+1}`);
-    sample.insertAdjacentElement('afterend',button);
+    sample.closest('figure').append(button);
     sample.dataset.colorMotion='idle';
     sample.dataset.motionStandard='site-wide';
     const state={sample,button,played:false,frame:0,animations:[],ghosts:[],sources:[]};
@@ -64,11 +64,11 @@
     const sources=[...sample.querySelectorAll('p,h2')];
     const prepared=[];
     for(const source of sources){
-      const bounds=source.getBoundingClientRect(),ghost=source.cloneNode(true);
+      const bounds=source.getBoundingClientRect(),ghost=source.cloneNode(true),sourceColor=getComputedStyle(source).color;
       for(const node of [ghost,...ghost.querySelectorAll('*')])node.removeAttribute('id');
       ghost.classList.add('color-motion-ghost');ghost.setAttribute('aria-hidden','true');ghost.inert=true;
       Object.assign(ghost.style,{position:'absolute',left:(bounds.left-box.left-sample.clientLeft)+'px',
-        top:(bounds.top-box.top-sample.clientTop)+'px',width:bounds.width+'px',height:bounds.height+'px',margin:'0'});
+        top:(bounds.top-box.top-sample.clientTop)+'px',width:bounds.width+'px',height:bounds.height+'px',margin:'0',color:sourceColor});
       sample.append(ghost);state.ghosts.push(ghost);
       state.sources.push({node:source,value:source.style.getPropertyValue('opacity'),priority:source.style.getPropertyPriority('opacity')});
       source.style.opacity='0';

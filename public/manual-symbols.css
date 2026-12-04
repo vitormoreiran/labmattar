@@ -83,3 +83,33 @@
 /* REVIEW 01 — unidades editoriais em coluna, com exemplos na largura da régua. */
 .lm-identity-application>.inner{display:block!important;width:min(100%,1100px)!important;margin-inline:auto}.lm-application-axis{display:block;grid-column:auto!important;width:100%}.lm-application-axis>div:first-child{max-width:62ch;margin-bottom:clamp(24px,3vw,42px)}.lm-application-examples,.lm-application-brand,.lm-application-comparison,.lm-application-vases,.lm-application-rules{width:100%}.lm-application-brand{grid-template-columns:1fr 1fr}.lm-application-brand figure:first-child{order:0}.lm-application-brand figure:last-child{order:1}.lm-3d-panel{width:100%}.lm-3d-selector{width:100%;justify-content:stretch}.lm-3d-selector button{min-width:0}
 html body main section.lm-identity-application>.inner{display:flex!important;flex-direction:column!important;align-items:stretch!important}html body main section.lm-identity-application .lm-application-axis{display:flex!important;flex-direction:column!important;align-items:stretch!important;grid-template-columns:none!important;width:100%!important}html body main section.lm-identity-application .lm-application-examples{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%!important}html body main section.lm-identity-application .lm-scale-examples{grid-template-columns:repeat(5,minmax(0,1fr))!important}@media(max-width:850px){html body main section.lm-identity-application .lm-application-examples,html body main section.lm-identity-application .lm-scale-examples{grid-template-columns:1fr 1fr!important}}@media(max-width:700px){html body main section.lm-identity-application .lm-application-examples,html body main section.lm-identity-application .lm-scale-examples{grid-template-columns:1fr!important}}
+
+/* Revisão normativa: mesma escala visual para usos adequados e inadequados. */
+html body main section.lm-identity-application .lm-application-examples{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:clamp(24px,4vw,48px);width:100%}
+html body main section.lm-identity-application .lm-geometry-examples{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.lm-symbol-pair,.lm-symbol-minima{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.lm-symbol-minima{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lm-symbol-frame{display:grid;place-items:center;position:relative;aspect-ratio:16/10;min-width:0;overflow:hidden;background:var(--symbol-field);border:1px solid var(--line);padding:clamp(14px,3vw,32px)}
+.lm-symbol-mark,.lm-symbol-mask{display:block;width:68%;height:72%;background:var(--symbol-ink,#181818);mask:var(--symbol) center/contain no-repeat;-webkit-mask:var(--symbol) center/contain no-repeat;min-width:0}
+.lm-symbol-mask{background:var(--photo) center/cover no-repeat;width:100%;height:90%}
+.lm-symbol-context{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px}
+.lm-symbol-context>p{margin:0}.lm-symbol-context>.lm-symbol-mark,.lm-symbol-context>.lm-symbol-mask{width:100%;height:55%;flex:1;min-height:60px}.lm-symbol-signature{display:flex;justify-content:flex-end;margin-top:auto;height:36px}
+.lm-symbol-signature .lm-symbol-mark{width:48px;height:100%}.lm-symbol-signature .lm-symbol-mark[aria-label="Logotipo MATTAR"]{width:120px;max-width:100%}
+.lm-intentional-shape-distortion{transform:scaleY(.48)}
+.lm-application-examples figure{gap:10px;min-width:0}.lm-application-examples figcaption{min-height:0;margin:0}
+.lm-geometry-examples .lm-application-integral,.lm-geometry-examples .lm-application-expanded{height:clamp(150px,19vw,250px);background:#F7F6F2}
+.lm-geometry-examples .lm-application-integral img{height:76%;width:auto;max-width:85%;filter:brightness(0) invert(9.4117647%)}
+.lm-geometry-examples .lm-intentional-distortion img{transform:scaleX(1.45);transform-origin:center}
+.lm-geometry-examples .lm-expanded-field{background:#181818}
+.lm-geometry-examples .lm-expanded-center{flex:0 0 auto;aspect-ratio:350.148/627;height:100%;width:auto}
+.lm-geometry-examples .lm-expanded-center img{height:100%;width:auto;max-width:none;filter:brightness(0) invert(9.4117647%)}
+.lm-protection-diagram{display:block;width:100%;height:auto}.lm-protection-main{max-width:820px;width:100%;margin-inline:auto!important}
+.lm-minimum-frame{aspect-ratio:16/10;min-height:100px;padding:12px}
+.lm-minimum-frame img{display:block;max-width:none;filter:brightness(0) invert(9.4117647%)}
+.lm-minimum-frame .lm-minimum-0{height:24px!important;width:auto!important}
+.lm-minimum-frame .lm-minimum-1{height:32px!important;width:auto!important}
+.lm-minimum-frame .lm-minimum-2{width:120px!important;height:auto!important}
+.lm-symbol-enlarge{padding:0}.lm-symbol-enlarge .lm-symbol-mark{width:94%;height:90%}
+.lm-symbol-crop{padding:0}.lm-symbol-crop .lm-symbol-mark{width:170%;height:125%;max-width:none;flex:none}
+@media(max-width:950px){html body main section.lm-identity-application .lm-geometry-examples{grid-template-columns:minmax(0,1fr)!important}.lm-geometry-examples .lm-application-integral,.lm-geometry-examples .lm-application-expanded{height:clamp(160px,36vw,240px)}}
+@media(max-width:600px){.lm-symbol-pair,.lm-symbol-minima{grid-template-columns:minmax(0,1fr)}.lm-symbol-context{aspect-ratio:4/3}.lm-minimum-frame{aspect-ratio:3/1}}

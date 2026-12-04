@@ -16,8 +16,11 @@ try{
     try{
       assert.equal((await page.goto(url,{waitUntil:'networkidle'})).status(),200);
       await page.evaluate(()=>document.fonts.ready);
-      assert.equal(await page.locator('#uso .sample').count(),6);
-      assert.equal(await page.locator('.color-motion-replay').count(),6);
+      assert.equal(await page.locator('#uso .sample').count(),4);
+      assert.equal(await page.locator('.color-motion-replay svg').count(),4);
+      assert.equal(await page.locator('#leitura .contrast-row').count(),8);
+      assert.equal(await page.locator('#leitura .contrast-status.good').count(),8);
+      assert.equal(await page.locator('#leitura .contrast-status.bad').count(),8);
       const samples=page.locator('#uso .sample');
       const originals=await Promise.all((await samples.all()).map(sourceSnapshot));
       await page.emulateMedia({reducedMotion:'no-preference'});
@@ -25,7 +28,7 @@ try{
       await page.waitForFunction(()=>document.querySelector('#uso .sample').dataset.colorMotion==='playing');
       assert.deepEqual(await sourceSnapshot(samples.first()),originals[0],'Automatic entry preserves source and layout');
       await page.waitForFunction(()=>document.querySelector('#uso .sample').dataset.colorMotion==='idle');
-      for(let index=0;index<6;index++){
+      for(let index=0;index<originals.length;index++){
         const sample=samples.nth(index),button=page.locator('.color-motion-replay').nth(index);
         await button.click();
         await page.waitForTimeout(100);
@@ -36,10 +39,10 @@ try{
             timing:ghosts.map(node=>({start:node.getAnimations()[0]?.startTime,duration:node.getAnimations()[0]?.effect.getTiming().duration})),
             words:sample.querySelectorAll('.color-motion-word').length};
         });
-        assert.equal(active.playing,'playing');assert.equal(active.ghosts,3);
+        assert.equal(active.playing,'playing');assert.equal(active.ghosts,originals[index].length);
         assert.ok(active.accessible&&active.words>0,'Animated copies are visual only');
         assert.ok(active.timing.every(animation=>animation.duration===1250));
-        assert.equal(new Set(active.timing.map(animation=>animation.start)).size,1,'Three text blocks enter together');
+        assert.equal(new Set(active.timing.map(animation=>animation.start)).size,1,'All text blocks enter together');
         assert.deepEqual(await sourceSnapshot(sample),originals[index],'No text, geometry or color change during playback');
         if(index===0)await sample.screenshot({path:`colors-proof/entry-${width}.png`});
         await page.waitForFunction(index=>document.querySelectorAll('#uso .sample')[index].dataset.colorMotion==='idle',index);

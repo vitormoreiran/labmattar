@@ -244,7 +244,8 @@ export function installMesaCompor(host,setInspectorOpen) {
   });
   titlePane.append(editTitle,typography);
   subtitlePane.append(textField('labSubtitleInput'),removeSubtitle);
-  bodyPane.append(editBody,hideBody);
+  const bodyColumnsField = textField('labBodyColumns');
+  bodyPane.append(editBody,bodyColumnsField,hideBody);
   blockPane.append(layout,ink);
   const blockSettings = disclosure('Ajustes do bloco',blockPane);
   textSettings.replaceWith(copyTools,titlePane,subtitlePane,bodyPane,detailPane,blockSettings);
@@ -328,6 +329,7 @@ export function installMesaCompor(host,setInspectorOpen) {
     const {state} = host.LabProductionBridge.snapshot();
     const entries = state.bodyFields || [];
     const bodyVisible = state.bodyMode==='visivel';
+    bodyColumnsField.hidden = !bodyVisible || !state.body.trim();
     for(const {button,value} of textPositions)button.setAttribute('aria-pressed',String(Number(textPosition.value)===value));
     editBody.textContent = state.body || entries.length ? (bodyVisible?'Editar texto':'Mostrar texto') : 'Adicionar texto';
     hideBody.hidden = !bodyVisible;

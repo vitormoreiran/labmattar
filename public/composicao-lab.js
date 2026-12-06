@@ -56,7 +56,7 @@
       textWidth:61,titleScale:100,type:"alternada",
       background:"color",mContent:"off",mPresentation:"elemento",photo:"64",marker:"none",markerFocus:"blur",mScale:60,focusX:50,focusY:50,symbol:"none",
       title:"PRÁTICAS\nMATERIAIS E\nPROCESSOS",
-      body:"Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"oculto",
+      body:"Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"oculto",bodyColumns:"1",
       ...defaultMetadata
     },
     mascara:{
@@ -64,7 +64,7 @@
       textWidth:40,titleScale:95,type:"alternada",
       background:"color",mContent:"photo",mPresentation:"elemento",photo:"64",marker:"none",markerFocus:"blur",mScale:50,focusX:50,focusY:50,symbol:"none",
       title:"CADA CORPO\nABRE UM\nMUNDO",
-      body:"Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"visivel",
+      body:"Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"visivel",bodyColumns:"1",
       ...defaultMetadata
     },
     imagem:{
@@ -72,7 +72,7 @@
       textWidth:80,titleScale:95,type:"alternada",
       background:"photo",mContent:"off",mPresentation:"elemento",photo:"179",marker:"none",markerFocus:"blur",mScale:60,focusX:50,focusY:50,symbol:"none",
       title:"CADA CORPO\nABRE UM MUNDO",
-      body:"Uma gastroperformance que investiga a sinestesia como possibilidade de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"visivel",
+      body:"Uma gastroperformance que investiga a sinestesia como possibilidade de encontro entre diferentes formas de sentir e perceber o mundo.",bodyMode:"visivel",bodyColumns:"1",
       ...defaultMetadata
     }
   };
@@ -82,7 +82,7 @@
     titleScale:"labTitleScale",type:"labType",background:"labBackground",mContent:"labMContent",photo:"labPhoto",
     mScale:"labMScale",mPositionY:"labMPositionY",mExpandedPositionY:"labMExpandedPositionY",textPositionY:"labTextPositionY",mCaption:"labMCaption",mPresentation:"labMPresentation",focusX:"labFocusX",
     focusY:"labFocusY",symbol:"labSymbol",title:"labTitleInput",
-    subtitle:"labSubtitleInput",body:"labBodyInput",bodyMode:"labBodyMode"
+    subtitle:"labSubtitleInput",body:"labBodyInput",bodyMode:"labBodyMode",bodyColumns:"labBodyColumns"
   };
   const numeric=new Set(["margin","textWidth","titleScale","mScale","focusX","focusY","photoContrast","photoBlur","photoGlass","mPositionY","mExpandedPositionY","textPositionY"]);
   // Approved digital colors from design/identity-system.json (no free-picker).
@@ -465,6 +465,7 @@
     subtitle.hidden=!state.subtitle.trim();
     body.textContent=state.body;
     body.hidden=state.bodyMode!=="visivel";
+    body.dataset.columns=state.bodyColumns;
     renderBodyFields();
     kicker.textContent=state.kicker;
     footerLeft.textContent=state.footerLeft;

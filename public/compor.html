@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/manual-layout.css?v=20261102-grid1">
 <link rel="stylesheet" href="/lab-tool-navigation.css">
 <script type="module" src="/lab-tool-navigation.mjs"></script>
-<style id="lm-site-navigation-style">
+<link rel="icon" href="/favicon.svg?v=m-preto-20261112" type="image/svg+xml"><style id="lm-site-navigation-style">
 /* Editorial navigation: single canonical source for all chapters. */
 html body > nav.lm-site-nav {
   box-sizing:border-box; display:flex; align-items:center; justify-content:space-between;
@@ -24,7 +24,7 @@ html body > nav.lm-site-nav {
 }
 html body > nav.lm-site-nav a { color:inherit; text-decoration:none; }
 html body > nav.lm-site-nav .lm-nav-home {
-  display:flex; align-items:center; gap:12px; flex:none; padding:0;
+  display:flex; position:relative; align-items:center; gap:12px; flex:none; padding:0;
   height:100%; white-space:nowrap; border:0;
 }
 html body > nav.lm-site-nav .lm-nav-monogram {
@@ -44,7 +44,7 @@ html body > nav.lm-site-nav .lm-nav-list a {
 }
 html body > nav.lm-site-nav .lm-nav-list a:hover,
 html body > nav.lm-site-nav .lm-nav-list a[aria-current="page"] { opacity:1; }
-html body > nav.lm-site-nav .lm-nav-list a[aria-current="page"]::after {
+html body > nav.lm-site-nav a[aria-current="page"]::after {
   content:""; position:absolute; bottom:0; left:0; right:0;
   height:2px; background:currentColor;
 }
@@ -64,7 +64,7 @@ html body > nav.lm-site-nav a:focus-visible { outline:1px solid currentColor; ou
 @media(prefers-reduced-motion:reduce) {
   html body > nav.lm-site-nav .lm-nav-list a { transition:none; }
 }
-</style></head><body><nav class="lm-site-nav" aria-label="Capítulos do manual LABMATTAR" data-lm-text-role="detail"><a class="lm-nav-home" href="/inicio.html" aria-label="LABMATTAR — introdução"><span class="lm-nav-monogram">M</span><span class="lm-nav-home-label">MANUAL DE IDENTIDADE</span></a><div class="lm-nav-list" role="group" aria-label="Capítulos"><a href="/inicio.html" data-area="introducao"><span class="lm-nav-index">00</span><span>Introdução</span></a><a href="/manual.html" data-area="simbolos"><span class="lm-nav-index">01</span><span>Símbolos</span></a><a href="/motion.html" data-area="motion"><span class="lm-nav-index">02</span><span>Motion</span></a><a href="/tipografia.html" data-area="tipografia"><span class="lm-nav-index">03</span><span>Tipografia</span></a><a href="/cores.html" data-area="cores"><span class="lm-nav-index">04</span><span>Cores</span></a><a href="/composicao.html" data-area="composicao"><span class="lm-nav-index">05</span><span>Composição</span></a><a href="/laboratorio.html" aria-current="page" data-area="laboratorio"><span class="lm-nav-index">06</span><span>Laboratório</span></a><a href="/redes.html" data-area="redes"><span class="lm-nav-index">07</span><span>Redes Sociais</span></a></div></nav>
+</style></head><body><nav class="lm-site-nav" aria-label="Capítulos do manual LABMATTAR" data-lm-text-role="detail"><a class="lm-nav-home" href="/inicio.html" aria-label="LABMATTAR — introdução" data-area="introducao"><span class="lm-nav-monogram">M</span><span class="lm-nav-home-label">MANUAL DE IDENTIDADE</span></a><div class="lm-nav-list" role="group" aria-label="Capítulos"><a href="/tipografia.html" data-area="tipografia"><span class="lm-nav-index">01</span><span>Tipografia</span></a><a href="/cores.html" data-area="cores"><span class="lm-nav-index">02</span><span>Cores</span></a><a href="/manual.html" data-area="simbolos"><span class="lm-nav-index">03</span><span>Símbolos</span></a><a href="/motion.html" data-area="motion"><span class="lm-nav-index">04</span><span>Motion</span></a><a href="/composicao.html" data-area="composicao"><span class="lm-nav-index">05</span><span>Composição</span></a><a href="/redes.html" data-area="redes"><span class="lm-nav-index">06</span><span>Redes Sociais</span></a><a href="/laboratorio.html" aria-current="page" data-area="laboratorio"><span class="lm-nav-index">07</span><span>Laboratório</span></a></div></nav>
 <main>
 <section class="chapter lm-laboratory-intro lm-manual-cover"><div class="inner">
   <p class="eyebrow">LABMATTAR / FERRAMENTA / COMPOSIÇÃO</p>
@@ -244,7 +244,8 @@ html body > nav.lm-site-nav a:focus-visible { outline:1px solid currentColor; ou
 MATERIAIS
 E PROCESSOS</textarea><small>As quebras são editoriais.</small></div>
         <div class="lm-lab-field"><label for="labSubtitleInput">Subtítulo (opcional)</label><input id="labSubtitleInput" type="text" maxlength="140" spellcheck="true"></div>
-        <div class="lm-lab-field"><label for="labBodyInput">Corpo / texto de leitura</label><textarea id="labBodyInput" rows="4" maxlength="1400" spellcheck="true">Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.</textarea></div></div>
+        <div class="lm-lab-field"><label for="labBodyInput">Corpo / texto de leitura</label><textarea id="labBodyInput" rows="4" maxlength="1400" spellcheck="true">Uma experiência de encontro entre diferentes formas de sentir e perceber o mundo.</textarea></div>
+        <div class="lm-lab-field"><label for="labBodyColumns">Colunas do corpo</label><select id="labBodyColumns"><option value="1">1 coluna</option><option value="2">2 colunas</option><option value="3">3 colunas</option></select></div></div>
         </details>
       </section>
       <section class="lm-inspector-panel lm-composition-module" id="labPanel-imagem" data-lab-panel="imagem" data-module="imagem-m">

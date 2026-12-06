@@ -8,7 +8,7 @@ export const SCHEMA_VERSION=1;
 export const OFFICIAL_M_MASK="/ambiente-editorial/media/m-publicado.svg";
 const FORMATS={horizontal:[16,9],vertical:[9,16],quadrado:[1,1],editorial:[Math.SQRT2,1],a4:A4_MILLIMETERS};
 const CHOICES={
-  color:["neutral","white","black","beige","green","red","blue","brown"],
+  color:["neutral","white","black","black-pure","beige","green","red","blue","brown"],
   inkColor:["auto","neutral","white","black","beige","green","red","blue","brown"],
   guides:["nenhuma","margens","grid"],
   type:["alternada","univers","perpetua"],

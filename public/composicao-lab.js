@@ -85,15 +85,15 @@
     subtitle:"labSubtitleInput",body:"labBodyInput",bodyMode:"labBodyMode",bodyColumns:"labBodyColumns"
   };
   const numeric=new Set(["margin","textWidth","titleScale","mScale","focusX","focusY","photoContrast","photoBlur","photoGlass","mPositionY","mExpandedPositionY","textPositionY"]);
-  // Approved digital colors from design/identity-system.json (no free-picker).
+  // Institutional colors from design/identity-system.json plus the pure-black surface.
   const palette=Object.freeze({
-    neutral:"#F7F6F2",white:"#FFFFFF",black:"#181818",
+    neutral:"#F7F6F2",white:"#FFFFFF",black:"#181818","black-pure":"#000000",
     beige:"#E6DBCF",green:"#8FD81B",red:"#E22E24",
     blue:"#1F3554",brown:"#5B463E"
   });
   // New compositions use a readable default; saved projects retain their original profile.
   const automaticInk=Object.freeze({
-    neutral:"black",white:"black",black:"white",beige:"black",
+    neutral:"black",white:"black",black:"white","black-pure":"white",beige:"black",
     green:"black",red:"white",blue:"white",brown:"white"
   });
   function contrastRatio(foreground,background){

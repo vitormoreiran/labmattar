@@ -857,7 +857,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   for (const name of ['mesa-controls','mesa-compor']) {
     const sheet = make('link');
     sheet.rel = 'stylesheet';
-    sheet.href = '/mesa-unificada/'+name+'.css?v='+(name==='mesa-compor'?'modos-imagem':'workbench');
+    sheet.href = '/mesa-unificada/'+name+'.css?v='+(name==='mesa-compor'?'imagem-simples':'workbench');
     doc.head.append(sheet);
   }
   doc.body.dataset.mesaCompor = '';

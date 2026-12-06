@@ -60,9 +60,10 @@ export function galleryCells(gallery,width,height,{margin=8,text=null,top=null,b
  const columns=Math.min(gallery.columns,gallery.items.length),rows=Math.ceil(gallery.items.length/columns);
  const cellW=(region.w-gap*(columns-1))/columns,cellH=(region.h-gap*(rows-1))/rows;
  return gallery.items.map((item,index)=>{
-  const caption=item.caption?Math.min(cellH*.3,Math.max(28,54*width/1280)):0;
+  const captionW=item.caption?Math.min(cellW/3,154*width/1280):0;
+  const captionGap=item.caption?6*width/1280:0;
   const x=region.x+(index%columns)*(cellW+gap),y=region.y+Math.floor(index/columns)*(cellH+gap);
-  return {item,x,y,w:cellW,h:Math.max(1,cellH-caption),captionY:y+cellH-caption,captionH:caption,region,page:{x:0,y:0,w:width,h:height}};
+  return {item,x,y,w:Math.max(1,cellW-captionW-captionGap),h:cellH,captionW,captionGap,region,page:{x:0,y:0,w:width,h:height}};
  });
 }
 export function containImage(width,height,box){
@@ -72,9 +73,10 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 function frameGeometry(cell,asset,frame){
  const ratio=frameRatios[frame.format]??asset.width/asset.height;
  const bounds=frame.placement==='page'?cell.page:cell.region;
- const h=Math.min(cell.h*frame.scale/100,cell.w/ratio*frame.scale/100,bounds.h-cell.captionH,bounds.w/ratio);
+ const availableWidth=bounds.w-cell.captionW-cell.captionGap;
+ const h=Math.min(cell.h*frame.scale/100,cell.w/ratio*frame.scale/100,bounds.h,availableWidth/ratio);
  const w=h*ratio;
- const maxX=bounds.x+bounds.w-w,maxY=bounds.y+bounds.h-h-cell.captionH;
+ const maxX=bounds.x+availableWidth-w,maxY=bounds.y+bounds.h-h;
  return {
   w,h,minX:bounds.x,minY:bounds.y,maxX,maxY,
   anchorX:clamp(cell.x+(cell.w-w)/2,bounds.x,maxX),anchorY:clamp(cell.y+(cell.h-h)/2,bounds.y,maxY),
@@ -120,7 +122,7 @@ export function galleryMarkup(gallery,assets){
  const lookup=new Map(assets.map(asset=>[asset.id,asset]));
  return '<div class="story-gallery" style="--gallery-columns:'+gallery.columns+'">'+gallery.items.map(item=>{
   const asset=lookup.get(item.assetId);check(asset,'imagem não cadastrada');
-  return '<figure data-image-occurrence="'+escape(item.id)+'"'+(item.sourceId?' data-source-image="'+escape(item.sourceId)+'"':'')+'><img src="'+asset.uri+'" width="'+asset.width+'" height="'+asset.height+'" alt="'+escape(item.caption||asset.name)+'">'+(item.caption?'<figcaption>'+escape(item.caption)+'</figcaption>':'')+'</figure>';
+  return '<figure data-image-occurrence="'+escape(item.id)+'"'+(item.caption?' class="story-gallery-captioned"':'')+(item.sourceId?' data-source-image="'+escape(item.sourceId)+'"':'')+'><img src="'+asset.uri+'" width="'+asset.width+'" height="'+asset.height+'" alt="'+escape(item.caption||asset.name)+'">'+(item.caption?'<figcaption data-lm-text-role="detail">'+escape(item.caption)+'</figcaption>':'')+'</figure>';
  }).join('')+'</div>';
 }
-export const galleryWebCSS=`.story-page.has-gallery{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:32px}.story-page.has-gallery .story-reading{margin:0}.story-page.has-gallery .story-reading:has(h2:empty):not(:has(p)){display:none}.story-gallery{position:relative;z-index:2;display:grid;grid-template-columns:repeat(var(--gallery-columns),minmax(0,1fr));align-items:center;gap:24px;width:100%;min-width:0}.story-gallery figure{min-width:0;margin:0}.story-gallery img{display:block;width:100%;height:auto;max-height:65svh;object-fit:contain}.story-gallery figcaption{font-size:13px;line-height:1.35;letter-spacing:.04em;margin-top:12px;overflow-wrap:anywhere}@media(max-width:760px){.story-gallery{grid-template-columns:minmax(0,1fr);gap:32px}.story-gallery img{max-height:80svh}.story-page.has-gallery{padding-top:130px;padding-bottom:130px}}`;
+export const galleryWebCSS=`.story-page.has-gallery{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:32px}.story-page.has-gallery .story-reading{margin:0}.story-page.has-gallery .story-reading:has(h2:empty):not(:has(p)){display:none}.story-gallery{position:relative;z-index:2;display:grid;grid-template-columns:repeat(var(--gallery-columns),minmax(0,1fr));align-items:center;gap:24px;width:100%;min-width:0}.story-gallery figure{min-width:0;margin:0}.story-gallery img{display:block;width:100%;height:auto;max-height:65svh;object-fit:contain}.story-gallery-captioned{display:grid;grid-template-columns:minmax(0,1fr) min(33.333%,154px);align-items:start;gap:6px}.story-gallery-captioned>img{width:auto;max-width:100%;justify-self:end}.story-gallery figcaption{font-size:var(--lm-type-detail-size,13px);line-height:var(--lm-type-detail-leading,1.35);letter-spacing:var(--lm-type-detail-tracking,.04em);text-align:left;overflow-wrap:anywhere}@media(max-width:760px){.story-gallery{grid-template-columns:minmax(0,1fr);gap:32px}.story-gallery img{max-height:80svh}.story-page.has-gallery{padding-top:130px;padding-bottom:130px}}`;

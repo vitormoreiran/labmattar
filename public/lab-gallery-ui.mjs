@@ -4,7 +4,7 @@ const element=(tag,attrs={},text)=>{const node=document.createElement(tag);for(c
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function installGalleryEditor({board,container,getState,onChange,onError,editFrames=false}){
  if(!board||!container)return null;
- if(!document.querySelector('link[data-gallery-styles]'))document.head.append(element('link',{rel:'stylesheet',href:'/composicao-gallery.css?v=imagem-simples', 'data-gallery-styles':''}));
+ if(!document.querySelector('link[data-gallery-styles]'))document.head.append(element('link',{rel:'stylesheet',href:'/composicao-gallery.css?v=legenda-lateral', 'data-gallery-styles':''}));
  const layer=element('div',{id:'labGalleryLayer',class:'lab-gallery-layer','aria-label':'Imagens da página'});board.append(layer);
  const tools=element('details',{class:'lab-gallery-tools'}),summary=element('summary',{},'IMAGENS DA PÁGINA');
  const add=element('button',{type:'button',id:'labGalleryAdd'},editFrames?'+ Adicionar imagens':'+ ADICIONAR IMAGENS');
@@ -167,7 +167,8 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   const frame=activeFrame(cell.item),box=placedImage(cell,asset,cell.item.frame);
   const unit=placedImage(cell,asset,{...frame,placement:'page',scale:100});
   const scale=100*box.h/unit.h;
-  return {cell,asset,frame,box,scale,max:Math.min(200,100*cell.page.w/unit.w,100*(cell.page.h-cell.captionH)/unit.h)};
+  const availableWidth=cell.page.w-cell.captionW-cell.captionGap;
+  return {cell,asset,frame,box,scale,max:Math.min(200,100*availableWidth/unit.w,100*cell.page.h/unit.h)};
  }
  function resizeSelected(delta){
   const layout=pagePlacement();
@@ -275,10 +276,10 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
     const figure=[...layer.children].find(node=>node.dataset.galleryOccurrence===cell.item.id);if(!figure)continue;
     const asset=assets.get(cell.item.assetId);
     const frame=dragFrame?.id===cell.item.id&&dragFrame.pageId===state.pageId?dragFrame.frame:cell.item.frame;
-    const box=frame?placedImage(cell,asset,frame):cell;
-    Object.assign(figure.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:(box.h+cell.captionH)+'px'});
+    const box=frame||cell.captionW?placedImage(cell,asset,frame):cell;
+    Object.assign(figure.style,{left:box.x+'px',top:box.y+'px',width:(box.w+cell.captionW+cell.captionGap)+'px',height:box.h+'px'});
     const photo=figure.querySelector('.lab-gallery-photo');
-    photo.style.height=box.h+'px';
+    Object.assign(photo.style,{width:box.w+'px',height:box.h+'px'});
     fitImage(photo,photo.querySelector('img'),asset,frame,box.w,box.h);
     const overlay=figure.querySelector('.lab-gallery-overlay');
     if(overlay){
@@ -288,8 +289,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
     if(editFrames&&cell.item.id===selectedId)syncFrameControls(activeFrame(cell.item));
     const caption=figure.querySelector('figcaption');
     if(caption){
-     caption.style.height=cell.captionH+'px';
-     caption.style.paddingTop=cell.captionH?'8px':'0';
+     Object.assign(caption.style,{left:(box.w+cell.captionGap)+'px',width:cell.captionW+'px',maxHeight:box.h+'px'});
      captionOverflow ||= caption.scrollHeight>caption.clientHeight+2;
     }
    }

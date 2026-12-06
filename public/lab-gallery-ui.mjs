@@ -21,11 +21,10 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  const frameEditor=element('section',{class:'lab-gallery-framing',hidden:'','aria-labelledby':'labGalleryFrameTitle'});
  const frameTitle=element('h3',{id:'labGalleryFrameTitle','data-lm-text-role':'detail'});
  const frameFields=new Map();
- function changeFrame(field,value){
+ function changeFrame(changes){
   const next=structuredClone(getState().gallery),item=next?.items.find(item=>item.id===selectedId);
   if(!item)return;
-  if(field)item.frame={...imageFrameDefaults,...item.frame,[field]:value};
-  else delete item.frame;
+  item.frame={...imageFrameDefaults,...item.frame,...changes};
   update(next);
  }
  function frameRange(field,label,min,max){
@@ -35,24 +34,24 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   row.append(element('span',{},label),output,input);frameEditor.append(row);
   frameFields.set(field,{input,row,output});
   input.oninput=()=>{output.textContent=input.value+'%';};
-  input.onchange=()=>changeFrame(field,Number(input.value));
+  input.onchange=()=>changeFrame({[field]:Number(input.value)});
  }
  if(editFrames){
   frameEditor.append(frameTitle);
   const format=element('select');
   for(const [value,label] of [['original','Proporção original'],['horizontal','Horizontal / 16:9'],['quadrado','Quadrado / 1:1'],['vertical','Vertical / 9:16']])format.add(new Option(label,value));
   const formatLabel=element('label',{},'Enquadramento');formatLabel.append(format);frameEditor.append(formatLabel);
-  frameFields.set('format',{input:format});format.onchange=()=>changeFrame('format',format.value);
+  frameFields.set('format',{input:format});format.onchange=()=>changeFrame({format:format.value});
   const notch=element('input',{type:'checkbox'}),notchLabel=element('label',{class:'lab-gallery-notch-toggle'});
   notchLabel.append(notch,document.createTextNode('Entalhes do M'));frameEditor.append(notchLabel);
-  frameFields.set('notches',{input:notch});notch.onchange=()=>changeFrame('notches',notch.checked);
+  frameFields.set('notches',{input:notch});notch.onchange=()=>changeFrame({notches:notch.checked});
   frameRange('x','Posição horizontal',-100,100);
   frameRange('y','Posição vertical',-100,100);
   frameRange('scale','Escala',25,200);
   frameRange('focusX','Recorte horizontal',0,100);
   frameRange('focusY','Recorte vertical',0,100);
   const reset=element('button',{type:'button',class:'lab-gallery-reset'},'Voltar à posição da grade');
-  reset.onclick=()=>changeFrame();frameEditor.append(reset);
+  reset.onclick=()=>changeFrame({x:0,y:0});frameEditor.append(reset);
   tools.append(frameEditor);
  }
  function select(id){

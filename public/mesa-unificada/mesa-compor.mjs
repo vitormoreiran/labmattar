@@ -112,7 +112,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   cornerControls.append(...Array.from(signatureControls.children).filter(item=>item!==signaturePresets));
   signaturePresets.querySelector('p.detail').remove();
   get('labSignaturePresetsTitle').classList.add('mesa-compor-sr-only');
-  cornerControls.querySelector('#labSignaturePositionTitle').textContent = 'Canto da assinatura';
+  cornerControls.querySelector('#labSignaturePositionTitle').textContent = 'Editar canto';
   cornerControls.querySelector('label[for=labSignatureScale]').textContent = 'Escala dos símbolos no documento';
   const signatureModels = disclosure('Modelos de assinatura',signaturePresets);
   signatureControls.append(signatureModels,cornerControls);
@@ -356,6 +356,99 @@ export function installMesaCompor(host,setInspectorOpen) {
 
   const mediaPanel = get('labPanel-imagem');
   const board = get('labArtboard');
+  const signatureLayer = get('labSignatureLayer');
+  const guideLayer = make('div','','mesa-signature-guides');
+  guideLayer.setAttribute('aria-hidden','true');
+  board.append(guideLayer);
+  const guideToggle = make('input');
+  guideToggle.type='checkbox';
+  const guideLabel = make('label','','mesa-document-number');
+  guideLabel.append(guideToggle,doc.createTextNode('Mostrar área de proteção do M'));
+  const guideNote = make('p','O módulo X equivale à profundidade do entalhe superior.','mesa-document-help');
+  const guideControls = make('div','','mesa-signature-guide-controls');
+  guideControls.append(guideLabel,guideNote);
+  cornerControls.append(guideControls);
+  function drawSignatureGuides(){
+    const marks = [...signatureLayer.querySelectorAll('img[src="/identidade/M.svg"]')];
+    guideControls.hidden=!marks.length;
+    guideLayer.replaceChildren();
+    if(!guideToggle.checked||!marks.length)return;
+    const area=board.getBoundingClientRect();
+    if(!area.width||!area.height)return;
+    const xScale=board.offsetWidth/area.width,yScale=board.offsetHeight/area.height;
+    for(const mark of marks){
+      const box=mark.getBoundingClientRect();
+      if(!box.width||!box.height)continue;
+      // Módulo X no vetor canônico (viewBox 822 × 627).
+      const clearance=box.height*147.67225/627;
+      const edge=make('div','','mesa-signature-clearance');
+      Object.assign(edge.style,{
+        left:(box.left-area.left-clearance)*xScale+'px',
+        top:(box.top-area.top-clearance)*yScale+'px',
+        width:(box.width+2*clearance)*xScale+'px',
+        height:(box.height+2*clearance)*yScale+'px',
+      });
+      guideLayer.append(edge);
+    }
+  }
+  guideToggle.addEventListener('change',drawSignatureGuides);
+  signatureLayer.addEventListener('load',drawSignatureGuides,true);
+  const signatureObserver=new MutationObserver(drawSignatureGuides);
+  const guideObserver=new ResizeObserver(drawSignatureGuides);
+  signatureObserver.observe(signatureLayer,{childList:true});
+  guideObserver.observe(board);
+  host.addEventListener('pagehide',()=>{
+    signatureObserver.disconnect();
+    guideObserver.disconnect();
+  },{once:true});
+
+  const corners = {tl:'Superior esquerdo',tr:'Superior direito',bl:'Inferior esquerdo',br:'Inferior direito'};
+  const cornerButtons=[...cornerControls.querySelectorAll('[data-signature-corner]')];
+  const activeCorner=()=>cornerButtons.find(control=>control.getAttribute('aria-pressed')==='true')?.dataset.signatureCorner;
+  const destination=make('select');
+  destination.id='mesa-signature-destination';
+  destination.append(new host.Option('Escolha um canto',''));
+  for(const [value,label] of Object.entries(corners))destination.append(new host.Option(label,value));
+  const moveLabel=make('label','Destino');
+  moveLabel.htmlFor=destination.id;
+  const moveFields=make('div','','lm-lab-fields');
+  const moveAction=button('Mover','mesa-flow-primary',()=>{
+    if(host.LabPages.isBusy()||moveAction.disabled)return;
+    const from=activeCorner(),to=destination.value;
+    updateSignature(signature=>{
+      const {slots}=signature;
+      [slots[from],slots[to]]=[slots[to],slots[from]];
+      signature.preset='custom';
+    });
+    destination.value='';
+    const next=cornerButtons.find(control=>control.dataset.signatureCorner===to);
+    next.click();
+    next.focus({preventScroll:true});
+  });
+  moveFields.append(moveLabel,destination,moveAction);
+  const moveSettings=disclosure('Mover assinatura',moveFields);
+  cornerControls.append(moveSettings);
+  function syncSignatureMove(){
+    const from=activeCorner();
+    const {slots,folio}=host.LabSignatureBridge.get();
+    moveSettings.hidden=!from||slots[from].kind==='none';
+    for(const option of [...destination.options].slice(1)){
+      const occupied=slots[option.value].kind!=='none';
+      const numbered=option.value==='br'&&folio;
+      option.disabled=option.value===from||Boolean(numbered);
+      option.textContent=corners[option.value]+(numbered?' · Numeração':occupied?' · Ocupado':'');
+    }
+    if(destination.selectedOptions[0]?.disabled)destination.value='';
+    moveAction.disabled=moveSettings.hidden||!destination.value;
+    moveAction.textContent=slots[destination.value]?.kind&&slots[destination.value].kind!=='none'?'Trocar cantos':'Mover';
+  }
+  for(const control of cornerButtons)control.addEventListener('click',()=>{
+    destination.value='';
+    syncSignatureMove();
+  });
+  destination.addEventListener('change',syncSignatureMove);
+  host.addEventListener('labmattar:composition-change',syncSignatureMove);
+  syncSignatureMove();
   const mOptions = get('labMPresentationField').querySelector('.lm-lab-m-application-grid');
   mOptions.setAttribute('aria-label','Aplicação do M na página');
   mOptions.classList.add('mesa-page-options','mesa-m-options');
@@ -763,7 +856,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   for (const name of ['mesa-controls','mesa-compor']) {
     const sheet = make('link');
     sheet.rel = 'stylesheet';
-    sheet.href = '/mesa-unificada/'+name+'.css?v='+(name==='mesa-compor'?'papeis-texto':'workbench');
+    sheet.href = '/mesa-unificada/'+name+'.css?v='+(name==='mesa-compor'?'controles-m':'workbench');
     doc.head.append(sheet);
   }
   doc.body.dataset.mesaCompor = '';

@@ -184,9 +184,9 @@
   const formatRatio={horizontal:16/9,vertical:9/16,quadrado:1,editorial:Math.SQRT2,a4:210/297};
   const mAspect=990.08/743.18;
   const maxMScale=()=>200;
-  // Escala editorial: 0–99 = elemento; 100 = superfície expandida.
-  // Os valores internos de 0–200 são preservados para não alterar projetos salvos.
-  const displayedMScale=value=>value>=200?100:Math.min(99,Math.round(value*99/199));
+  // O valor 200 identifica o expandido nos projetos salvos. Na Mesa,
+  // a escala do integral ocupa todo o controle e a aplicação é escolhida à parte.
+  const displayedMScale=value=>value>=200?100:Math.round(value*(mesaPhotoPicker?100:99)/199);
   const storedMScale=value=>value>=100?200:Math.round(value*199/99);
   // The expanded M leads new studies. Legacy defaults remain available to
   // sanitize older projects without changing their authored presentation.
@@ -244,7 +244,11 @@
   // The user may still narrow the column; overflow remains a validation error.
   const formatReadingWidths={horizontal:61,vertical:100,quadrado:90,editorial:90,a4:100};
   const rememberedReadingWidths=new Map([[state.format,state.textWidth]]);
-  const rememberedMScales=new Map([[state.format,state.mScale]]);
+  const rememberedMScales=new Map();
+  function rememberMScale(format,scale){
+    if(!mesaPhotoPicker||scale<200)rememberedMScales.set(format,scale);
+  }
+  rememberMScale(state.format,state.mScale);
   let mScaleRange=null;
   const previewImg=by("labAmbientPhoto"),maskImg=by("labMaskPhoto"),markerImg=by("labMarkerPhoto"),mark=by("labSignature");
   const title=by("labRenderedTitle"),subtitle=by("labRenderedSubtitle"),body=by("labRenderedBody"),copyArea=by("labCopy");
@@ -299,9 +303,9 @@
     by("labMPresentationField").hidden=false;
     // Choosing Elemento or Completo also enables the M from "Sem M".
     by("labMPresentation").disabled=false;
-    by("labMScale").disabled=!mActive;
+    by("labMScale").disabled=!mActive||(mesaPhotoPicker&&fullM);
     by("labMPresentationHint").textContent=!mActive?
-      "Selecione Expandido ou Elemento para aplicar o M.":
+      (mesaPhotoPicker?"Escolha M integral ou M expandido.":"Selecione Expandido ou Elemento para aplicar o M."):
       fullM?
       "Expandido: ocupa toda a altura da página, com proporção preservada. O recorte acompanha o formato.":
       "Elemento: M inteiro, centralizado e com escala ajustável.";
@@ -323,7 +327,7 @@
     setFieldVisible("labColor",state.background==="color");
     setFieldVisible('labPhoto',canBrowsePhotos);
     for(const id of ["labFocalPreview","labFocusX","labFocusY","labPhotoContrast"])setFieldVisible(id,activeImage);
-    setFieldVisible("labMScale",mActive);
+    setFieldVisible("labMScale",mActive&&(!mesaPhotoPicker||!fullM));
     setFieldVisible("labMarker",!fullM);
     for(const key of numeric){
       by("lab"+key.charAt(0).toUpperCase()+key.slice(1)+"Value").textContent=(key==='mScale'?displayedMScale(state[key]):state[key])+"%";
@@ -388,11 +392,18 @@
       document.querySelector('[data-control-effect="'+key+'"]')?.style.setProperty(prop,value);
     }
   }
-  function readInputs(){
+  function readInputs(changed){
     const next={...state};
     for(const [key,id] of Object.entries(fields)){
+      if(key==='mScale'&&mesaPhotoPicker)continue;
       const value=by(id).value;
       next[key]=numeric.has(key)?(key==='mScale'?storedMScale(Number(value)):Number(value)):value;
+    }
+    if(mesaPhotoPicker&&changed==="labMScale"&&state.mPresentation==="elemento")
+      next.mScale=Math.round(Number(by("labMScale").value)*199/100);
+    if(mesaPhotoPicker&&changed==="labMPresentation"){
+      rememberMScale(state.format,state.mScale);
+      next.mScale=next.mPresentation==="completo"?200:rememberedMScales.get(state.format)??presets.mascara.mScale;
     }
     state=sanitize(next);
   }
@@ -605,7 +616,7 @@
       rememberedReadingWidths.clear();
       rememberedReadingWidths.set(state.format,state.textWidth);
       rememberedMScales.clear();
-      rememberedMScales.set(state.format,state.mScale);
+      rememberMScale(state.format,state.mScale);
       activePreset="";
       render();
       save();
@@ -805,7 +816,9 @@
     const room=Math.max(0,height-2*pad-mHeight);
     const displacement=room>0?(state.mPositionY-50)/100*room:
       (state.mPositionY-50)/50*height*.16;
-    const center=height/2+displacement;
+    const desiredCenter=height/2+displacement;
+    const edge=mHeight/2+1;
+    const center=mesaPhotoPicker?Math.max(edge,Math.min(height-edge,desiredCenter)):desiredCenter;
     board.style.setProperty("--lab-m-x","50%");
     board.style.setProperty("--lab-m-y",center+"px");
     if(!caption.hidden){
@@ -927,7 +940,7 @@
     rememberedReadingWidths.clear();
     rememberedReadingWidths.set(state.format,state.textWidth);
     rememberedMScales.clear();
-    rememberedMScales.set(state.format,state.mScale);
+    rememberMScale(state.format,state.mScale);
     activePreset=key;
     render();save();
   }
@@ -1644,21 +1657,21 @@
     el.addEventListener(el.tagName==="TEXTAREA"||el.type==="range"||el.type==="text"?"input":"change",()=>{
       const previousFormat=state.format,previousWidth=state.textWidth,previousMScale=state.mScale,previousTitle=state.title,previousFonts=[...state.titleFonts];
       if(id==='labPhoto'&&mesaPhotoPicker)by('labBackground').value='photo';
-      readInputs();
+      readInputs(id);
       if(id==="labTitleInput")remapTitleFonts(previousTitle,state.title,previousFonts);
       if(id==="labType")state.titleFonts=[];
       if(id==="labColor"||id==="labInkColor")state.autoInkVersion=2;
       if(id==="labFormat"&&state.format!==previousFormat){
         rememberedReadingWidths.set(previousFormat,previousWidth);
-        rememberedMScales.set(previousFormat,previousMScale);
+        rememberMScale(previousFormat,previousMScale);
         state.textWidth=rememberedReadingWidths.has(state.format)?
           rememberedReadingWidths.get(state.format):formatReadingWidths[state.format];
-        state.mScale=rememberedMScales.has(state.format)?
-          rememberedMScales.get(state.format):Math.min(previousMScale,maxMScale(state.format));
+        if(!mesaPhotoPicker||state.mPresentation!=="completo")
+          state.mScale=rememberedMScales.get(state.format)??Math.min(previousMScale,maxMScale(state.format));
         rememberedReadingWidths.set(state.format,state.textWidth);
-        rememberedMScales.set(state.format,state.mScale);
+        rememberMScale(state.format,state.mScale);
       }
-      if(id==="labMScale")rememberedMScales.set(state.format,state.mScale);
+      if(id==="labMScale")rememberMScale(state.format,state.mScale);
       if(id==="labBackground"||id==="labPhoto")
         window.dispatchEvent(new CustomEvent("labmattar:background-source-change",{detail:{kind:state.background==="color"?"color":"image"}}));
       if(id==="labTextWidth"||id==="labBackground"||id==="labMContent")

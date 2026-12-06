@@ -132,6 +132,30 @@
     while(walker.nextNode())nodes.push(walker.currentNode);
     return nodes;
   }
+  function wordFragments(node,range,start,word){
+    const rects=(from,to)=>{
+      range.setStart(node,from);range.setEnd(node,to);
+      return [...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
+    };
+    const complete=rects(start,start+word.length);
+    if(complete.length<2)return complete.map(rect=>({text:word,rect}));
+    // A discretionary break (for example after a hyphen) can legitimately
+    // put the same word on two lines or in adjacent columns.
+    const pieces=[];
+    let from=start,end=start,lastRect;
+    for(const segment of word.matchAll(/\P{Mark}\p{Mark}*|\p{Mark}+/gu)){
+      const nextEnd=start+segment.index+segment[0].length;
+      const next=rects(from,nextEnd);
+      if(next.length>1&&lastRect){
+        pieces.push({text:node.nodeValue.slice(from,end),rect:lastRect});
+        from=end;
+        lastRect=rects(from,nextEnd)[0];
+      }else if(next[0])lastRect=next[0];
+      end=nextEnd;
+    }
+    if(lastRect)pieces.push({text:node.nodeValue.slice(from,end),rect:lastRect});
+    return pieces;
+  }
   function drawWords(ctx,root,frame){
     if(!root||!isVisible(root))return;
     for(const node of textNodes(root)){
@@ -141,23 +165,18 @@
       // comes from the DOM Range, including browser line wraps.
       const style=styleFont(ctx,parent);
       const content=node.nodeValue;
-      const matches=[...content.matchAll(/\S+/gu)];
-      for(const match of matches){
-        const start=match.index,end=start+match[0].length;
-        const range=document.createRange();
-        range.setStart(node,start);range.setEnd(node,end);
-        const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
-        if(rects.length!==1)continue; // oversized words are a preflight error
-        const r=rects[0];
-        const metrics=ctx.measureText("Hg");
-        const ascent=metrics.fontBoundingBoxAscent||parseFloat(style.fontSize)*.8;
-        const descent=metrics.fontBoundingBoxDescent||parseFloat(style.fontSize)*.2;
-        const top=(r.top-frame.top)/frame.zoom,h=r.height/frame.zoom;
-        const baseline=top+(h-ascent-descent)/2+ascent;
-        const x=(r.left-frame.left)/frame.zoom;
-        const word=style.textTransform==="uppercase"?match[0].toLocaleUpperCase("pt-BR"):
-          style.textTransform==="lowercase"?match[0].toLocaleLowerCase("pt-BR"):match[0];
-        ctx.fillText(word,x,baseline);
+      const range=document.createRange(),metrics=ctx.measureText("Hg");
+      const ascent=metrics.fontBoundingBoxAscent||parseFloat(style.fontSize)*.8;
+      const descent=metrics.fontBoundingBoxDescent||parseFloat(style.fontSize)*.2;
+      for(const match of content.matchAll(/\S+/gu)){
+        for(const {text,rect:r} of wordFragments(node,range,match.index,match[0])){
+          const top=(r.top-frame.top)/frame.zoom,h=r.height/frame.zoom;
+          const baseline=top+(h-ascent-descent)/2+ascent;
+          const x=(r.left-frame.left)/frame.zoom;
+          const word=style.textTransform==="uppercase"?text.toLocaleUpperCase("pt-BR"):
+            style.textTransform==="lowercase"?text.toLocaleLowerCase("pt-BR"):text;
+          ctx.fillText(word,x,baseline);
+        }
       }
     }
   }

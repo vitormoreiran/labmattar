@@ -501,7 +501,7 @@ async function boot(){
 const manifest=fetch('/presentation-models/thumbs/manifest.json').then(r=>r.ok?r.json():null).catch(()=>null);
 teamAccount=inMesa?await requireMesaWorkspace():null;
 records=await libraryList({local:!inMesa});
-frame.src='/compor.html?studio=1&workspace=edit&embedded=mesa#laboratorio';
+frame.src='/compor.html?studio=1&workspace=edit&embedded=mesa'+(inMesa?'&persistence=parent':'')+'#laboratorio';
 host=await waitForPageEngine(frame);
 api=host.LabPages;
 for(const project of (await manifest)?.projects||[])for(const page of project.pages){

@@ -18,6 +18,9 @@ const board=by('labArtboard'),bridge=()=>window.LabProductionBridge;
 const key='labmattar-pages-v1';
 const params=new URLSearchParams(location.search);
 const thumbnailMode=params.get('thumbnail')==='1';
+// Montar saves shared documents in the parent desk, not in localStorage.
+const parentPersistence=params.get('persistence')==='parent'&&window.parent!==window;
+const usesLocalDraft=!thumbnailMode&&!parentPersistence;
 const mesaGalleryEditor=params.get('embedded')==='mesa'&&params.get('workspace')==='edit';
 const uid=prefix=>prefix+'-'+crypto.randomUUID();
 const notify=(message,error=false)=>{by('labPagesStatus').textContent=message;by('labPagesStatus').dataset.state=error?'error':'idle';by('labExportStatus').textContent=message;by('labExportStatus').dataset.state=error?'error':busy?'busy':'idle';};
@@ -37,7 +40,7 @@ function commit(){
   clearTimeout(timer);if(sections)syncSectionBackground();const old=pages[current];pages[current]=nativePage(old.id,old.name,old.motions,old.clips||[],old.backgroundVideo||null,old.gallery||null);
   pages=syncStoryReading(pages,current,story,bridge().snapshot().photoCatalog);
   pages=applyDocumentSignature(pages,documentSignature,bridge().snapshot().photoCatalog);
-  const result=thumbnailMode?{ok:true,message:''}:persistProjectDraft(localStorage,key,{document:sequenceDocument(name,pages,sections,documentSignature,imageAssets,story),current,enabled});
+  const result=usesLocalDraft?persistProjectDraft(localStorage,key,{document:sequenceDocument(name,pages,sections,documentSignature,imageAssets,story),current,enabled}):{ok:true,message:''};
   by('labSaveState').textContent=result.message;by('labSaveState').dataset.state=result.ok?'success':'error';
   if(!result.ok)notify(result.message,true);
   renderPages();applySectionVisual();galleryEditor?.render();
@@ -821,7 +824,7 @@ async function init(){
     selectGalleryImage:id=>galleryEditor?.select(id),
     export:exportSequence,openDelivery,kind:SEQUENCE_KIND};
   try{
-    const saved=thumbnailMode?null:JSON.parse(localStorage.getItem(key)||'null');
+    const saved=usesLocalDraft?JSON.parse(localStorage.getItem(key)||'null'):null;
     if(saved){const result=readSequence(saved.document,bridge().snapshot().photoCatalog,catalog);
       switching=true;story=result.story||null;pageListKey='';imageAssets=result.imageAssets||[];sections=result.sections||null;registerPhotos(result.photoCatalog);pages=result.pages.map(({state,...page})=>page);documentSignature=copy(result.signature||result.pages[0].state.signature);pages=applyDocumentSignature(pages,documentSignature,result.photoCatalog);name=result.name;enabled=saved.enabled;current=Math.min(Number(saved.current)||0,pages.length-1);
       bridge().restore({...result.pages[current].state,signature:documentSignature});by('labExportSize').value=String(pages[current].composition.output.maxEdge);switching=false;await settled();}

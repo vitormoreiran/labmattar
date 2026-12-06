@@ -3,7 +3,7 @@ import {installMotionInk} from './lab-motion-ink.mjs';
 import {normalizeImageAssets,normalizeGallery} from './lab-gallery-model.mjs';
 import {installGalleryEditor} from './lab-gallery-ui.mjs';
 import {lowContrastPages} from './lab-application-rules.mjs';
-import {createPage,createMotion,motionBox,createClip,clipBox,isMatrixTransition,privateClipUrl,createBackgroundVideo,backgroundVideoUrl,readSequence,sequenceDocument,movePage,SEQUENCE_KIND,privatePhotoCatalog,createSection,sectionState,hasSectionText,applyDocumentSignature} from './lab-sequence.mjs?v=20261118-apresentacoes';
+import {createPage,createMotion,motionBox,createClip,clipBox,isMatrixTransition,privateClipUrl,createBackgroundVideo,backgroundVideoUrl,readSequence,sequenceDocument,movePage,SEQUENCE_KIND,privatePhotoCatalog,createSection,sectionState,hasSectionText,applyDocumentSignature,MAX_SEQUENCE_PAGES} from './lab-sequence.mjs?v=20261118-apresentacoes';
 import {createProductionDocument,formatRatioFor,verifyRoundTrip} from './composicao-document.mjs';
 import {motionFrame,officialFonts,webDocument,download} from './lab-presentation-export.mjs?v=20261118-apresentacoes';
 import {persistProjectDraft,pagesToSections,fetchMotionCatalog} from './lab-project-lifecycle.mjs';
@@ -185,7 +185,7 @@ function blankPage(state,photoCatalog,sectionId){
   const page=createPage({id:uid('page'),name:'Página '+(pages.length+1),state:value,photoCatalog,maxEdge:Number(by('labExportSize').value)});page.sectionId=sectionId;const video=sections?.find(section=>section.id===sectionId)?.background.video;if(video)page.backgroundVideo=copy(video);return page;
 }
 async function addPageToSection(sectionId){
-  if(pages.length>=100){notify('Esta sequência já tem 100 páginas.',true);return;}
+  if(pages.length>=MAX_SEQUENCE_PAGES){notify(`Esta sequência já tem ${MAX_SEQUENCE_PAGES} páginas.`,true);return;}
   commit();const section=sections.find(section=>section.id===sectionId),snapshot=bridge().snapshot();
   const page=blankPage(sectionState(snapshot.state,section),snapshot.photoCatalog,sectionId);pages.push(page);sortSectionPages();
   enabled=true;await switchPage(pages.findIndex(item=>item.id===page.id),{capture:false});
@@ -254,7 +254,7 @@ function initSections(){
   by('labSectionDemo').addEventListener('click',handle(sectionDemo));
   by('labSectionRestore').addEventListener('click',handle(async()=>{const previous=localStorage.getItem(key+'-before-section-demo');if(!previous||!await confirmSectionAction('Restaurar o projeto anterior ao ensaio? Salve o ensaio como projeto antes, se quiser guardá-lo.','RESTAURAR PROJETO'))return;await load(JSON.parse(previous));localStorage.removeItem(key+'-before-section-demo');renderSectionControls();}));
   by('labSectionAdd').addEventListener('click',handle(async()=>{
-    if(sections.length>=30||pages.length>=100){notify('Limite de seções ou páginas atingido.',true);return;}
+    if(sections.length>=30||pages.length>=MAX_SEQUENCE_PAGES){notify('Limite de seções ou páginas atingido.',true);return;}
     commit();const snapshot=bridge().snapshot(),section=createSection(uid('section'),'Seção '+(sections.length+1),snapshot.state,snapshot.photoCatalog);
     sections.splice(sections.indexOf(currentSection())+1,0,section);const page=blankPage(sectionState(snapshot.state,section),snapshot.photoCatalog,section.id);pages.push(page);sortSectionPages();await switchPage(pages.findIndex(item=>item.id===page.id),{capture:false});
   }));
@@ -839,7 +839,7 @@ async function init(){
       const nextAssets=normalizeImageAssets([...merged.values()]),nextGallery=normalizeGallery(gallery,nextAssets);
       const source=verifyRoundTrip(target.composition,privatePhotoCatalog(target.composition,bridge().snapshot().photoCatalog));
       if(create&&!target.gallery&&(source.title.trim()||(source.bodyMode==='visivel'&&(source.body.trim()||source.bodyFields?.length)))){
-        if(pages.length>=100)throw Error('Esta sequência já tem 100 páginas.');
+        if(pages.length>=MAX_SEQUENCE_PAGES)throw Error(`Esta sequência já tem ${MAX_SEQUENCE_PAGES} páginas.`);
         const state={...source,title:'',titleFonts:[],subtitle:'',body:'',bodyFields:undefined,bodyMode:'oculto',mContent:'off',mCaption:''};
         const created=createPage({id:uid('page'),name:'Imagens',state,photoCatalog:bridge().snapshot().photoCatalog,maxEdge:target.composition.output.maxEdge,gallery:nextGallery,backgroundVideo:target.backgroundVideo||null});
         if(sections)created.sectionId=target.sectionId;const index=pages.indexOf(target)+1;pages.splice(index,0,created);imageAssets=nextAssets;enabled=true;await switchPage(index,{capture:false});
@@ -922,13 +922,13 @@ async function init(){
   by('labSequenceName').addEventListener('change',event=>{name=event.target.value.slice(0,120);enabled=true;commit();});
   by('labPageName').addEventListener('change',event=>{pages[current].name=event.target.value.slice(0,120);enabled=true;commit();});
   by('labPageAdd').addEventListener('click',async()=>{
-    if(pages.length>=100){notify('Esta sequência já tem 100 páginas.',true);return;}
+    if(pages.length>=MAX_SEQUENCE_PAGES){notify(`Esta sequência já tem ${MAX_SEQUENCE_PAGES} páginas.`,true);return;}
     commit();const snapshot=bridge().snapshot(),state=copy(snapshot.state);state.title='NOVA\nPÁGINA';state.titleFonts=[];state.mCaption='';state.body='';state.bodyMode='oculto';delete state.bodyFields;
     const page=createPage({id:uid('page'),name:'Página '+(pages.length+1),state,photoCatalog:snapshot.photoCatalog,maxEdge:Number(by('labExportSize').value)});
     if(sections){page.sectionId=pages[current].sectionId;if(currentSection().background.video)page.backgroundVideo=copy(currentSection().background.video);}pages.splice(current+1,0,page);enabled=true;await switchPage(current+1);
   });
   by('labPageDuplicate').addEventListener('click',async()=>{
-    if(pages.length>=100){notify('Esta sequência já tem 100 páginas.',true);return;}
+    if(pages.length>=MAX_SEQUENCE_PAGES){notify(`Esta sequência já tem ${MAX_SEQUENCE_PAGES} páginas.`,true);return;}
     commit();const duplicate=copy(pages[current]);duplicate.id=uid('page');duplicate.name=(duplicate.name+' / cópia').slice(0,120);
     duplicate.motions.forEach(motion=>{motion.id=uid('motion');});
      (duplicate.clips||[]).forEach(clip=>{clip.id=uid('clip');});pages.splice(current+1,0,duplicate);enabled=true;await switchPage(current+1);

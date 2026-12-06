@@ -4,6 +4,7 @@ import {normalizeStory} from './lab-story-model.mjs';
 import {libraryVideoURL,mesaPhotoKey,portfolioVideoURL} from './mesa-editor/acervo-reference.mjs';
 export const SEQUENCE_KIND='labmattar.presentation';
 export const SEQUENCE_VERSION=1;
+export const MAX_SEQUENCE_PAGES=120;
 const clone=value=>JSON.parse(JSON.stringify(value));
 const check=(value,message)=>{if(!value)throw Error('Projeto incompatível: '+message);};
 const number=(value,min,max,name)=>{check(Number.isFinite(value)&&value>=min&&value<=max,name);return value;};
@@ -163,7 +164,7 @@ export function readSequence(value,photoCatalog,motionCatalog){
   if(value?.schemaVersion===2)return readSectionSequence(value,photoCatalog,motionCatalog);
   check(value?.kind===SEQUENCE_KIND&&value.schemaVersion===SEQUENCE_VERSION,'versão da sequência');
   title(value.name);
-  check(Array.isArray(value.pages)&&value.pages.length>0&&value.pages.length<=100,'quantidade de páginas');
+  check(Array.isArray(value.pages)&&value.pages.length>0&&value.pages.length<=MAX_SEQUENCE_PAGES,'quantidade de páginas');
   check(['kind,name,pages,schemaVersion','kind,name,pages,schemaVersion,signature'].includes(Object.keys(value).filter(key=>!['imageAssets','story'].includes(key)).sort().join(',')),'campos da sequência');
   const imageAssets=normalizeImageAssets(value.imageAssets);
   const pageIds=new Set(),catalog={...photoCatalog};

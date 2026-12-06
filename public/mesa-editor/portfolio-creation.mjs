@@ -1,9 +1,8 @@
 import { assetURL, mesaPhotoKey, portfolioAssetKey, portfolioVideoURL } from './acervo-reference.mjs';
 import { findModel } from './modelos-data.mjs';
 import { createModelProject } from './modelos-projeto.mjs';
-import { createClip, createPage, sequenceDocument } from '../lab-sequence.mjs';
+import { createClip, createPage, sequenceDocument, MAX_SEQUENCE_PAGES } from '../lab-sequence.mjs';
 
-const pageLimit = 100;
 const textLimit = 360;
 
 export function portfolioSources(project) {
@@ -72,7 +71,7 @@ export function createPortfolioDraft(input, context) {
     ...videoLayouts,
     ...(editorial?[{name:'Ficha de realização',title:'Ficha de realização',type:'credits'}]:[]),
   ];
-  if (layouts.length > pageLimit) throw Error('A seleção gera mais de 100 páginas. Escolha menos imagens ou vídeos.');
+  if (layouts.length > MAX_SEQUENCE_PAGES) throw Error(`A seleção gera mais de ${MAX_SEQUENCE_PAGES} páginas. Escolha menos imagens ou vídeos.`);
 
   const {state,photoCatalog} = context;
   const catalog = {...photoCatalog};

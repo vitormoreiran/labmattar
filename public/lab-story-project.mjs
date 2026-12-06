@@ -1,4 +1,4 @@
-import {createPage,sequenceDocument,readSequence,privatePhotoCatalog} from './lab-sequence.mjs?v=20261118-apresentacoes';
+import {createPage,sequenceDocument,readSequence,privatePhotoCatalog,MAX_SEQUENCE_PAGES} from './lab-sequence.mjs?v=20261118-apresentacoes';
 import {createProductionDocument,verifyRoundTrip} from './composicao-document.mjs';
 import {STORY_TEMPLATE,STORY_ROLES,storyTopic,normalizeStory} from './lab-story-model.mjs';
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -25,7 +25,7 @@ function writeText(project,id,{title,body},catalog){
  if(title.trim()&&!topic.captionPageIds.includes(first.id)){const headingState=stateOf(first,catalog);headingState.body='';headingState.bodyMode='oculto';rebuild(project,first,headingState,catalog);}
  // Captions occupy a native body field; long reading receives its own native
  // continuation pages instead of replacing a caption or truncating the text.
- while(slots.length<chunks.length){check(project.pages.length<100,'O texto exige mais de 100 páginas. Divida a apresentação.');
+ while(slots.length<chunks.length){check(project.pages.length<MAX_SEQUENCE_PAGES,`O texto exige mais de ${MAX_SEQUENCE_PAGES} páginas. Divida a apresentação.`);
   const page=createPage({id:uid('story-text'),name:'Texto / continuação',state:{...base,title:'',titleFonts:[],subtitle:'',body:'',bodyMode:'oculto'},photoCatalog:catalog,maxEdge:first.composition.output.maxEdge});project.pages.push(page);byId.set(page.id,page);topic.pageIds.push(page.id);slots.push(page.id);
  }
  topic.joins={};for(const [index,pageId]of slots.entries()){const page=byId.get(pageId),state=stateOf(page,catalog);state.body=chunks[index]??'';state.bodyMode=state.body?'visivel':'oculto';rebuild(project,page,state,catalog);if(index>0&&state.body)topic.joins[pageId]='';}
@@ -44,7 +44,7 @@ export function setStoryCaption(input,topicId,pageId,caption,baseCatalog){
 }
 export function addStoryPhotos(input,topicId,photos,baseCatalog){
  const project=clone(input),catalog=catalogOf(project,baseCatalog),topic=topicsOf(project).find(item=>item.id===topicId);check(topic,'Seção não encontrada.');const first=project.pages.find(page=>page.id===topic.pageIds[0]),base=stateOf(first,catalog);
- check(project.pages.length+photos.length<=100,'Use até 100 páginas por apresentação.');
+ check(project.pages.length+photos.length<=MAX_SEQUENCE_PAGES,`Use até ${MAX_SEQUENCE_PAGES} páginas por apresentação.`);
  for(const photo of photos){check(/^loc-[a-z0-9]{10,25}$/.test(photo.key),'Identificador da fotografia inválido.');catalog[photo.key]=photo.uri;
   const page=createPage({id:uid('story-photo'),name:photo.name.slice(0,120),state:{...base,photo:photo.key,background:'photo',title:'',titleFonts:[],subtitle:'',body:'',bodyMode:'oculto',focusX:50,focusY:50},photoCatalog:catalog,maxEdge:first.composition.output.maxEdge});project.pages.push(page);topic.pageIds.push(page.id);topic.photoPageIds.push(page.id);
  }
@@ -76,7 +76,7 @@ export function setStoryRole(input,id,role,baseCatalog){const project=clone(inpu
 export function moveStoryTopic(input,id,delta,baseCatalog){const project=clone(input),catalog=catalogOf(project,baseCatalog),index=topicsOf(project).findIndex(topic=>topic.id===id),target=index+delta;check(index>0&&target>0&&target<topicsOf(project).length,'A abertura deve permanecer no início.');const [topic]=topicsOf(project).splice(index,1);topicsOf(project).splice(target,0,topic);flatten(project);actTitles(project,catalog);return checked(project,catalog);}
 export function removeStoryTopic(input,id,baseCatalog){const project=clone(input),catalog=catalogOf(project,baseCatalog),topic=topicsOf(project).find(item=>item.id===id);check(topic&&topic.role!=='cover','A abertura não pode ser excluída.');project.story.topics=topicsOf(project).filter(item=>item.id!==id);project.pages=project.pages.filter(page=>!topic.pageIds.includes(page.id));actTitles(project,catalog);return checked(project,catalog);}
 export function addStoryTopic(input,afterId,role,baseCatalog){
- const project=clone(input),catalog=catalogOf(project,baseCatalog);check(topicsOf(project).length<30&&project.pages.length<100,'O modelo aceita até 30 seções e 100 páginas.');check(Object.hasOwn(STORY_ROLES,role)&&role!=='cover','Tipo de seção inválido.');
+ const project=clone(input),catalog=catalogOf(project,baseCatalog);check(topicsOf(project).length<30&&project.pages.length<MAX_SEQUENCE_PAGES,`O modelo aceita até 30 seções e ${MAX_SEQUENCE_PAGES} páginas.`);check(Object.hasOwn(STORY_ROLES,role)&&role!=='cover','Tipo de seção inválido.');
  const previous=topicsOf(project).find(topic=>topic.id===afterId)||topicsOf(project).at(-1),source=project.pages.find(page=>page.id===previous.photoPageIds[0]),state=stateOf(source,catalog),page=createPage({id:uid('story-photo'),name:STORY_ROLES[role],state:{...state,title:STORY_ROLES[role].toLocaleUpperCase('pt-BR'),titleFonts:[],subtitle:'',body:'',bodyMode:'oculto'},photoCatalog:catalog,maxEdge:source.composition.output.maxEdge});
  const topic={id:uid('topic'),role,pageIds:[page.id],photoPageIds:[page.id],captionPageIds:[],joins:{}};project.pages.push(page);topicsOf(project).splice(topicsOf(project).indexOf(previous)+1,0,topic);flatten(project);actTitles(project,catalog);return checked(project,catalog);
 }
@@ -85,7 +85,7 @@ export function insertStoryPage(input,afterId,baseCatalog){
  const topic=topicsOf(project).find(item=>item.pageIds.includes(afterId));
  const prior=project.pages.find(page=>page.id===afterId);
  check(topic&&prior,'Página não encontrada.');
- check(project.pages.length<100,'Use até 100 páginas por apresentação.');
+ check(project.pages.length<MAX_SEQUENCE_PAGES,`Use até ${MAX_SEQUENCE_PAGES} páginas por apresentação.`);
  const state=stateOf(prior,catalog), index=topic.pageIds.indexOf(afterId)+1;
  const photoIndex=topic.pageIds.slice(0,index).filter(id=>topic.photoPageIds.includes(id)).length;
  const page=createPage({id:uid('story-photo'),name:'Nova página',photoCatalog:catalog,maxEdge:prior.composition.output.maxEdge,

@@ -153,7 +153,7 @@ export class MesaWorkspace {
     const record=body?.record, document=record?.document;
     const name=typeof document?.name==='string'?document.name.trim():'';
     if(!draftId.test(id)||record?.id!==id||!name||name.length>120||document.kind!=='labmattar.presentation'||
-      ![1,2].includes(document.schemaVersion)||!Array.isArray(document.pages)||!document.pages.length||document.pages.length>100||
+      ![1,2].includes(document.schemaVersion)||!Array.isArray(document.pages)||!document.pages.length||document.pages.length>120||
       document.pages.some(page=>typeof page?.id!=='string'||!page.composition))throw problem('Abra uma apresentação válida para salvar o rascunho.');
     const source=record.source;
     const meta={id,name,count:document.pages.length,updatedBy:actor.name,

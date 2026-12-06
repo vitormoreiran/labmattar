@@ -533,14 +533,30 @@ try {
     const motionFrame=motionPage.locator('.motion-click-player').first();
     await motionFrame.scrollIntoViewIfNeeded();
     await motionPage.waitForFunction(()=>{const v=document.querySelector('.motion-card video');return !v.paused&&v.currentTime>0.1;});
+    // Scroll to a guaranteed off-screen position, not to an assumed
+    // position near the cover. Avoid smooth scrolling and focused-element
+    // scroll restoration after keyboard activation.
+    const leaveFrame=async()=>{
+      await motionFrame.evaluate(el=>{
+        if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+        const r=el.getBoundingClientRect(),root=document.scrollingElement;
+        const top=r.top+window.scrollY;
+        const target=top>root.scrollHeight-top-r.height?0:root.scrollHeight;
+        window.scrollTo({top:target,behavior:'instant'});
+      });
+      await motionPage.waitForFunction(()=>{
+        const r=document.querySelector('.motion-click-player').getBoundingClientRect();
+        return r.bottom<=0||r.top>=innerHeight;
+      });
+    };
     await motionFrame.click();
     await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').paused);
-    await motionPage.evaluate(()=>window.scrollTo(0,0));
+    await leaveFrame();
     await motionFrame.scrollIntoViewIfNeeded();
     assert.equal(await motionFrame.locator('video').evaluate(v=>v.paused),true,'Manual pause survives scrolling');
     await motionFrame.press('Enter');
     await motionPage.waitForFunction(()=>!document.querySelector('.motion-card video').paused);
-    await motionPage.evaluate(()=>window.scrollTo(0,0));
+    await leaveFrame();
     await motionPage.waitForFunction(()=>document.querySelector('.motion-card video').paused);
     await motionFrame.scrollIntoViewIfNeeded();
     await motionPage.waitForFunction(()=>!document.querySelector('.motion-card video').paused);

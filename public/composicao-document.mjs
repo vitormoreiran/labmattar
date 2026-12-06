@@ -139,7 +139,7 @@ function captureState(state,photoCatalog){
     title:text(state.title,140,"Título"),
     titleFonts:wordFonts(state.titleFonts??[],state.title),
     ...(subtitle?{subtitle}:{}),
-    body:text(state.body,380,"Corpo"),
+    body:text(state.body,1400,"Corpo"),
     ...(state.bodyFields===undefined?{}:{bodyFields:bodyFieldsOf(state.bodyFields)}),
     bodyMode:enumValue(state.bodyMode,CHOICES.bodyMode,"visibilidade do Corpo"),
     kicker:text(state.kicker,80,"identificação superior"),

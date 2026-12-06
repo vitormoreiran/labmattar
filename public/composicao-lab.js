@@ -978,7 +978,7 @@
   const inlineEditors=[
     {key:"title",el:title,limit:140,multiline:true},
     {key:"subtitle",el:subtitle,limit:140,multiline:false},
-    {key:"body",el:body,limit:380,multiline:true},
+    {key:"body",el:body,limit:1400,multiline:true},
     {key:"kicker",el:kicker,limit:80,multiline:false},
     {key:"footerLeft",el:footerLeft,limit:100,multiline:false},
     {key:"footerRight",el:footerRight,limit:100,multiline:false}

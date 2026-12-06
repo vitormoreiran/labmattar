@@ -1,5 +1,6 @@
 import {chromium} from "playwright";
 import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
 import {selectInspectorModule} from './studio-test-controls.mjs';
 
 const url=process.env.COMPOSITION_URL||"http://127.0.0.1:8765/compor.html";
@@ -8,7 +9,7 @@ const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFa
 const errors=[];
 page.on("pageerror",e=>errors.push(e.message));
 page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
-const assert=(v,m)=>{if(!v)throw Error(m)};
+
 
 async function choose(group,value){
   const module={format:"superficie",background:"fundo",color:"fundo",inkColor:"texto",mContent:"m",

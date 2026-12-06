@@ -1,184 +1,184 @@
 {
   "schemaVersion": 1,
-  "status": "preparado-para-curadoria",
+  "status": "curadoria-para-revisao-visual",
   "chapter": "05 / Composição",
-  "instructions": "Editar source e focus, e alt quando mudar a imagem. Arquivos locais dentro de public/. A é uma única fotografia compartilhada pelas comparações. B contém recortes e séries de um mesmo projeto. C contém aplicações completas; C01–C03 são páginas da mesma apresentação. As referências atuais são provisórias; não constituem aprovação editorial.",
+  "instructions": "A e B mantêm Aleteia como eixo documental; C preserva as apresentações originais do acervo. Os novos exemplos são estudos de aplicação, não documentos emitidos. Seleção sujeita a conferência visual no tamanho final.",
   "slots": {
     "A": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/redes-acervo/aleteia-14.jpg",
       "focus": [
         50,
-        50
+        57
       ],
       "format": "original horizontal; recomposições 16:9, 1:1 e 9:16",
-      "direction": "Uma fotografia do Box do Sentir com textura, contraste e assunto reconhecível nos recortes central, vertical e quadrado. Não pré-aplicar máscara, blur, filtro, texto ou cor. A mesma fonte em todos os campos, marcadores, percentuais e formatos. A referência atual é vertical; na curadoria final, selecionar a fotografia horizontal prevista sem alterar as comparações.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "direction": "Fotografia horizontal de Aleteia compartilhada, sem substituir a fonte entre comparações; preservar mesa central nos recortes.",
+      "alt": "Aleteia — mesa imersiva e projeções no espaço",
+      "status": "curadoria-para-revisao"
     },
     "B01": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/apresentacoes/aleteia/assets/bcdda6278bd96239b043dc7b3a503a4bb66a99c69cf7b0467298ef682ec0d5eb.webp",
       "focus": [
-        50,
-        50
+        56,
+        51
       ],
       "format": "recorte livre",
       "direction": "Legenda e crédito: detalhe legível em faixa horizontal.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — composição de matéria e pétalas",
+      "status": "curadoria-para-revisao"
     },
     "B02": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/redes-acervo/aleteia-08.jpg",
       "focus": [
         50,
-        50
+        53
       ],
       "format": "16:10",
       "direction": "Contexto: preservar obra, espaço e gesto.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — vista longitudinal da mesa e dos participantes",
+      "status": "curadoria-para-revisao"
     },
     "B03": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/apresentacoes/aleteia/assets/6488f7606c77ebc9c74230698fb3afc3ba6f987897d07b5c36ff7992526be498.webp",
       "focus": [
-        50,
-        50
+        54,
+        51
       ],
       "format": "1:1",
       "direction": "Motivo que se mantém legível no quadrado.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — composição gastronômica azul no prato",
+      "status": "curadoria-para-revisao"
     },
     "B04": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/apresentacoes/aleteia/assets/0ae71cdc45919ed4ee2470c0d1ae81ab1285e6a02c221493a1562e60a7433a7b.webp",
       "focus": [
-        50,
-        50
+        57,
+        54
       ],
       "format": "4:5",
       "direction": "Gesto, corpo ou objeto vertical.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — gesto com colher sobre a composição gastronômica",
+      "status": "curadoria-para-revisao"
     },
     "B05": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/apresentacoes/aleteia/assets/e7c3426dab096975fb1e854482151c573d30664974ddfdc4f05cbaef705a3e2c.webp",
       "focus": [
-        50,
-        50
+        60,
+        48
       ],
       "format": "máscara oficial de recipiente",
       "direction": "Matéria legível dentro do recipiente, sem vetor incorporado ao arquivo.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — composição gastronômica vermelha sobre superfície escura",
+      "status": "curadoria-para-revisao"
     },
     "B06": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "source": "/redes-acervo/aleteia-14.jpg",
       "focus": [
         50,
-        58
+        57
       ],
       "format": "horizontal",
       "direction": "Imagem dominante: contexto principal.",
-      "alt": "Vista da experiência e do público no Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — mesa imersiva e projeções no espaço",
+      "status": "curadoria-para-revisao"
     },
     "B07": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/apresentacoes/aleteia/assets/6488f7606c77ebc9c74230698fb3afc3ba6f987897d07b5c36ff7992526be498.webp",
       "focus": [
-        50,
+        55,
         50
       ],
       "format": "par de proporções iguais",
       "direction": "Primeira fotografia de uma comparação direta.",
-      "alt": "Detalhe de frascos e materiais do Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — composição gastronômica azul no prato",
+      "status": "curadoria-para-revisao"
     },
     "B08": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "source": "/apresentacoes/aleteia/assets/0ae71cdc45919ed4ee2470c0d1ae81ab1285e6a02c221493a1562e60a7433a7b.webp",
       "focus": [
-        50,
-        50
+        58,
+        53
       ],
       "format": "par de proporções iguais",
       "direction": "Segunda fotografia da mesma comparação, com escala equivalente.",
-      "alt": "Vista da experiência e do público no Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — gesto com colher sobre a composição gastronômica",
+      "status": "curadoria-para-revisao"
     },
     "B09": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "source": "/apresentacoes/aleteia/assets/3192370ea8bd952bc5563d6c7e06836cb92ea8ebcfd994d5ca79bfc11df40b7e.webp",
       "focus": [
         50,
-        50
+        53
       ],
       "format": "1:1",
       "direction": "Primeiro momento de um mesmo gesto ou processo.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — mesa e campo de projeção",
+      "status": "curadoria-para-revisao"
     },
     "B10": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/apresentacoes/aleteia/assets/6488f7606c77ebc9c74230698fb3afc3ba6f987897d07b5c36ff7992526be498.webp",
       "focus": [
-        50,
-        50
+        55,
+        52
       ],
       "format": "1:1",
       "direction": "Segundo momento do mesmo gesto ou processo.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — composição gastronômica azul no prato",
+      "status": "curadoria-para-revisao"
     },
     "B11": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-179.jpg",
+      "source": "/apresentacoes/aleteia/assets/0ae71cdc45919ed4ee2470c0d1ae81ab1285e6a02c221493a1562e60a7433a7b.webp",
       "focus": [
-        50,
-        50
+        57,
+        51
       ],
       "format": "1:1",
       "direction": "Terceiro momento do mesmo gesto ou processo.",
-      "alt": "Registro de gesto de participante à mesa",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — gesto com colher sobre a composição gastronômica",
+      "status": "curadoria-para-revisao"
     },
     "B12": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-151.jpg",
+      "source": "/redes-acervo/aleteia-08.jpg",
       "focus": [
-        50,
-        58
+        53,
+        55
       ],
       "format": "imagem principal",
       "direction": "Conjunto hierarquizado: contexto ou matéria principal.",
-      "alt": "Vista de contexto da experiência Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — vista longitudinal da mesa e dos participantes",
+      "status": "curadoria-para-revisao"
     },
     "B13": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/apresentacoes/aleteia/assets/af2189e8ac3c1beaa63a6ad49792d5c23c20b25f408a6a1d7bc1e7bb5ddb9a36.webp",
       "focus": [
-        50,
+        55,
         50
       ],
       "format": "imagem complementar",
       "direction": "Aproximação relacionada à imagem principal.",
-      "alt": "Detalhe de frascos e materiais do Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — detalhe de textura cristalina e pétalas",
+      "status": "curadoria-para-revisao"
     },
     "B14": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-179.jpg",
+      "source": "/apresentacoes/aleteia/assets/e7c3426dab096975fb1e854482151c573d30664974ddfdc4f05cbaef705a3e2c.webp",
       "focus": [
-        50,
+        62,
         50
       ],
       "format": "imagem complementar",
       "direction": "Detalhe relacionado à imagem principal.",
-      "alt": "Registro de gesto de participante à mesa",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — composição gastronômica vermelha sobre superfície escura",
+      "status": "curadoria-para-revisao"
     },
     "B15": {
-      "source": "/ambiente-editorial/media/BOXDOSENTIR-64.jpg",
+      "source": "/apresentacoes/aleteia/assets/bcdda6278bd96239b043dc7b3a503a4bb66a99c69cf7b0467298ef682ec0d5eb.webp",
       "focus": [
-        50,
-        50
+        55,
+        56
       ],
       "format": "faixa 2,6:1",
       "direction": "Recorte legível na faixa documental, ligado ao assunto do texto.",
-      "alt": "Fotografia de estudo do acervo Box do Sentir",
-      "status": "referencia-provisoria"
+      "alt": "Aleteia — composição de matéria e pétalas",
+      "status": "curadoria-para-revisao"
     },
     "C01": {
       "source": "/presentation-models/thumbs/aleteia-01.webp",

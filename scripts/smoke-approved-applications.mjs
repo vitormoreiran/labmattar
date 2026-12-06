@@ -12,7 +12,23 @@ try{
  await page.evaluate(()=>{const s=window.LabSignatureBridge.get();s.preset='symbol';s.slots.tr={kind:'symbol',text:'',symbol:'vaso_09.svg'};window.LabSignatureBridge.update(s);});
  const project=await page.evaluate(()=>window.LabPages.create());assert.ok(project.signature);assert.ok(project.pages.every(p=>JSON.stringify(p.composition.pages[0].text.detail.signature)===JSON.stringify(project.signature)));await page.evaluate(doc=>window.LabPages.load(doc),project);assert.deepEqual(await page.evaluate(()=>window.LabPages.create()),project);
  await page.screenshot({path:'approved-proof/laboratorio.png'});
- await page.goto(origin+'/motion.html',{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelectorAll('.motion-ink-canvas').length===8);assert.ok(await page.locator('.motion-card video').evaluateAll(videos=>videos.every(v=>v.paused&&!v.autoplay&&v.muted)));
- await page.locator('.motion-card .motion-ink-toggle').first().click();await page.waitForFunction(()=>document.querySelector('.motion-card video').currentTime>.2);await page.locator('.motion-card .motion-ink-toggle').first().click();
+ // Current gallery: reduced motion disables automatic playback; the frame
+ // itself is the accessible play/pause control, with no overlay buttons.
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto(origin+'/motion.html',{waitUntil:'networkidle'});
+ await page.waitForFunction(()=>document.querySelectorAll('.motion-ink-canvas').length===8&&document.querySelectorAll('.motion-click-player').length===8);
+ assert.equal(await page.locator('.motion-card .motion-ink-toggle').count(),0);
+ assert.ok(await page.locator('.motion-card video').evaluateAll(videos=>videos.length===8&&videos.every(v=>v.paused&&!v.autoplay&&v.muted&&v.loop)));
+ const frame=page.locator('.motion-click-player').first();
+ await frame.scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>{const v=document.querySelector('.motion-card video'),c=v?.parentElement.querySelector('.motion-ink-canvas');return v?.readyState>=2&&c?.width===v.videoWidth&&c?.height===v.videoHeight;});
+ assert.equal(await frame.locator('video').evaluate(v=>v.paused),true);
+ await frame.click();
+ await page.waitForFunction(()=>{const v=document.querySelector('.motion-card video');return !v.paused&&v.currentTime>.2;});
+ await frame.press('Enter');
+ await page.waitForFunction(()=>document.querySelector('.motion-card video').paused);
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await frame.scrollIntoViewIfNeeded();
+ assert.equal(await frame.locator('video').evaluate(v=>v.paused),true,'Manual pause survives scrolling');
  const alpha=await page.locator('.motion-ink-canvas').first().evaluate(c=>c.getContext('2d').getImageData(0,0,1,1).data[3]);assert.equal(alpha,0);await page.screenshot({path:'approved-proof/motion.png'});assert.deepEqual(errors,[]);await writeFile('approved-proof/report.json',JSON.stringify({passed:true,formats:proof,signatureScope:'document',motionCornerAlpha:alpha,errors},null,2));console.log('Aplicações validadas: quatro formatos, fontes, legenda, assinatura global, novo projeto e motion sem papel.');
 }finally{await browser.close();}

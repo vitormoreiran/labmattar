@@ -1,4 +1,6 @@
 import {chromium} from "playwright";
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
 import {selectInspectorModule} from './studio-test-controls.mjs';
 
 const url=process.env.COMPOSITION_URL||"http://127.0.0.1:8765/compor.html";
@@ -7,7 +9,7 @@ const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFa
 const errors=[];
 page.on("pageerror",e=>errors.push(e.message));
 page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
-const assert=(v,m)=>{if(!v)throw Error(m)};
+
 
 async function choose(group,value){
   const module={format:"superficie",background:"fundo",color:"fundo",inkColor:"texto",mContent:"m",
@@ -49,13 +51,17 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   const landing=await page.request.get(new URL("/laboratorio.html",url).href);
   const landingHtml=await landing.text();
+  const identity=JSON.parse(readFileSync(new URL("../design/identity-system.json",import.meta.url),"utf8"));
+  const labSection=identity.sections.find(section=>section.id==="laboratory");
+  const landingPage=await browser.newPage();
+  await landingPage.goto(new URL("/laboratorio.html",url).href,{waitUntil:"load",timeout:60000});
+  const entryLinks=await landingPage.locator("main .lm-lab-tool-action").evaluateAll(links=>links.map(link=>link.getAttribute("href")));
   assert(landing.status()===200 &&
-    landingHtml.includes('href="/motion/matriz/index.html"') &&
-    landingHtml.includes('href="/montar.html"') &&
-    landingHtml.includes('href="/assinatura-email.html?origem=laboratorio"') &&
-    landingHtml.includes('CARTÃO MATTAR') &&
+    entryLinks.length===1 && entryLinks[0]===labSection.workspacePreview &&
+    await landingPage.locator("main a[href='/motion/matriz/index.html'], main a[href='/montar.html'], main a[href^='/assinatura-email.html'], main a[href^='/editor/']").count()===0 &&
     !landingHtml.includes('id="labArtboard"'),
-    "Laboratory must expose its three tools without embedding Compor");
+    "Laboratory must expose one canonical Mesa Unificada entry without embedding Compor or competing legacy tools");
+  await landingPage.close();
   const standalone=await page.request.get(new URL("/compor.html",url).href);
   assert(standalone.status()===200 &&
     (await standalone.text()).includes('id="labAcervo"'),
@@ -215,6 +221,9 @@ try{
   assert(await constructionPage.locator('#caseFrame[data-m-presentation="completo"]').count()===1,"Expanded M proof required");
   assert(await constructionPage.locator(".lm-case-static[data-step=campo]").count()>0,"Original photographic field required");
   assert(await constructionPage.locator('.lm-case-static[data-step=mascara][data-m-presentation=elemento]').count()>0,"Integral M proof required");
+  assert(await constructionPage.locator(".lm-motion-applied figure").count()===4,"Composition must demonstrate four motion applications");
+  assert(await constructionPage.locator(".lm-proposal-series .spec.a4").count()===3,"Proposal must contain three complete A4 pages");
+  assert(await constructionPage.locator('[src*="BOXDOSENTIR-64.jpg"],[style*="BOXDOSENTIR-64.jpg"]').count()===0,"Composition must not use the superseded perfume photograph");
   const contrasts=await constructionPage.locator(".lm-case-short").evaluateAll(frames=>frames.map(f=>f.style.getPropertyValue("--case-contrast-opacity")));
   assert.deepEqual(contrasts,["0","0.4","0.8"],"Static contrast comparison preserves 0%, 40%, and 80%");
   for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:640}]){

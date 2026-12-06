@@ -96,12 +96,15 @@ try {
             'Static structural guides must be visible');
           assert.equal(await areaPage.locator('#guide-off,#guide-on,.lm-case-controls').count(),0,
             'Retired demonstration controls stay absent');
-          assert.equal(await areaPage.locator('.expand-example').count(),7,
-            'The seven detailed editorial and document studies can be enlarged');
+          assert.equal(await areaPage.locator('.expand-example').count(),9,
+            'Four image studies, two documents and three proposal pages can be enlarged');
           const captions=await areaPage.locator('main figure > figcaption.editorial-caption').count();
-          assert.equal(captions,37,'All captioned composition studies use the shared editorial treatment');
+          assert.equal(captions,46,'All captioned composition studies use the shared editorial treatment');
           assert.equal(await areaPage.locator('#proposta-de-realizacao').count(),1,'Recovered proposal example is present');
-          assert.equal(await areaPage.locator('img[src="/manual-exemplos/proposta-de-realizacao.webp"]').count(),1,'Recovered proposal image is present');
+          assert.equal(await areaPage.locator('.lm-proposal-series .spec.a4').count(),3,'Proposal shows three complete A4 pages');
+          assert.equal(await areaPage.locator('.lm-proposal-series .expand-example').count(),3,'Each proposal page can be enlarged');
+          assert.equal(await areaPage.locator('.lm-motion-applied figure').count(),4,'Four motion applications');
+          assert.equal(await areaPage.locator('[src*="BOXDOSENTIR-64.jpg"],[style*="BOXDOSENTIR-64.jpg"]').count(),0,'No superseded perfume photo');
           const comparisonSources=await areaPage.locator('img[data-comp-slot="A"]').evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src')));
           assert.ok(comparisonSources.length>=15 && new Set(comparisonSources).size===1,'All comparative photographs use one source');
           const imageSlots=await areaPage.locator('[data-comp-slot]').evaluateAll(nodes=>[...new Set(nodes.map(node=>node.dataset.compSlot))]);
@@ -264,10 +267,15 @@ try {
             const posterStyle=poster&&getComputedStyle(poster);
             const posterWidth=poster&&poster.clientWidth-parseFloat(posterStyle.paddingLeft)-parseFloat(posterStyle.paddingRight);
             const posterTitle=scale(22,.081,64,posterWidth);
+            // The approved blue editorial sample uses the width of its own
+            // content box for Título (7.3cqw) and Corpo (3.2cqw).
+            const editorial=poster?.classList.contains('lm-editorial-study');
+            const editorialSize=editorial?(role==='title'?posterWidth*.073:role==='body'?posterWidth*.032:NaN):NaN;
             const specimen=e.closest('.lm-v4-specimen');
             const studySize=specimen&&role in expect?specimenSize(specimen,role):NaN;
             const nominal=Number.isFinite(studySize)?
               {size:studySize,leading:studySize*expect[role].leading/expect[role].size}:
+              Number.isFinite(editorialSize)?{size:editorialSize,leading:editorialSize*expect[role].leading/expect[role].size}:
               poster&&role==='title'?{size:posterTitle,leading:posterTitle*.98}:Number.isFinite(labSize)?
               {size:labSize,leading:labSize*(role==='title'?.98:role==='subtitle'?1.1:role==='body'?(innerWidth<=760?1.5:1.45):(innerWidth<=760?1.4:1.35))}:
               sizes?{title:{size:sizes.title,leading:sizes.title*.98},

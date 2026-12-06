@@ -12,7 +12,7 @@ import {gripMarkup,sortable} from './mesa-unificada/mesa-sort.mjs';
 import {createPortfolioDraft} from './mesa-editor/portfolio-creation.mjs';
 import {installMesaReviews} from './mesa-unificada/mesa-reviews.mjs';
 import {libraryGet,libraryList,libraryRecovery,librarySave,requireMesaWorkspace} from './lab-project-library.mjs';
-import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=controles-m';
+import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=imagem-direta';
 import {resizePane} from './mesa-unificada/mesa-pane-resize.mjs';
 import {createThumbnailEngine,waitForPageEngine} from './mesa-unificada/mesa-thumbnail.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

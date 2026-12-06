@@ -7,11 +7,13 @@ export const imageFrameDefaults=Object.freeze({x:0,y:0,scale:100,format:'origina
 const frameRatios={horizontal:16/9,quadrado:1,vertical:9/16};
 function normalizeImageFrame(frame){
  if(frame===undefined)return undefined;
- check(keys(frame,Object.keys(imageFrameDefaults)),'campos do enquadramento');
+ check(keys(frame,[...Object.keys(imageFrameDefaults),'placement','zoom']),'campos do enquadramento');
  const value={...imageFrameDefaults,...frame};
  const valid=(key,min,max)=>Number.isFinite(value[key])&&value[key]>=min&&value[key]<=max;
  check(valid('x',-100,100)&&valid('y',-100,100)&&valid('scale',25,200)&&valid('focusX',0,100)&&valid('focusY',0,100),'posição, escala ou foco');
  check(['original',...Object.keys(frameRatios)].includes(value.format)&&typeof value.notches==='boolean','formato ou entalhes');
+ check(value.placement===undefined||value.placement==='page','referência de posição');
+ check(value.zoom===undefined||valid('zoom',100,200),'aproximação do recorte');
  return value;
 }
 export function normalizeImageAssets(value=[]){
@@ -60,26 +62,39 @@ export function galleryCells(gallery,width,height,{margin=8,text=null,top=null,b
  return gallery.items.map((item,index)=>{
   const caption=item.caption?Math.min(cellH*.3,Math.max(28,54*width/1280)):0;
   const x=region.x+(index%columns)*(cellW+gap),y=region.y+Math.floor(index/columns)*(cellH+gap);
-  return {item,x,y,w:cellW,h:Math.max(1,cellH-caption),captionY:y+cellH-caption,captionH:caption,...(item.frame?{region}:{})};
+  return {item,x,y,w:cellW,h:Math.max(1,cellH-caption),captionY:y+cellH-caption,captionH:caption,region,page:{x:0,y:0,w:width,h:height}};
  });
 }
 export function containImage(width,height,box){
  const scale=Math.min(box.w/width,box.h/height);return {x:box.x+(box.w-width*scale)/2,y:box.y+(box.h-height*scale)/2,w:width*scale,h:height*scale};
 }
-export function placedImage(cell,asset){
- const {frame}=cell.item;
- if(!frame)return containImage(asset.width,asset.height,cell);
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+function frameGeometry(cell,asset,frame){
  const ratio=frameRatios[frame.format]??asset.width/asset.height;
- const {region,captionH}=cell;
- const h=Math.min(cell.h*frame.scale/100,cell.w/ratio*frame.scale/100,region.h-captionH,region.w/ratio);
+ const bounds=frame.placement==='page'?cell.page:cell.region;
+ const h=Math.min(cell.h*frame.scale/100,cell.w/ratio*frame.scale/100,bounds.h-cell.captionH,bounds.w/ratio);
  const w=h*ratio;
- function move(origin,min,max,offset){
-  const anchor=Math.max(min,Math.min(max,origin));
-  return anchor+(offset<0?anchor-min:max-anchor)*offset/100;
- }
- const x=move(cell.x+(cell.w-w)/2,region.x,region.x+region.w-w,frame.x);
- const y=move(cell.y+(cell.h-h)/2,region.y,region.y+region.h-h-captionH,frame.y);
- return {x,y,w,h};
+ const maxX=bounds.x+bounds.w-w,maxY=bounds.y+bounds.h-h-cell.captionH;
+ return {
+  w,h,minX:bounds.x,minY:bounds.y,maxX,maxY,
+  anchorX:clamp(cell.x+(cell.w-w)/2,bounds.x,maxX),anchorY:clamp(cell.y+(cell.h-h)/2,bounds.y,maxY),
+ };
+}
+export function placedImage(cell,asset,frame=cell.item.frame){
+ if(!frame)return containImage(asset.width,asset.height,cell);
+ const {w,h,anchorX,anchorY,minX,maxX,minY,maxY}=frameGeometry(cell,asset,frame);
+ const at=(value,anchor,min,max)=>anchor+(value<0?anchor-min:max-anchor)*value/100;
+ return {x:at(frame.x,anchorX,minX,maxX),y:at(frame.y,anchorY,minY,maxY),w,h};
+}
+export function placeImageOnPage(cell,asset,frame,{x,y,scale}){
+ const next={...frame,placement:'page',scale:clamp(scale,25,200)};
+ const {anchorX,anchorY,minX,maxX,minY,maxY}=frameGeometry(cell,asset,next);
+ const offset=(value,anchor,min,max)=>{
+  const delta=clamp(value,min,max)-anchor;
+  const distance=delta<0?anchor-min:max-anchor;
+  return distance?clamp(100*delta/distance,-100,100):0;
+ };
+ return {...next,x:offset(x,anchorX,minX,maxX),y:offset(y,anchorY,minY,maxY)};
 }
 
 // Coordinates from the official M entalhes and square mask. Both notches

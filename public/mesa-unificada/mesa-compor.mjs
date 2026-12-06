@@ -717,6 +717,7 @@ export function installMesaCompor(host,setInspectorOpen) {
     const scope = scopeOf(name);
     if(scope==='page')pageModule=name==='construcao'?'superficie':name;
     inspector.dataset.mesaModule = name;
+    board.toggleAttribute('data-mesa-image-layout',name==='images');
     for(const panel of new Set(Object.values(panels))){
       const active = panel===panels[name];
       panel.hidden = !active;
@@ -856,7 +857,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   for (const name of ['mesa-controls','mesa-compor']) {
     const sheet = make('link');
     sheet.rel = 'stylesheet';
-    sheet.href = '/mesa-unificada/'+name+'.css?v='+(name==='mesa-compor'?'controles-m':'workbench');
+    sheet.href = '/mesa-unificada/'+name+'.css?v='+(name==='mesa-compor'?'imagem-direta':'workbench');
     doc.head.append(sheet);
   }
   doc.body.dataset.mesaCompor = '';

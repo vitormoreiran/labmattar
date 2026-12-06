@@ -268,7 +268,10 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   layer.dataset.captionPlacement=state.gallery?.captionPlacement||'side';
   board.dataset.galleryOnly=String(Boolean(state.gallery)&&!state.state?.title?.trim()&&!(state.state?.bodyMode==='visivel'&&state.state?.body?.trim()));
   positionedCells.clear();
-  if(!state.gallery)return;
+  if(!state.gallery){
+   if(!loading){status.textContent='';status.dataset.state='idle';}
+   return;
+  }
   try{
    const assets=lookup();
    const zoom=board.getBoundingClientRect().width/board.offsetWidth||1;

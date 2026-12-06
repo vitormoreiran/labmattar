@@ -795,7 +795,7 @@ export function installMesaCompor(host,setInspectorOpen) {
     if(figure){
       selectModule('images');
       host.LabPages.selectGalleryImage(figure.dataset.galleryOccurrence);
-      const field=element('figcaption')?galleryList.querySelector('[data-mesa-image-selected] input'):get('labGalleryFrameTitle');
+      const field=element('figcaption')?galleryList.querySelector('[data-mesa-image-selected] input'):get('labGalleryActions');
       field?.scrollIntoView({block:'nearest',inline:'nearest'});
     }else if(slot?.hasAttribute('data-folio')){
       openTextRole('detail');
@@ -857,7 +857,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   for (const name of ['mesa-controls','mesa-compor']) {
     const sheet = make('link');
     sheet.rel = 'stylesheet';
-    sheet.href = '/mesa-unificada/'+name+'.css?v='+(name==='mesa-compor'?'imagem-direta':'workbench');
+    sheet.href = '/mesa-unificada/'+name+'.css?v='+(name==='mesa-compor'?'modos-imagem':'workbench');
     doc.head.append(sheet);
   }
   doc.body.dataset.mesaCompor = '';

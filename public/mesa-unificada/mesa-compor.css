@@ -169,11 +169,23 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study 
 html body.lm-studio-open[data-mesa-compor] main #laboratorio .mesa-compor-study-actions { padding-bottom:8px; }
 html body.lm-studio-open[data-mesa-compor] #mesa-page-images .lab-gallery-tools { margin:0; padding:0; border:0; }
 html body.lm-studio-open[data-mesa-compor] #labGalleryLayer [data-gallery-occurrence] { pointer-events:auto; cursor:pointer; }
-html body.lm-studio-open[data-mesa-compor] #laboratorio:has([data-mesa-module="images"]) [data-mesa-image-selected] {
-  outline:2px solid var(--mesa-focus); outline-offset:-2px;
-}
 html body.lm-studio-open[data-mesa-compor] #laboratorio #mesa-page-images [data-mesa-image-selected] {
   outline:0; box-shadow:inset 2px 0 var(--mesa-focus);
+}
+html body.lm-studio-open[data-mesa-compor] #laboratorio #mesa-page-images :is(.lab-gallery-modes,.lab-gallery-formats,.lab-gallery-stepper) button {
+  background:transparent !important; border-color:transparent !important; text-transform:none !important;
+  color:var(--mesa-control-text) !important; min-height:38px !important; font-size:13px !important;
+}
+html body.lm-studio-open[data-mesa-compor] #laboratorio #mesa-page-images :is(.lab-gallery-modes,.lab-gallery-formats) button[aria-pressed=true] {
+  box-shadow:inset 0 -2px var(--mesa-control-accent);
+}
+html body.lm-studio-open[data-mesa-compor] #laboratorio #mesa-page-images .lab-gallery-framing p {
+  font:300 13px/1.35 var(--mesa-sans); letter-spacing:0;
+}
+html body.lm-studio-open[data-mesa-compor] #laboratorio #mesa-page-images :is(.lab-gallery-reset,.lab-gallery-item-edit .lab-gallery-item-actions button:last-child) {
+  background:transparent !important; border-color:transparent !important; text-transform:none !important;
+  color:var(--mesa-control-muted) !important; min-height:32px !important; padding-inline:2px !important;
+  text-decoration:underline; text-underline-offset:3px; font-size:13px !important;
 }
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-page-options {
   grid-template-columns:minmax(0,1fr) !important; gap:0 !important; padding:0 !important;

@@ -105,7 +105,7 @@ try {
           assert.equal(await areaPage.locator('.lm-proposal-series .expand-example').count(),3,'Each proposal page can be enlarged');
           assert.equal(await areaPage.locator('.lm-motion-applied figure').count(),4,'Four motion applications');
           assert.equal(await areaPage.locator('[src*="BOXDOSENTIR-64.jpg"],[style*="BOXDOSENTIR-64.jpg"]').count(),0,'No superseded perfume photo');
-          const comparisonSources=await areaPage.locator('img[data-comp-slot="A"]').evaluateAll(imgs=>imgs.map(img=>({group:img.dataset.compGroup||'campo',source:img.getAttribute('src')})));
+          const comparisonSources=await areaPage.locator('img[data-comp-slot="A"],img[data-comp-slot^="A-"]').evaluateAll(imgs=>imgs.map(img=>({group:img.dataset.compGroup||'campo',source:img.getAttribute('src')})));
           assert.ok(comparisonSources.length>=15,'Comparative photographs are present');
           const comparisonGroups=Object.groupBy(comparisonSources,item=>item.group);
           assert.deepEqual(Object.keys(comparisonGroups).sort(),['campo','formatos','leitura','marcadores']);
@@ -114,7 +114,7 @@ try {
           }
           assert.equal(new Set(comparisonSources.map(item=>item.source)).size,4,'Independent studies diversify the photographic repertoire');
           const imageSlots=await areaPage.locator('[data-comp-slot]').evaluateAll(nodes=>[...new Set(nodes.map(node=>node.dataset.compSlot))]);
-          assert.equal(imageSlots.length,21,'Every editorial image slot is present');
+          assert.equal(imageSlots.length,24,'Every editorial image slot is present');
            for(const [slot,asset] of [['B02','entalhe-superior.svg'],['B03','curva-entalhe-quadrado.svg'],['B04','entalhe-superior.svg']]){
              const target=areaPage.locator('[data-comp-slot="'+slot+'"]');
              const mask=await target.evaluate(e=>getComputedStyle(e).maskImage);

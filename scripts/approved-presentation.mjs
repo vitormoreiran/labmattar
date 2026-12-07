@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {cutPresentationHTML} from './cpc-editorial-cut.mjs';
 
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const origins=['https://labmattar.com','https://labmattar-mesa-previa.vitormoreiran.workers.dev'];
@@ -33,7 +34,8 @@ export async function installApprovedPresentation(manifest,target){
       if(candidate===origins[1]&&digest===snapshot.sourceHtmlSha256&&
          raw.includes(`<meta name="labmattar-preview-revision" content="${snapshot.revision}">`)&&
          raw.includes(`<meta name="labmattar-preview-source" content="${snapshot.documentSha256}">`)){
-        const normalized=Buffer.from(publicPresentationHTML(raw,manifest.route));
+        const selection=snapshot.editorialCut==='only-cpc'?cutPresentationHTML(raw):raw;
+        const normalized=Buffer.from(publicPresentationHTML(selection,manifest.route));
         if(hash(normalized)===manifest.htmlSha256){origin=candidate;html=normalized;break;}
       }
       problems.push(candidate+' contém outra revisão');

@@ -38,6 +38,7 @@ function nativePage(id=uid('page'),pageName='Página 1',motions=[],clips=[],back
 function commit(){
   if(switching||busy||!pages.length)return {deferred:true};
   clearTimeout(timer);if(sections)syncSectionBackground();const old=pages[current];pages[current]=nativePage(old.id,old.name,old.motions,old.clips||[],old.backgroundVideo||null,old.gallery||null);
+  if(old.chapter)pages[current].chapter=old.chapter;
   pages=syncStoryReading(pages,current,story,bridge().snapshot().photoCatalog);
   pages=applyDocumentSignature(pages,documentSignature,bridge().snapshot().photoCatalog);
   const result=usesLocalDraft?persistProjectDraft(localStorage,key,{document:sequenceDocument(name,pages,sections,documentSignature,imageAssets,story),current,enabled}):{ok:true,message:''};
@@ -744,13 +745,14 @@ async function exportSequence(type,options={}){
   const lab=by('laboratorio'),previousInert=lab.inert;lab.inert=true;
   try{
     const scenes=[], edge=options.review?1920:Number(by('labExportSize').value);
+    const chapterReader=project.pages.some(page=>page.chapter);
     for(let index=0;index<pages.length;index++){
       current=index;notify(`Renderizando página ${index+1} de ${pages.length}…`);
       const photoCatalog=privatePhotoCatalog(pages[index].composition,bridge().snapshot().photoCatalog);
       registerPhotos(photoCatalog);bridge().restore(verifyRoundTrip(pages[index].composition,photoCatalog));
       await settled();applySectionVisual();renderMotions();renderBackgroundVideo();
       await settled();
-      const scene=await window.LabRenderer.capture({edge,ask:false,forReview:Boolean(options.review)});
+      const scene=await window.LabRenderer.capture({edge,ask:false,forReview:Boolean(options.review)||chapterReader});
       scene.id=pages[index].id;scene.name=pages[index].name;scene.documentName=name;
       scene.motions=copy(pages[index].motions);scene.clips=copy(pages[index].clips||[]);
        scene.backgroundVideo=pages[index].backgroundVideo?copy(pages[index].backgroundVideo):null;scenes.push(scene);
@@ -811,7 +813,7 @@ async function loadMotionCatalog(){
 }
 async function init(){
   pages=[nativePage()];documentSignature=copy(bridge().snapshot().state.signature);
-  window.LabPages={create:()=>{commit();const doc=sequenceDocument(name,pages,sections,documentSignature,imageAssets,story);readSequence(doc,bridge().snapshot().photoCatalog,catalog);return doc;},load,loadComposition,captureMotions,captureImages:(width,height)=>galleryEditor?.capture(width,height)||[],getSignature:()=>copy(documentSignature),setSignature:signature=>{documentSignature=copy(signature);pages=applyDocumentSignature(pages,signature,bridge().snapshot().photoCatalog);enabled=true;notify("Assinatura atualizada em todas as páginas do documento.");},
+  window.LabPages={create:()=>{commit();const doc=sequenceDocument(name,pages,sections,documentSignature,imageAssets,story);readSequence(doc,bridge().snapshot().photoCatalog,catalog);return doc;},load,loadComposition,captureMotions,captureImages:(width,height,options)=>galleryEditor?.capture(width,height,options)||[],getSignature:()=>copy(documentSignature),setSignature:signature=>{documentSignature=copy(signature);pages=applyDocumentSignature(pages,signature,bridge().snapshot().photoCatalog);enabled=true;notify("Assinatura atualizada em todas as páginas do documento.");},
     validate:document=>readSequence(document,bridge().snapshot().photoCatalog,catalog),
     validateComposition:document=>verifyRoundTrip(document,privatePhotoCatalog(document,bridge().snapshot().photoCatalog)),
     hasSequence:()=>Boolean(story)||Boolean(sections)||enabled||pages.length>1||pages.some(page=>page.motions.length||(page.clips||[]).length||page.backgroundVideo||page.gallery),

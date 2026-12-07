@@ -60,13 +60,27 @@ export async function sceneCanvas(scene,edge=3840,options={}){
   }}
   await draw(scene.items);ctx.setTransform(1,0,0,1,0,0);return canvas;
 }
-export function sceneSvg(scene,{motionStills=true}={}){
+export function sceneSvg(scene,{motionStills=true,textEntrances=false}={}){
   let count=0;const definitions=[];
   const vectorPath=vector=>{
     const {scale,x,y}=vectorTransform(vector);
     return `<g transform="translate(${x} ${y}) scale(${scale})">${vector.paths.map(path=>`<path d="${esc(path.d)}"/>`).join('')}</g>`;
   };
-  function draw(ops){return ops.map(op=>{
+  function draw(ops){
+    if(!textEntrances)return ops.map(element).join('');
+    let markup='',label='',words='';
+    const flush=()=>{if(words){markup+='<g data-page-entrance="'+label+'">'+words+'</g>';words='';}};
+    for(const op of ops){
+      const role=op.kind==='text'&&['reading','detail','gallery-caption','element-caption'].includes(op.layer)?
+        op.layer==='reading'&&op.size>=30?'headline':'copy':'';
+      if(label!==role||!role)flush();
+      label=role;
+      if(role)words+=element(op);else markup+=element(op);
+    }
+    flush();
+    return markup;
+  }
+  function element(op){
     if(!motionStills&&op.motionId)return '';
     if(op.kind==='rect')return `<rect x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" fill="${esc(op.color)}"/>`;
     if(op.kind==='image')return `<image x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" href="${esc(op.source)}" preserveAspectRatio="xMidYMid ${op.fit==='cover'?'slice':'meet'}"/>`;
@@ -80,7 +94,7 @@ export function sceneSvg(scene,{motionStills=true}={}){
       return `<g clip-path="url(#${id})">${draw(op.items)}</g>`;
     }
     throw Error('Elemento de renderização desconhecido.');
-  }).join('');}
+  }
   const body=draw(scene.items);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.width} ${scene.height}" aria-label="${esc(scene.name||'Página LABMATTAR')}"><defs>${definitions.join('')}</defs>${body}</svg>`;
 }

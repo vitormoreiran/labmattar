@@ -170,11 +170,12 @@ export function readSequence(value,photoCatalog,motionCatalog){
   const pageIds=new Set(),catalog={...photoCatalog};
   const pages=value.pages.map(page=>{
     check(page&&identifier(page.id)&&!pageIds.has(page.id),'identificador de página repetido');pageIds.add(page.id);
-    const keys=Object.keys(page).filter(key=>key!=='gallery').sort().join(',');
+    const keys=Object.keys(page).filter(key=>!['gallery','chapter'].includes(key)).sort().join(',');
     check(['composition,id,motions,name','clips,composition,id,motions,name',
       'backgroundVideo,composition,id,motions,name',
       'backgroundVideo,clips,composition,id,motions,name'].includes(keys),'campos da página');
     title(page.name);
+    if(page.chapter!==undefined){title(page.chapter);check(page.chapter.trim(),'título do sumário');}
     Object.assign(catalog,privatePhotoCatalog(page.composition,catalog));
     const state=verifyRoundTrip(page.composition,catalog);
     check(Array.isArray(page.motions)&&page.motions.length<=20,'elementos da página');
@@ -190,7 +191,7 @@ export function readSequence(value,photoCatalog,motionCatalog){
     check(!backgroundVideo||page.composition.pages[0].surface.background==='photo','vídeo de fundo exige superfície de imagem');
     const gallery=normalizeGallery(page.gallery,imageAssets);
     return {id:page.id,name:page.name,composition:clone(page.composition),motions,clips,
-      ...(backgroundVideo?{backgroundVideo}:{}),...(gallery?{gallery}:{}),state};
+      ...(backgroundVideo?{backgroundVideo}:{}),...(gallery?{gallery}:{}),...(page.chapter?{chapter:page.chapter}:{}),state};
   });
   const signature=value.signature===undefined?null:signatureOf(value.signature);
   if(signature)check(pages.every(page=>JSON.stringify(page.state.signature)===JSON.stringify(signature)),"assinatura deve ser única no documento");
@@ -200,8 +201,8 @@ export function readSequence(value,photoCatalog,motionCatalog){
 export function sequenceDocument(name,pages,sections=null,signature=null,imageAssets=[],story=null){
   check(!sections||!story,'o modelo editorial não usa fundos compartilhados do formato legado');
   const assets=normalizeImageAssets(imageAssets);
-  const materialized=pages.map(({id,name,composition,motions,sectionId,clips=[],backgroundVideo=null,gallery=null})=>({
-    id,name,composition:clone(composition),motions:clone(motions),...(sections?{sectionId}:{}),
+  const materialized=pages.map(({id,name,composition,motions,sectionId,chapter,clips=[],backgroundVideo=null,gallery=null})=>({
+    id,name,composition:clone(composition),motions:clone(motions),...(sections?{sectionId}:{}),...(chapter?{chapter}:{}),
     ...(clips.length?{clips:clips.map(normalizeClip)}:{}),
     ...(backgroundVideo?{backgroundVideo:normalizeBackgroundVideo(backgroundVideo)}:{}),
     ...(gallery?{gallery:normalizeGallery(gallery,assets)}:{})

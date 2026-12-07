@@ -424,7 +424,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   requestAnimationFrame(position);
  }).observe(board,{attributes:true,attributeFilter:['data-format','style','data-mesa-image-layout']});
  render();
- return {render,select(id){select(id);position();},async capture(width,height){
+ return {render,select(id){select(id);position();},async capture(width,height,{forReview=false}={}){
   render();if(status.dataset.state==='error')throw Error(status.textContent);
   const assets=lookup(),items=[];
   for(const cell of cells(width,height)){
@@ -438,7 +438,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
     if(frame.notches)ctx.clip(new Path2D(imageNotchPath(w,h)),'evenodd');
     const draw=sourceBox(asset,frame,w,h);
     ctx.drawImage(img,draw.x,draw.y,draw.w,draw.h);
-    source=canvas.toDataURL('image/png');sourceWidth=canvas.width;sourceHeight=canvas.height;
+    source=forReview?canvas.toDataURL('image/webp',.94):canvas.toDataURL('image/png');sourceWidth=canvas.width;sourceHeight=canvas.height;
    }
    items.push({kind:'image',layer:'gallery',galleryId:cell.item.id,sourceId:cell.item.sourceId,source,sourceWidth,sourceHeight,x,y,w,h});
   }

@@ -15,7 +15,7 @@ function isIdentityOnlyPath(pathname) {
     || /^\/identidade-kit(?:\/|$)/.test(pathname);
 }
 export default {
-  fetch(request,env,ctx) {
+  async fetch(request,env,ctx) {
     const url=new URL(request.url);
     // Also enforce isolation on Cloudflare version-preview URLs.
     if (isIdentityOnlyPath(url.pathname)) {
@@ -24,6 +24,14 @@ export default {
         headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
       });
     }
-    return original.fetch(request,env,ctx);
+    const response=await original.fetch(request,env,ctx);
+    const portfolio=url.pathname==='/'||/^\/capitulo-2\/?$/.test(url.pathname);
+    if(request.method==='GET'&&portfolio&&response.ok&&typeof HTMLRewriter==='function'&&
+       response.headers.get('Content-Type')?.includes('text/html')){
+      return new HTMLRewriter().on('head',{element(head){
+        head.append('<script type="module" src="/assets/cpc-presentation-link.mjs"></script>',{html:true});
+      }}).transform(response);
+    }
+    return response;
   }
 };

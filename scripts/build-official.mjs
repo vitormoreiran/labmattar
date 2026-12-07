@@ -1,6 +1,7 @@
 import {cp,mkdir,readdir,readFile,writeFile,appendFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {installApprovedPresentation} from './approved-presentation.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 export async function assembleOfficial({base,lab,presentations,output,sha='local'}){
  await mkdir(path.dirname(output),{recursive:true});await mkdir(output);await cp(path.join(base,'public'),path.join(output,'public'),{recursive:true});
@@ -26,10 +27,16 @@ export async function assembleOfficial({base,lab,presentations,output,sha='local
   const dir=path.join(presentations,slug),manifest=JSON.parse(await readFile(path.join(dir,'publication.json'),'utf8'));
   if(manifest.status!=='published')continue;
   if(manifest.slug!==slug||manifest.route!=='/capitulo-4/'+slug+'/'||manifest.source!=='labmattar.laboratory')throw Error('Manifesto de publicação inválido: '+slug);
-  if(hash(await readFile(path.join(dir,'index.html')))!==manifest.htmlSha256)throw Error('HTML diverge do manifesto: '+slug);
-  const files=new Set(['index.html','publication.json']);for(const asset of manifest.assets){if(!/^assets\/[a-f0-9]{64}\.[a-z0-9]+$/.test(asset.path))throw Error('Caminho de mídia inválido');const bytes=await readFile(path.join(dir,asset.path));if(bytes.length!==asset.bytes||hash(bytes)!==asset.sha256)throw Error('Mídia diverge do manifesto');files.add(asset.path);}
   const target=path.join(output,'public','capitulo-4',slug);try{await stat(target);throw Error('Apresentação substituiria um projeto existente');}catch(error){if(error.code!=='ENOENT')throw error;}
-  for(const file of files){await mkdir(path.dirname(path.join(target,file)),{recursive:true});await cp(path.join(dir,file),path.join(target,file));}published.push({title:manifest.title,route:manifest.route});
+  if(manifest.approvedSnapshot){
+   await installApprovedPresentation(manifest,target);
+   await cp(path.join(dir,'publication.json'),path.join(target,'publication.json'));
+  }else{
+   if(hash(await readFile(path.join(dir,'index.html')))!==manifest.htmlSha256)throw Error('HTML diverge do manifesto: '+slug);
+   const files=new Set(['index.html','publication.json']);for(const asset of manifest.assets){if(!/^assets\/[a-f0-9]{64}\.[a-z0-9]+$/.test(asset.path))throw Error('Caminho de mídia inválido');const bytes=await readFile(path.join(dir,asset.path));if(bytes.length!==asset.bytes||hash(bytes)!==asset.sha256)throw Error('Mídia diverge do manifesto');files.add(asset.path);}
+   for(const file of files){await mkdir(path.dirname(path.join(target,file)),{recursive:true});await cp(path.join(dir,file),path.join(target,file));}
+  }
+  published.push({title:manifest.title,route:manifest.route});
  }
  await cp(path.join(base,'wrangler.jsonc'),path.join(output,'wrangler.jsonc'));
  await writeFile(path.join(output,'public','portfolio-release.json'),JSON.stringify({sha,baselineVersion:baseline.version,presentations:published},null,2));

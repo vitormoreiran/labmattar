@@ -73,6 +73,8 @@ on:
     paths:
       - '.github/workflows/preview-cloudflare.yml'
       - 'scripts/prepare-mesa-site.mjs'
+      - 'scripts/prepare-cpc-chapter-preview.mjs'
+      - 'scripts/mesa-cpc-preview.json'
       - 'scripts/wait-mesa-preview.sh'
       - 'scripts/mesa-cada-corpo-publicado.json'
       - 'scripts/mesa-capitulo-4-previa.html'
@@ -244,6 +246,18 @@ jobs:
           if [ "$GITHUB_REF" = refs/heads/preview/mesa-unificada ]; then
             node scripts/configure-mesa-preview.mjs
             printf '%s\n' "$GITHUB_SHA" > dist/client/mesa-preview-revision.txt
+          fi
+      - name: Preparar Como Penso Como no Capítulo 4 da prévia
+        if: github.ref == 'refs/heads/preview/mesa-unificada' && !(github.event_name == 'workflow_dispatch' && inputs.full_validation)
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          if ! node scripts/prepare-cpc-chapter-preview.mjs --reuse; then
+            npm install --no-save --no-package-lock playwright@1.58.2
+            CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+            export CHROME_BIN
+            if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; fi
+            node scripts/prepare-cpc-chapter-preview.mjs
           fi
       - name: Publicar apenas Worker de previa
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/review/simbolos-motion-20261123' || github.ref == 'refs/heads/preview/mesa-unificada' || (github.event_name == 'pull_request' && github.head_ref == 'review/simbolos-motion-20261123')) && !(github.ref == 'refs/heads/preview/mesa-unificada' && github.event_name == 'workflow_dispatch' && inputs.full_validation)

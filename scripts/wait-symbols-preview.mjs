@@ -14,7 +14,7 @@ try {
   const stamp=Date.now();
   const manual=await page.goto(base+'/manual?publication='+stamp,{waitUntil:'domcontentloaded',timeout:30000});
   const manualVersion=await page.evaluate(()=>({
-    current:!!document.querySelector('#uso.lm-identity-application .lm-expanded-center img'),
+    current:!!document.querySelector('#uso.lm-identity-application .lm-geometry-proof[data-mode="expanded"] svg'),
     legacy:!!document.querySelector('.motion-symbol-preview[data-motion-version="20261104-groups"]'),
     redundantSections:!!document.querySelector('#transformacao,#ferramenta,#regras')
   }));

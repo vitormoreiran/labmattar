@@ -35,10 +35,13 @@ for(const item of release.presentations||[]){
  const digest=createHash('sha256').update(Buffer.from(await page.arrayBuffer())).digest('hex');
  if(manifest.status!=='published'||manifest.route!==route||manifest.htmlSha256!==digest)throw Error('Apresentação diverge da versão aprovada: '+route);
  if(route==='/capitulo-4/como-penso-como/'){
-   const [portfolio,link]=await Promise.all(['/capitulo-2','/assets/cpc-presentation-link.mjs'].map(file=>fetch(origin+file+'?revision='+expected,{
+   const client='/assets/page-oorIu5QC.js';
+   const linkModule='/assets/cpc-presentation-link.mjs';
+   const [portfolio,chapter,link]=await Promise.all(['/capitulo-2',client,linkModule].map(file=>fetch(origin+file+'?revision='+expected,{
      cache:'no-store',signal:AbortSignal.timeout(20000),
    })));
-   if(!portfolio.ok||!(await portfolio.text()).includes('/assets/cpc-presentation-link.mjs')||
+   if(!portfolio.ok||!(await portfolio.text()).includes('href="'+client+'"')||
+      !chapter.ok||!(await chapter.text()).includes('import "'+linkModule+'";')||
       !link.ok||!(await link.text()).includes(route))throw Error('Link de Como Penso Como indisponível no Portfólio');
  }
 }

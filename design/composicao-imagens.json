@@ -239,6 +239,39 @@
       "alt": "Abertura da apresentação Cada Corpo Abre um Mundo",
       "status": "referencia-provisoria",
       "caption": "Cada Corpo Abre um Mundo"
+    },
+    "A-marcadores": {
+      "source": "/redes-acervo/morangos-carnivoros-02.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "original horizontal; recomposições 16:9, 1:1 e 9:16",
+      "direction": "Fonte constante dentro do estudo de marcadores",
+      "alt": "Morangos Carnívoros — registro do projeto",
+      "status": "curadoria-para-revisao"
+    },
+    "A-leitura": {
+      "source": "/redes-acervo/poiesis-36.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "original horizontal; recomposições 16:9, 1:1 e 9:16",
+      "direction": "Fonte constante dentro do estudo de leitura",
+      "alt": "Poiésis — registro da experiência",
+      "status": "curadoria-para-revisao"
+    },
+    "A-formatos": {
+      "source": "/redes-acervo/aleteia-08.jpg",
+      "focus": [
+        50,
+        50
+      ],
+      "format": "original horizontal; recomposições 16:9, 1:1 e 9:16",
+      "direction": "Fonte constante dentro do estudo de formatos",
+      "alt": "Aleteia — vista longitudinal da mesa",
+      "status": "curadoria-para-revisao"
     }
   }
 }

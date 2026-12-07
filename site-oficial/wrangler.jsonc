@@ -12,8 +12,6 @@
     "html_handling": "auto-trailing-slash",
     "run_worker_first": [
       "/",
-      "/capitulo-2",
-      "/capitulo-2/",
       "/api/*",
       "/editar*",
       "/laboratorio",

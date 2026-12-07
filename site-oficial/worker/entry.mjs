@@ -24,14 +24,6 @@ export default {
         headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
       });
     }
-    const response=await original.fetch(request,env,ctx);
-    const portfolio=url.pathname==='/'||/^\/capitulo-2\/?$/.test(url.pathname);
-    if(request.method==='GET'&&portfolio&&response.ok&&typeof HTMLRewriter==='function'&&
-       response.headers.get('Content-Type')?.includes('text/html')){
-      return new HTMLRewriter().on('head',{element(head){
-        head.append('<script type="module" src="/assets/cpc-presentation-link.mjs"></script>',{html:true});
-      }}).transform(response);
-    }
-    return response;
+    return original.fetch(request,env,ctx);
   }
 };

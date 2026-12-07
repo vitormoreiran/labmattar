@@ -1,4 +1,5 @@
 function attachPresentationLink(){
+  if(!/^\/capitulo-2\/?$/.test(location.pathname))return;
   const description=document.querySelector('#cpc.chapter2-project .chapter2-project-text-scroll > .chapter2-description');
   if(!description||document.getElementById('cpc-official-presentation'))return;
   const link=document.createElement('a');

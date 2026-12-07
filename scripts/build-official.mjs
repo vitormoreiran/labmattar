@@ -38,10 +38,10 @@ export async function assembleOfficial({base,lab,presentations,output,sha='local
   }
   published.push({title:manifest.title,route:manifest.route});
  }
- // The public chapter can come from the existing HTML cache. Load the
- // publication link from the verified client module that renders its cards.
+ // The public chapter HTML and card bundle can be served from the
+ // historical cache. Load the link through the verified browser entry.
  if(published.some(({route})=>route==='/capitulo-4/como-penso-como/')){
-  const client='public/assets/page-oorIu5QC.js';
+  const client='public/assets/index-ks4uqjQo.js';
   if(!baseline.files[client])throw Error('Módulo do Portfólio não pertence à base conferida.');
   await appendFile(path.join(output,client),'\nimport "/assets/cpc-presentation-link.mjs";\n');
  }

@@ -117,8 +117,9 @@ if(published){
     await summary.click();
     const index=check.getByRole('dialog',{name:'Sumário da apresentação'});
     assert.equal(await index.locator('li button').count(),new Set(deck.pages.map(p=>p.chapter)).size);
-    assert.equal(await index.getByRole('button',{name:acts[2].chapter,exact:true}).getAttribute('aria-current'),'page');
-    await index.getByRole('button',{name:acts[3].chapter,exact:true}).click();
+    const chapterButton=chapter=>index.locator('li button').filter({has:check.getByText(chapter,{exact:true})});
+    assert.equal(await chapterButton(acts[2].chapter).getAttribute('aria-current'),'page');
+    await chapterButton(acts[3].chapter).click();
     const sectionStart=deck.pages.findIndex(page=>page.id===acts[3].id)+1;
     assert.equal(await check.locator('#page-count').textContent(),sectionStart+' / '+deck.pages.length);
     const {page:html,assets}=separateMedia(artifact.html.replace('</head>',()=>stamp+sourceStamp+'<meta name="robots" content="noindex, nofollow"></head>'));

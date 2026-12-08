@@ -1,10 +1,10 @@
 import { relativeIndex, sortable, sortGrip } from './mesa-unificada/mesa-sort.mjs';
-import {galleryCells,placedImage,placeImageOnPage,imageFrameDefaults,imageNotchPath} from './lab-gallery-model.mjs';
+import {galleryCells,placedImage,placeImageOnPage,imageFrameDefaults,imageNotchPath,imageBlendModes} from './lab-gallery-model.mjs';
 const element=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);if(text!==undefined)node.textContent=text;return node;};
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function installGalleryEditor({board,container,getState,onChange,onError,editFrames=false}){
  if(!board||!container)return null;
- if(!document.querySelector('link[data-gallery-styles]'))document.head.append(element('link',{rel:'stylesheet',href:'/composicao-gallery.css?v=legenda-inferior', 'data-gallery-styles':''}));
+ if(!document.querySelector('link[data-gallery-styles]'))document.head.append(element('link',{rel:'stylesheet',href:'/composicao-gallery.css?v=mesclagem', 'data-gallery-styles':''}));
  const layer=element('div',{id:'labGalleryLayer',class:'lab-gallery-layer','aria-label':'Imagens da página'});board.append(layer);
  const tools=element('details',{class:'lab-gallery-tools'}),summary=element('summary',{},'IMAGENS DA PÁGINA');
  const add=element('button',{type:'button',id:'labGalleryAdd'},editFrames?'+ Adicionar imagens':'+ ADICIONAR IMAGENS');
@@ -23,6 +23,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  const toolbar=element('div',{id:'labGalleryActions',class:'lab-gallery-toolbar'});
  const formats=element('div',{class:'lab-gallery-formats',role:'group','aria-label':'Proporção do quadro'});
  const notch=element('input',{type:'checkbox'});
+ const blend=element('select',{id:'labGalleryBlend'});
  const cropControls=element('div',{class:'lab-gallery-crop-controls',id:'labGalleryCrop'});
  let editMode='position';
  function changeFrame(changes,id=selectedId){
@@ -77,9 +78,20 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   const cropZoom=element('div',{class:'lab-gallery-setting'});
   cropZoom.append(element('span',{},'Zoom'),zoomStepper);
   cropControls.append(cropZoom,center);
+  const blendNames={normal:'Normal',multiply:'Multiplicar (Multiply)',screen:'Tela (Screen)'};
+  for(const mode of ['normal',...imageBlendModes])blend.add(new Option(blendNames[mode],mode));
+  blend.onchange=()=>{
+   const next=structuredClone(getState().gallery),item=next?.items.find(item=>item.id===selectedId);
+   if(!item)return;
+   if(blend.value==='normal')delete item.blend;
+   else item.blend=blend.value;
+   update(next);
+  };
+  const blendControl=element('label',{class:'lab-gallery-blend',for:blend.id});
+  blendControl.append(element('span',{},'Mesclagem'),blend);
   const frameOptions=element('div',{class:'lab-gallery-frame-options'});
   frameOptions.append(notchLabel,reset);
-  frameEditor.append(toolbar,formats,frameOptions,cropControls);
+  frameEditor.append(toolbar,formats,frameOptions,blendControl,cropControls);
   tools.append(frameEditor);
   setMode('position');
   board.addEventListener('click',event=>{
@@ -104,6 +116,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   for(const row of list.children)row.toggleAttribute('data-mesa-image-selected',row.dataset.galleryItem===selectedId);
   for(const figure of layer.children)figure.toggleAttribute('data-mesa-image-selected',figure.dataset.galleryOccurrence===selectedId);
   if(!item)return;
+  blend.value=item.blend||'normal';
   syncFrameControls(activeFrame(item));
  }
  function activeFrame(item){
@@ -318,7 +331,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
    for(const [index,item]of (gallery?.items||[]).entries()){
     const asset=assets.get(item.assetId);if(!asset)continue;
     const figure=element('figure',{'data-gallery-occurrence':item.id});
-    const photo=element('div',{class:'lab-gallery-photo'});
+    const photo=element('div',{class:'lab-gallery-photo',...(item.blend?{'data-blend':item.blend}:{})});
     photo.append(element('img',{src:asset.uri,alt:item.caption||asset.name,draggable:'false'}));
     figure.append(photo);
     if(editFrames){
@@ -440,7 +453,8 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
     ctx.drawImage(img,draw.x,draw.y,draw.w,draw.h);
     source=forReview?canvas.toDataURL('image/webp',.94):canvas.toDataURL('image/png');sourceWidth=canvas.width;sourceHeight=canvas.height;
    }
-   items.push({kind:'image',layer:'gallery',galleryId:cell.item.id,sourceId:cell.item.sourceId,source,sourceWidth,sourceHeight,x,y,w,h});
+   items.push({kind:'image',layer:'gallery',galleryId:cell.item.id,sourceId:cell.item.sourceId,source,sourceWidth,sourceHeight,x,y,w,h,
+     ...(cell.item.blend?{blend:cell.item.blend}:{})});
   }
   return items;
  }};

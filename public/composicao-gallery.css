@@ -3,6 +3,11 @@
 #labArtboard[data-gallery-only=true] #labCopy{visibility:hidden}
 .lab-gallery-layer figure{position:absolute;margin:0;padding:0;min-width:0;overflow:hidden}
 .lab-gallery-photo{position:relative;overflow:hidden}
+/* The image must blend with the artboard behind the gallery. */
+.lab-gallery-layer:has([data-blend]){z-index:auto}
+.lab-gallery-layer:has([data-blend]) :is(.lab-gallery-photo,figcaption,.lab-gallery-overlay){z-index:2}
+.lab-gallery-photo[data-blend=multiply]{mix-blend-mode:multiply}
+.lab-gallery-photo[data-blend=screen]{mix-blend-mode:screen}
 .lab-gallery-layer img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
 .lab-gallery-photo[data-crop]>img{position:absolute;display:block;max-width:none;max-height:none;object-fit:fill}
 .lab-gallery-overlay,.lab-gallery-resize,.lab-gallery-crop-grid{display:none}
@@ -48,6 +53,8 @@
 .lab-gallery-framing{display:grid;gap:6px;margin-top:10px;container-type:inline-size}
 .lab-gallery-framing[hidden],.lab-gallery-framing [hidden]{display:none!important}
 .lab-gallery-toolbar,.lab-gallery-frame-options{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.lab-gallery-blend{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+.lab-gallery-blend select{width:100%;min-width:0;margin:0}
 .lab-gallery-crop-controls{display:grid;gap:4px;border-top:1px solid var(--mesa-control-line,currentColor);padding-top:5px}
 .lab-gallery-setting{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .lab-gallery-stepper{display:grid;grid-template-columns:36px minmax(3.2em,auto) 36px;align-items:center;justify-content:start}

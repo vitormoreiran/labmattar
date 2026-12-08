@@ -1,4 +1,5 @@
 import {fitBox,vectorTransform,drawFittedImage} from './lab-geometry.mjs';
+import {imageBlendModes} from './lab-gallery-model.mjs';
 const esc=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 async function image(source,imageCache){
   if(!imageCache.has(source))imageCache.set(source,(async()=>{
@@ -36,6 +37,7 @@ export async function sceneCanvas(scene,edge=3840,options={}){
     ctx.save();
     if(op.kind==='rect'){ctx.fillStyle=op.color;ctx.fillRect(op.x,op.y,op.w,op.h);}
     else if(op.kind==='image'){
+      if(imageBlendModes.includes(op.blend))ctx.globalCompositeOperation=op.blend;
       if(op.paint)await op.paint(ctx);
       else {
         const bitmap=await image(op.source,imageCache);
@@ -83,7 +85,10 @@ export function sceneSvg(scene,{motionStills=true,textEntrances=false}={}){
   function element(op){
     if(!motionStills&&op.motionId)return '';
     if(op.kind==='rect')return `<rect x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" fill="${esc(op.color)}"/>`;
-    if(op.kind==='image')return `<image x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" href="${esc(op.source)}" preserveAspectRatio="xMidYMid ${op.fit==='cover'?'slice':'meet'}"/>`;
+    if(op.kind==='image'){
+      const blend=imageBlendModes.includes(op.blend)?` style="mix-blend-mode:${op.blend}"`:'';
+      return `<image x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" href="${esc(op.source)}" preserveAspectRatio="xMidYMid ${op.fit==='cover'?'slice':'meet'}"${blend}/>`;
+    }
     if(op.kind==='vector')return `<g fill="${esc(op.color)}" fill-rule="${op.rule||'nonzero'}">${vectorPath(op)}</g>`;
     if(op.kind==='text')return `<text x="${op.x}" y="${op.y}" font-family="${op.family}" font-weight="300" font-size="${op.size}" letter-spacing="${op.spacing}" fill="${esc(op.color)}">${esc(op.text)}</text>`;
     if(op.kind==='group'){

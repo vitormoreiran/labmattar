@@ -1,6 +1,18 @@
 {
-  "id": "project-7090e0ae-cd04-4412-aedd-c2cd141a29de",
-  "revision": "11",
-  "pages": 117,
-  "sha256": "33e4bbc3e5bd62aec2a27b3a5749be0adf3bd11301957feed545effd2a52ec12"
+  "id": "project-939f919f-7e0d-473b-92fb-c0662ed76437",
+  "revision": "3",
+  "pages": 40,
+  "images": 79,
+  "sha256": "e4bdec02dd74a4aebcbae5644b86767c863e386801641b2ec2ab94d5cc7d0888",
+  "actPages": [
+    "cpc-v2-08",
+    "cpc-v2-12",
+    "cpc-v2-15",
+    "cpc-v2-18",
+    "cpc-v2-22",
+    "cpc-v2-26",
+    "cpc-v2-28",
+    "cpc-v2-31",
+    "cpc-v2-34"
+  ]
 }

@@ -84,10 +84,18 @@ if(published){
     const deck=record.document;
     assert.equal(createHash('sha256').update(JSON.stringify(deck)).digest('hex'),release.sha256,'O conteúdo não corresponde à revisão conferida');
     assert.equal(deck.pages.length,release.pages);
-    assert.equal(deck.imageAssets.length,121);
-    const black=deck.pages.filter(page=>page.id.startsWith('cpc-prato-'));
-    assert.equal(black.length,9);
-    assert.ok(black.every(page=>page.chapter&&page.composition.pages[0].surface.color==='black-pure'));
+    assert.equal(deck.imageAssets.length,release.images);
+    const occurrences=deck.pages.flatMap(page=>page.gallery?.items??[]);
+    assert.equal(occurrences.length,release.images);
+    assert.deepEqual(new Set(occurrences.map(item=>item.assetId)),new Set(deck.imageAssets.map(asset=>asset.id)));
+    const acts=deck.pages.filter(page=>release.actPages.includes(page.id));
+    assert.equal(acts.length,9);
+    assert.deepEqual(acts.map(page=>page.id),release.actPages);
+    assert.equal(new Set(acts.map(page=>page.chapter)).size,9);
+    for(const [index,act] of acts.entries()){
+      const number=String(index+1).padStart(2,'0');
+      assert.ok(act.chapter&&act.composition.pages[0].text.subtitle?.value.startsWith('ATO '+number+' / 09'));
+    }
     const page=await context.newPage();
     await page.goto(base+'/compor.html?studio=1&embedded=mesa&thumbnail=1#laboratorio',{waitUntil:'domcontentloaded',timeout:60_000});
     await page.waitForFunction(()=>window.LabPages?.load&&window.LabRenderer?.capture,{},{timeout:45_000});
@@ -104,14 +112,14 @@ if(published){
       });
     }finally{clearInterval(progress);}
     const check=await context.newPage();
-    await check.goto(artifact.url+'#cpc-prato-03',{waitUntil:'domcontentloaded',timeout:80_000});
+    await check.goto(artifact.url+'#'+acts[2].id,{waitUntil:'domcontentloaded',timeout:80_000});
     const summary=check.getByRole('button',{name:'Sumário',exact:true});
     await summary.click();
     const index=check.getByRole('dialog',{name:'Sumário da apresentação'});
     assert.equal(await index.locator('li button').count(),new Set(deck.pages.map(p=>p.chapter)).size);
-    assert.equal(await index.getByRole('button',{name:/Sonho Real/}).getAttribute('aria-current'),'page');
-    await index.getByRole('button',{name:/Ar de preces/}).click();
-    const sectionStart=deck.pages.findIndex(p=>p.id==='cpc-prato-04')+1;
+    assert.equal(await index.getByRole('button',{name:acts[2].chapter,exact:true}).getAttribute('aria-current'),'page');
+    await index.getByRole('button',{name:acts[3].chapter,exact:true}).click();
+    const sectionStart=deck.pages.findIndex(page=>page.id===acts[3].id)+1;
     assert.equal(await check.locator('#page-count').textContent(),sectionStart+' / '+deck.pages.length);
     const {page:html,assets}=separateMedia(artifact.html.replace('</head>',()=>stamp+sourceStamp+'<meta name="robots" content="noindex, nofollow"></head>'));
     await install(html,assets);

@@ -200,6 +200,11 @@ body.lm-studio-open #laboratorio .lm-lab-mini-actions:has(#labSaveState[data-sta
   max-width:100%;
 }
 .lm-lab-main-copy .lm-lab-body{margin-inline:0!important}
+.lm-lab-board[data-reading-ruler] .lm-lab-main-copy{
+  margin-inline-start:calc(var(--lab-reading-inset) - var(--lab-page-inset));
+  width:calc((100cqw - 2 * var(--lab-reading-inset)) * var(--lab-reading-width-factor));
+  max-width:none;
+}
 .lm-lab-m-photo{
   left:var(--lab-m-x)!important;
   top:var(--lab-m-y)!important;

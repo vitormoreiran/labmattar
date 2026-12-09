@@ -219,6 +219,7 @@
       .map(({label,value})=>({label:label.replace(/[\r\n]+/g," ").slice(0,48),value:value.replace(/[\r\n]+/g," ").slice(0,120)}));
     if(data.photoContrast===undefined)result.photoContrast=20;
     if(Number.isFinite(data.photoZoom))result.photoZoom=Math.max(100,Math.min(200,data.photoZoom));
+    if(Number.isFinite(data.textInset))result.textInset=Math.max(4,Math.min(16,data.textInset));
     // M antigo expandido não tinha escala editável; conservar sua aparência ao migrar.
     if(data.mContinuousVersion!==1&&result.mPresentation==='completo'){
       result.mScale=200;
@@ -518,6 +519,10 @@
     board.dataset.mText="false";
     board.style.setProperty("--lab-pad",state.margin+"%");
     board.style.setProperty("--lab-text-width",state.textWidth+"%");
+    board.toggleAttribute("data-reading-ruler",state.textInset!==undefined);
+    board.style.setProperty("--lab-reading-inset",(state.textInset??state.margin)+"cqw");
+    board.style.setProperty("--lab-page-inset",state.margin+"cqw");
+    board.style.setProperty("--lab-reading-width-factor",String(state.textWidth/100));
     board.style.setProperty("--lab-m-size",state.mScale+"%");
     board.style.setProperty("--lab-m-scale-factor",String(state.mScale/200));
     board.style.setProperty("--lab-m-element-fraction",String(state.mScale/199));
@@ -597,6 +602,8 @@
   });
   window.LabProductionBridge={
     snapshot:()=>({state:JSON.parse(JSON.stringify(state)),photoCatalog:{...photos}}),
+    alignReading:()=>alignTextBlock(),
+    previewReading:position=>{alignTextBlock(position);syncSolidContrast();},
     updatePhotoZoom:value=>{
       if(!Number.isFinite(value)||window.LabPages?.isBusy())return;
       state.photoZoom=Math.max(100,Math.min(200,value));
@@ -712,6 +719,10 @@
     const requested=parseFloat(getComputedStyle(title).fontSize)||36;
     const sideRoom=Math.max(.5,board.getBoundingClientRect().width*.001);
     const safe=reading.getBoundingClientRect();
+    const surface=board.getBoundingClientRect();
+    const inset=state.textInset===undefined?null:surface.width*state.textInset/100;
+    const left=inset===null?safe.left:surface.left+inset;
+    const right=inset===null?safe.right:surface.right-inset;
     const column=copyArea.getBoundingClientRect();
     const kickerRect=kicker.getBoundingClientRect();
     const footerRect=footer.getBoundingClientRect();
@@ -725,7 +736,7 @@
     if(ok){
       const gutter=safe.width*.012;
       ok=kickerRect.top>=safe.top-sideRoom&&footerRect.bottom<=safe.bottom+sideRoom&&
-        column.left>=safe.left-sideRoom&&column.right<=safe.right+sideRoom&&
+        column.left>=left-sideRoom&&column.right<=right+sideRoom&&
         column.top>=Math.max(safe.top,kickerRect.bottom)+gutter-sideRoom&&
         column.bottom<=Math.min(safe.bottom,footerRect.top)-gutter+sideRoom&&
         title.scrollWidth<=title.clientWidth+1.5;
@@ -734,14 +745,14 @@
       if(item.scrollWidth>item.clientWidth+1.5)ok=false;
       for(const rect of rects(item)){
         if(rect.left<column.left-sideRoom||rect.right>column.right+sideRoom||
-           rect.left<safe.left-sideRoom||rect.right>safe.right+sideRoom||
+           rect.left<left-sideRoom||rect.right>right+sideRoom||
            rect.top<safe.top-sideRoom||rect.bottom>safe.bottom+sideRoom)ok=false;
       }
     }
     for(const block of [subtitle,body].filter(el=>!el.hidden&&el.getClientRects().length)){
       const b=block.getBoundingClientRect();
       if(textExceedsColumn(block)||
-         b.left<safe.left-sideRoom||b.right>safe.right+sideRoom||
+         b.left<left-sideRoom||b.right>right+sideRoom||
          b.top<safe.top-sideRoom||b.bottom>safe.bottom+sideRoom||
          b.bottom>footerRect.top-2)ok=false;
     }
@@ -830,12 +841,12 @@
     }
   }
 
-  function alignTextBlock(){
+  function alignTextBlock(position=state.textPositionY){
     const reading=by('labReading'),copy=reading.querySelector('.lm-lab-main-copy');
     // Relative positioning moves the whole title/body group. Its typography,
     // line spacing, width and gap are untouched, and 50% preserves the layout.
     const room=Math.max(0,reading.clientHeight-copy.offsetHeight);
-    copy.style.top=((state.textPositionY/100-.5)*room)+'px';
+    copy.style.top=((position/100-.5)*room)+'px';
   }
 
   function syncSolidContrast(){
@@ -1665,7 +1676,7 @@
       if(id==="labFormat"&&state.format!==previousFormat){
         rememberedReadingWidths.set(previousFormat,previousWidth);
         rememberMScale(previousFormat,previousMScale);
-        state.textWidth=rememberedReadingWidths.has(state.format)?
+        if(state.textInset===undefined)state.textWidth=rememberedReadingWidths.has(state.format)?
           rememberedReadingWidths.get(state.format):formatReadingWidths[state.format];
         if(!mesaPhotoPicker||state.mPresentation!=="completo")
           state.mScale=rememberedMScales.get(state.format)??Math.min(previousMScale,maxMScale(state.format));

@@ -160,11 +160,14 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   gallery.items.splice(target,0,gallery.items.splice(index,1)[0]);
   return update(gallery);
  }
+ function hasReading(state){
+  return Boolean(state?.title?.trim()||state?.subtitle?.trim()||
+    (state?.bodyMode==='visivel'&&(state.body?.trim()||state.bodyFields?.length)));
+ }
  function cells(width=board.offsetWidth,height=board.offsetHeight){
   const {gallery}=getState(),reading=board.querySelector('#labCopy'),state=getState().state;
-  const hasText=Boolean(state?.title?.trim()||(state?.bodyMode==='visivel'&&state.body?.trim()));
   const rect=board.getBoundingClientRect(),copy=reading?.getBoundingClientRect(),zoom=rect.width/board.offsetWidth||1;
-  const text=hasText&&copy?{x:(copy.x-rect.x)/zoom,y:(copy.y-rect.y)/zoom,w:copy.width/zoom,h:copy.height/zoom}:null;
+  const text=hasReading(state)&&copy?{x:(copy.x-rect.x)/zoom,y:(copy.y-rect.y)/zoom,w:copy.width/zoom,h:copy.height/zoom}:null;
   const gap=height*.025;let top=Math.max(height*.2,width*(state?.margin??8)/100),bottom=height-top;
   for(const slot of board.querySelectorAll('#labSignatureLayer [data-corner]')){
    const box=slot.getBoundingClientRect();if(!box.width||!box.height)continue;
@@ -279,15 +282,18 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  let positionedPageId;
  function renderedRegion(pageId){
   if(positionedPageId!==pageId)return undefined;
-  const cell=positionedCells.values().next().value;
+  return normalizedRegion(positionedCells.values().next().value);
+ }
+ function normalizedRegion(cell){
   if(!cell)return undefined;
   const {region,page}=cell;
   return {x:region.x/page.w,y:region.y/page.h,w:region.w/page.w,h:region.h/page.h};
  }
  function position(){
+  if(board.hasAttribute('data-mesa-dragging-copy'))return;
   const state=getState();layer.hidden=!state.gallery;
   layer.dataset.captionPlacement=state.gallery?.captionPlacement||'side';
-  board.dataset.galleryOnly=String(Boolean(state.gallery)&&!state.state?.title?.trim()&&!(state.state?.bodyMode==='visivel'&&state.state?.body?.trim()));
+  board.dataset.galleryOnly=String(Boolean(state.gallery)&&!hasReading(state.state));
   positionedCells.clear();
   positionedPageId=state.pageId;
   if(!state.gallery){
@@ -446,7 +452,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   requestAnimationFrame(position);
  }).observe(board,{attributes:true,attributeFilter:['data-format','style','data-mesa-image-layout']});
  render();
- return {render,renderedRegion,select(id){select(id);position();},async capture(width,height,{forReview=false}={}){
+ return {render,renderedRegion,measureRegion(){return normalizedRegion(cells()[0]);},select(id){select(id);position();},async capture(width,height,{forReview=false}={}){
   render();if(status.dataset.state==='error')throw Error(status.textContent);
   const assets=lookup(),items=[];
   for(const cell of cells(width,height)){

@@ -104,8 +104,10 @@ export function createStoryTemplate({state,photoCatalog,name='Nova apresentaçã
 }
 export function syncStoryReading(pages,current,story,photoCatalog){
  if(!story)return pages;const topic=story.topics.find(item=>item.pageIds.includes(pages[current].id));if(!topic)return pages;const source=stateOf(pages[current],photoCatalog);
+ const shared=['type','inkColor','autoInkVersion'];
+ if(source.textInset===undefined)shared.push('margin','textWidth','titleScale');
  return pages.map(page=>{if(!topic.pageIds.includes(page.id)||page.id===pages[current].id)return page;const state=stateOf(page,photoCatalog),next=clone(page);
-  for(const key of ['margin','textWidth','textPositionY','type','titleScale','inkColor','autoInkVersion'])state[key]=source[key];
+  for(const key of shared)state[key]=source[key];
   next.composition=createProductionDocument({state,photoCatalog,maxEdge:page.composition.output.maxEdge});return next;
  });
 }

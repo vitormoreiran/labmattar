@@ -39,6 +39,49 @@ function readingGeometry(page){
   const {reading,text:{title,subtitle,body}}=page.composition.pages[0];
   return JSON.stringify([reading,title,subtitle,body]);
 }
+function readingRuler(){
+  const page=pages.find(page=>page.composition.pages[0].reading.insetPercent!==undefined);
+  if(!page)return null;
+  const {reading,text}=page.composition.pages[0];
+  return {inset:reading.insetPercent,width:reading.widthPercent,scale:text.title.scalePercent};
+}
+function withReadingRuler(page,{inset,width,scale}){
+  const native=page.composition.pages[0];
+  if(native.reading.insetPercent===inset&&native.reading.widthPercent===width&&native.text.title.scalePercent===scale)return page;
+  const updated={...native,reading:{...native.reading,insetPercent:inset,widthPercent:width},
+    text:{...native.text,title:{...native.text.title,scalePercent:scale}}};
+  return {...page,composition:{...page.composition,pages:[updated]}};
+}
+async function applyReadingRuler(ruler){
+  if(!mesaGalleryEditor||deliveryBusy())return false;
+  const {inset,width,scale}=ruler;
+  if(![inset,width,scale].every(Number.isFinite)||inset<4||inset>16||width<40||width>100||scale<70||scale>140)
+    throw Error('Confira os valores da régua da apresentação.');
+  commit();
+  const original=current,previous=pages,context=bridge().snapshot();
+  const updated=pages.map(page=>withReadingRuler(page,ruler));
+  switching=true;
+  try{
+    await document.fonts.ready;
+    for(const [index,page] of previous.entries()){
+      if(page===updated[index]||!page.gallery||page.gallery.region)continue;
+      current=index;
+      bridge().restore(verifyRoundTrip(page.composition,privatePhotoCatalog(page.composition,context.photoCatalog)));
+      bridge().alignReading();
+      const region=galleryEditor.measureRegion();
+      if(region)updated[index].gallery={...page.gallery,region};
+    }
+    current=original;
+    bridge().restore(verifyRoundTrip(updated[current].composition,privatePhotoCatalog(updated[current].composition,context.photoCatalog)));
+    pages=updated;
+  }catch(error){
+    current=original;
+    bridge().restore(context.state);
+    throw error;
+  }finally{switching=false;}
+  commit();
+  return true;
+}
 function commit(){
   if(switching||busy||!pages.length)return {deferred:true};
   clearTimeout(timer);if(sections)syncSectionBackground();
@@ -299,6 +342,8 @@ async function switchPage(index,{capture=true}={}){
   if(busy||index<0||index>=pages.length)return;
   if(capture)commit();switching=true;
   try{
+    const ruler=readingRuler();
+    if(ruler)pages[index]=withReadingRuler(pages[index],ruler);
     current=index;const base=bridge().snapshot().photoCatalog;
     const photoCatalog=privatePhotoCatalog(pages[current].composition,base);registerPhotos(photoCatalog);
     bridge().restore(verifyRoundTrip(pages[current].composition,photoCatalog));
@@ -833,6 +878,7 @@ async function init(){
     persist:commit,backupBeforeReset,undoReset,reloadMotionCatalog:loadMotionCatalog,
     snapshot:()=>({document:copy(sequenceDocument(name,pages,sections,documentSignature,imageAssets,story)),currentPageId:pages[current]?.id,busy:deliveryBusy()}),
     selectPage:id=>switchPage(pages.findIndex(page=>page.id===id)),
+    readingRuler,applyReadingRuler,
     pageNumber:()=>current+1,
     workspace:setWorkspaceView,thumbnail:deskThumbnail,isBusy:deliveryBusy,
     selectGalleryImage:id=>galleryEditor?.select(id),

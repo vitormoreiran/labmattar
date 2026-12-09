@@ -121,6 +121,7 @@ function captureState(state,photoCatalog){
     marker:text(state.marker,40,"marcadores"),
     markerFocus:enumValue(state.markerFocus??"blur",CHOICES.markerFocus,"nitidez dos marcadores"),
     textWidth:bounded(state.textWidth,40,100,"largura de leitura"),
+    ...(state.textInset===undefined?{}:{textInset:bounded(state.textInset,4,16,"recuo da régua de leitura")}),
     textPositionY:bounded(state.textPositionY??50,0,100,"posição vertical do texto"),
     titleScale:bounded(state.titleScale,70,140,"escala do título"),
     type:enumValue(state.type,CHOICES.type,"tratamento do título"),
@@ -179,7 +180,8 @@ export function createProductionDocument({state,photoCatalog,maxEdge=3840}){
     pages:[{
       id:"page-1",
       surface:{format:s.format,color:s.color,background:s.background,guides:s.guides,marginPercent:s.margin},
-      reading:{widthPercent:s.textWidth,positionYPercent:s.textPositionY},
+      reading:{widthPercent:s.textWidth,positionYPercent:s.textPositionY,
+        ...(s.textInset===undefined?{}:{insetPercent:s.textInset})},
       text:{
         inkColor:s.inkColor,autoInkVersion:s.autoInkVersion,
         title:{role:"title",value:s.title,treatment:s.type,scalePercent:s.titleScale,wordFonts:s.titleFonts},
@@ -216,6 +218,7 @@ export function readProductionDocument(doc,photoCatalog){
   const state={
     format:page.surface.format,color:page.surface.color,inkColor:t.inkColor??"auto",autoInkVersion:t.autoInkVersion??1,photoContrast:media.photoContrastPercent??20,photoEffect:media.photoEffect??"auto",photoBlur:media.photoBlurPercent??50,photoGlass:media.photoGlassPercent??50,margin:page.surface.marginPercent,
     guides:page.surface.guides,marker:m.marker,markerFocus:m.markerFocus??"blur",textWidth:page.reading?.widthPercent,textPositionY:page.reading?.positionYPercent??50,
+    ...(page.reading?.insetPercent===undefined?{}:{textInset:page.reading.insetPercent}),
     titleScale:t.title?.scalePercent,titleFonts:t.title?.wordFonts??[],type:t.title?.treatment,background:page.surface.background,
     mContent:m.content,mPresentation:m.presentation,mContinuousVersion:m.continuousVersion===1?1:undefined,photo:media.photoKey,mScale:m.scalePercent,mPositionY:m.positionYPercent??50,mExpandedPositionY:m.expandedPositionYPercent??50,mCaption:m.caption??"",
     focusX:media.focalPoint?.x,focusY:media.focalPoint?.y,photoZoom:media.photoZoomPercent,symbol:m.legacySymbol,

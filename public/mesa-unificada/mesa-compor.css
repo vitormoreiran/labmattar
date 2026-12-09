@@ -879,3 +879,21 @@ body[data-mesa-compor] #labAcervoDialog :is(button:not(:disabled),a[href]):focus
 body[data-mesa-compor] #labAcervoDialog :is(.lm-acervo-portfolio-link,.lm-acervo-setup a) {
   color:var(--mesa-control-text) !important;
 }
+.mesa-copy-drag{
+  position:absolute;inset-inline-start:0;bottom:100%;z-index:2;
+  display:grid;place-items:center;width:26px;height:26px;padding:0;
+  color:var(--mesa-control-ink,#171715);background:var(--mesa-work-paper,#f6f4ef);
+  border:1px solid currentColor;border-radius:2px;line-height:1;
+  font:600 15px/1 system-ui;cursor:ns-resize;touch-action:none;pointer-events:auto;
+  opacity:0;
+}
+.mesa-copy-drag[hidden],.lm-lab-solid-contrast .mesa-copy-drag{display:none}
+#labCopy:is(:hover,:focus-within) .mesa-copy-drag,
+.mesa-copy-drag:is(:hover,:focus-visible),[data-mesa-dragging-copy] .mesa-copy-drag{opacity:1}
+.mesa-copy-vertical-guides{
+  position:absolute;z-index:7;pointer-events:none;box-sizing:border-box;
+  border:1px solid #7296d0;
+}
+.mesa-copy-vertical-guides::after{
+  content:"";position:absolute;inset:50% 0 auto;border-top:1px dashed #7296d0;
+}

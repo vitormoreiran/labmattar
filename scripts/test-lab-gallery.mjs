@@ -21,3 +21,18 @@ test('texto não é coberto pela galeria e legendas mantêm sua redação',()=>{
  const text={x:100,y:220,w:500,h:250};for(const cell of galleryCells(gallery,1280,720,{text})){const overlaps=cell.x<text.x+text.w&&cell.x+cell.w>text.x&&cell.y<text.y+text.h&&cell.y+cell.h>text.y;assert(!overlaps);}
  const html=galleryMarkup(gallery,[asset]);assert.equal((html.match(/<figure /g)||[]).length,2);assert(html.includes('ATO 1: UTOPIA'));assert(html.includes('data-source-image="pdf-936120-image-1"'));
 });
+test('uma região salva preserva os quadros da galeria ao mover o texto',()=>{
+ const width=1280,height=720;
+ const original=galleryCells(gallery,width,height,{text:{x:100,y:140,w:700,h:180}});
+ const {x,y,w,h}=original[0].region;
+ const region={x:x/width,y:y/height,w:w/width,h:h/height};
+ const text={x:100,y:355,w:940,h:180};
+ assert.notDeepEqual(galleryCells(gallery,width,height,{text}),original);
+ const saved=normalizeGallery(JSON.parse(JSON.stringify({...gallery,region})),[asset]);
+ const cells=galleryCells(saved,width,height,{text});
+ assert.deepEqual(cells,galleryCells(saved,width,height));
+ for(const [index,cell] of cells.entries()){
+  for(const key of ['x','y','w','h'])assert.ok(Math.abs(cell[key]-original[index][key])<1e-8);
+ }
+ assert.throws(()=>normalizeGallery({...gallery,region:{...region,w:1}},[asset]),/área da galeria/);
+});

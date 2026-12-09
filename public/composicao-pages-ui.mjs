@@ -35,10 +35,22 @@ function nativePage(id=uid('page'),pageName='Página 1',motions=[],clips=[],back
   const result=createPage({id,name:pageName,state,photoCatalog,maxEdge:Number(by('labExportSize').value),motions,clips,backgroundVideo,gallery});
   if(sections)result.sectionId=pages[current]?.sectionId||sections[0].id;return result;
 }
+function readingGeometry(page){
+  const {reading,text:{title,subtitle,body}}=page.composition.pages[0];
+  return JSON.stringify([reading,title,subtitle,body]);
+}
 function commit(){
   if(switching||busy||!pages.length)return {deferred:true};
-  clearTimeout(timer);if(sections)syncSectionBackground();const old=pages[current];pages[current]=nativePage(old.id,old.name,old.motions,old.clips||[],old.backgroundVideo||null,old.gallery||null);
-  if(old.chapter)pages[current].chapter=old.chapter;
+  clearTimeout(timer);if(sections)syncSectionBackground();
+  const old=pages[current],next=nativePage(old.id,old.name,old.motions,old.clips||[],old.backgroundVideo||null,old.gallery||null);
+  // Keep the gallery rendered on this page in place before applying a text edit.
+  if(mesaGalleryEditor&&next.gallery&&!next.gallery.region&&
+    old.composition.pages[0].surface.format===next.composition.pages[0].surface.format&&readingGeometry(old)!==readingGeometry(next)){
+    const region=galleryEditor?.renderedRegion(old.id);
+    if(region)next.gallery.region=region;
+  }
+  if(old.chapter)next.chapter=old.chapter;
+  pages[current]=next;
   pages=syncStoryReading(pages,current,story,bridge().snapshot().photoCatalog);
   pages=applyDocumentSignature(pages,documentSignature,bridge().snapshot().photoCatalog);
   const result=usesLocalDraft?persistProjectDraft(localStorage,key,{document:sequenceDocument(name,pages,sections,documentSignature,imageAssets,story),current,enabled}):{ok:true,message:''};

@@ -29,8 +29,13 @@ export function normalizeImageAssets(value=[]){
 }
 export function normalizeGallery(value,assets){
  if(value===undefined||value===null)return null;
- check(keys(value,['columns','items','captionPlacement'])&&Number.isInteger(value.columns)&&value.columns>=1&&value.columns<=5,'colunas');
+ check(keys(value,['columns','items','captionPlacement','region'])&&Number.isInteger(value.columns)&&value.columns>=1&&value.columns<=5,'colunas');
  check(value.captionPlacement===undefined||value.captionPlacement==='below','posição da legenda');
+ if(value.region!==undefined){
+  const {region}=value;
+  check(keys(region,['x','y','w','h'])&&['x','y','w','h'].every(key=>Number.isFinite(region[key]))&&
+   region.x>=0&&region.y>=0&&region.w>0&&region.h>0&&region.x+region.w<=1+1e-9&&region.y+region.h<=1+1e-9,'área da galeria');
+ }
  check(Array.isArray(value.items)&&value.items.length>0&&value.items.length<=12,'quantidade na página');
  const ids=new Set(),known=new Set(assets.map(asset=>asset.id));
  const items=value.items.map(item=>{
@@ -43,15 +48,21 @@ export function normalizeGallery(value,assets){
   return {id:item.id,assetId:item.assetId,caption:item.caption,...(item.sourceId!==undefined?{sourceId:item.sourceId}:{}),
     ...(frame?{frame}:{}),...(item.blend?{blend:item.blend}:{})};
  });
- return {columns:value.columns,items,...(value.captionPlacement?{captionPlacement:value.captionPlacement}:{})};
+ return {columns:value.columns,items,...(value.captionPlacement?{captionPlacement:value.captionPlacement}:{}),
+   ...(value.region?{region:{...value.region}}:{})};
 }
 export function galleryCells(gallery,width,height,{margin=8,text=null,top=null,bottom=null,captionLineHeight=18*width/1280}={}){
  if(!gallery)return [];
  const pad=width*margin/100,gap=width*14/1280;
  const start=top??Math.max(height*.2,pad),end=bottom??height-Math.max(height*.2,pad);
  let region={x:pad,y:start,w:width-2*pad,h:end-start};
- check(region.w>0&&region.h>=60,'espaço disponível na página');
- if(text&&text.w>0&&text.h>0){
+ if(gallery.region){
+  const {x,y,w,h}=gallery.region;
+  region={x:x*width,y:y*height,w:w*width,h:h*height};
+ }else{
+  check(region.w>0&&region.h>=60,'espaço disponível na página');
+ }
+ if(!gallery.region&&text&&text.w>0&&text.h>0){
   const right=region.x+region.w,bottom=region.y+region.h;
   const options=[
    {x:text.x+text.w+gap,y:region.y,w:right-text.x-text.w-gap,h:region.h},

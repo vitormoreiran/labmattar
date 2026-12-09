@@ -1,5 +1,5 @@
 import { relativeIndex, sortable, sortGrip } from './mesa-unificada/mesa-sort.mjs';
-import {galleryCells,placedImage,placeImageOnPage,imageFrameDefaults,imageNotchPath,imageBlendModes} from './lab-gallery-model.mjs';
+import {galleryCells,placedImage,placeImageOnPage,imageFrameDefaults,imageNotchPath,imageBlendModes,imageCornerRadius} from './lab-gallery-model.mjs';
 const element=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);if(text!==undefined)node.textContent=text;return node;};
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function installGalleryEditor({board,container,getState,onChange,onError,editFrames=false}){
@@ -23,6 +23,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  const toolbar=element('div',{id:'labGalleryActions',class:'lab-gallery-toolbar'});
  const formats=element('div',{class:'lab-gallery-formats',role:'group','aria-label':'Proporção do quadro'});
  const notch=element('input',{type:'checkbox'});
+ const rounded=element('input',{type:'checkbox'});
  const blend=element('select',{id:'labGalleryBlend'});
  const cropControls=element('div',{class:'lab-gallery-crop-controls',id:'labGalleryCrop'});
  let editMode='position';
@@ -71,6 +72,9 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   const notchLabel=element('label',{class:'lab-gallery-notch-toggle'});
   notchLabel.append(notch,document.createTextNode('Entalhes do M'));
   notch.onchange=()=>changeFrame({notches:notch.checked});
+  const roundedLabel=element('label',{class:'lab-gallery-notch-toggle'});
+  roundedLabel.append(rounded,document.createTextNode('Cantos arredondados'));
+  rounded.onchange=()=>changeFrame({rounded:rounded.checked});
   reset.className='lab-gallery-reset';
   center.className='lab-gallery-reset';
   const zoomStepper=element('div',{class:'lab-gallery-stepper',role:'group','aria-label':'Aproximação dentro do quadro'});
@@ -90,7 +94,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   const blendControl=element('label',{class:'lab-gallery-blend',for:blend.id});
   blendControl.append(element('span',{},'Mesclagem'),blend);
   const frameOptions=element('div',{class:'lab-gallery-frame-options'});
-  frameOptions.append(notchLabel,reset);
+  frameOptions.append(notchLabel,roundedLabel,reset);
   frameEditor.append(toolbar,formats,frameOptions,blendControl,cropControls);
   tools.append(frameEditor);
   setMode('position');
@@ -125,6 +129,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  function syncFrameControls(frame){
   for(const button of formats.children)button.setAttribute('aria-pressed',String(button.dataset.format===frame.format));
   notch.checked=frame.notches;
+  rounded.checked=Boolean(frame.rounded);
   reset.hidden=!frame.x&&!frame.y;
   center.hidden=Math.abs(frame.focusX-50)<.01&&Math.abs(frame.focusY-50)<.01;
   const zoom=frame.zoom??100;
@@ -139,6 +144,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  }
  function fitImage(viewport,img,asset,frame,w,h){
   viewport.style.clipPath=frame?.notches?'path(evenodd, "'+imageNotchPath(w,h)+'")':'';
+  viewport.style.borderRadius=frame?.rounded?imageCornerRadius(w,h)+'px':'';
   viewport.toggleAttribute('data-crop',Boolean(frame));
   if(!frame){img.removeAttribute('style');return;}
   const source=sourceBox(asset,frame,w,h);
@@ -463,6 +469,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
     const canvas=document.createElement('canvas'),factor=1920/Math.max(width,height);
     canvas.width=Math.max(1,Math.round(w*factor));canvas.height=Math.max(1,Math.round(h*factor));
     const ctx=canvas.getContext('2d');ctx.scale(canvas.width/w,canvas.height/h);ctx.imageSmoothingQuality='high';
+    if(frame.rounded){ctx.beginPath();ctx.roundRect(0,0,w,h,imageCornerRadius(w,h));ctx.clip();}
     if(frame.notches)ctx.clip(new Path2D(imageNotchPath(w,h)),'evenodd');
     const draw=sourceBox(asset,frame,w,h);
     ctx.drawImage(img,draw.x,draw.y,draw.w,draw.h);

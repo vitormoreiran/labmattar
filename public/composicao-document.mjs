@@ -118,6 +118,7 @@ function captureState(state,photoCatalog){
     ...(state.photoZoom!==undefined&&state.photoZoom!==100?{photoZoom:bounded(state.photoZoom,100,200,"ampliação da fotografia")}:{}),
     margin:bounded(state.margin,4,16,"margem"),
     guides:enumValue(state.guides,CHOICES.guides,"guias"),
+    ...(state.hideSignature===true?{hideSignature:true}:{}),
     marker:text(state.marker,40,"marcadores"),
     markerFocus:enumValue(state.markerFocus??"blur",CHOICES.markerFocus,"nitidez dos marcadores"),
     textWidth:bounded(state.textWidth,40,100,"largura de leitura"),
@@ -181,7 +182,8 @@ export function createProductionDocument({state,photoCatalog,maxEdge=3840}){
     identity:{id:"LABMATTAR",textRoles:s.subtitle?["title","subtitle","body","detail"]:["title","body","detail"],mMaskAssetId:"identity:m-mask"},
     pages:[{
       id:"page-1",
-      surface:{format:s.format,color:s.color,background:s.background,guides:s.guides,marginPercent:s.margin},
+      surface:{format:s.format,color:s.color,background:s.background,guides:s.guides,marginPercent:s.margin,
+        ...(s.hideSignature?{hideSignature:true}:{})},
       reading:{widthPercent:s.textWidth,positionYPercent:s.textPositionY,
         ...(s.textInset===undefined?{}:{insetPercent:s.textInset}),...(s.textAlign?{alignment:s.textAlign}:{})},
       text:{
@@ -221,6 +223,7 @@ export function readProductionDocument(doc,photoCatalog){
   const state={
     format:page.surface.format,color:page.surface.color,inkColor:t.inkColor??"auto",autoInkVersion:t.autoInkVersion??1,photoContrast:media.photoContrastPercent??20,photoEffect:media.photoEffect??"auto",photoBlur:media.photoBlurPercent??50,photoGlass:media.photoGlassPercent??50,margin:page.surface.marginPercent,
     guides:page.surface.guides,marker:m.marker,markerFocus:m.markerFocus??"blur",textWidth:page.reading?.widthPercent,textPositionY:page.reading?.positionYPercent??50,
+    ...(page.surface.hideSignature===undefined?{}:{hideSignature:page.surface.hideSignature}),
     ...(page.reading?.insetPercent===undefined?{}:{textInset:page.reading.insetPercent}),
     ...(page.reading?.alignment===undefined?{}:{textAlign:page.reading.alignment}),
     titleScale:t.title?.scalePercent,titleFonts:t.title?.wordFonts??[],type:t.title?.treatment,background:page.surface.background,

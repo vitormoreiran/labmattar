@@ -118,6 +118,12 @@ export function installMesaCompor(host,setInspectorOpen) {
   const signatureModels = disclosure('Modelos de assinatura',signaturePresets);
   signatureControls.append(signatureModels,cornerControls);
   signatureControls.prepend(make('p','Os ajustes de assinatura valem para todas as páginas.','mesa-document-help'));
+  const showSignature=make('input');
+  showSignature.type='checkbox';
+  const showSignatureLabel=make('label','','mesa-document-number');
+  showSignatureLabel.append(showSignature,doc.createTextNode('Mostrar assinatura nesta página'));
+  signatureControls.prepend(showSignatureLabel);
+  showSignature.addEventListener('change',()=>host.LabProductionBridge.setSignatureVisible(showSignature.checked));
   function selectOccupiedCorner(){
     const map = signatureControls.querySelector('.lm-signature-map');
     const active = map.querySelector('[aria-pressed="true"]');
@@ -408,6 +414,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   }));
   function syncDocumentControls() {
     const {state} = host.LabProductionBridge.snapshot();
+    showSignature.checked=state.hideSignature!==true;
     const entries = state.bodyFields || [];
     const bodyVisible = state.bodyMode==='visivel';
     dragCopy.hidden=!(state.title.trim()||state.subtitle?.trim()||state.readingDetail||bodyVisible&&(state.body.trim()||entries.length));

@@ -8,13 +8,14 @@ export const imageFrameDefaults=Object.freeze({x:0,y:0,scale:100,format:'origina
 const frameRatios={horizontal:16/9,quadrado:1,vertical:9/16};
 function normalizeImageFrame(frame){
  if(frame===undefined)return undefined;
- check(keys(frame,[...Object.keys(imageFrameDefaults),'placement','zoom']),'campos do enquadramento');
+ check(keys(frame,[...Object.keys(imageFrameDefaults),'placement','zoom','rounded']),'campos do enquadramento');
  const value={...imageFrameDefaults,...frame};
  const valid=(key,min,max)=>Number.isFinite(value[key])&&value[key]>=min&&value[key]<=max;
  check(valid('x',-100,100)&&valid('y',-100,100)&&valid('scale',25,200)&&valid('focusX',0,100)&&valid('focusY',0,100),'posição, escala ou foco');
  check(['original',...Object.keys(frameRatios)].includes(value.format)&&typeof value.notches==='boolean','formato ou entalhes');
  check(value.placement===undefined||value.placement==='page','referência de posição');
  check(value.zoom===undefined||valid('zoom',100,200),'aproximação do recorte');
+ check(value.rounded===undefined||typeof value.rounded==='boolean','cantos arredondados');
  return value;
 }
 export function normalizeImageAssets(value=[]){
@@ -121,9 +122,10 @@ export function placeImageOnPage(cell,asset,frame,{x,y,scale}){
 
 // Coordinates from the official M entalhes and square mask. Both notches
 // are scaled uniformly, using the short side as in the Manual de Identidade.
+export function imageCornerRadius(w,h){return Math.min(w,h)*12.8629558/627;}
 export function imageNotchPath(w,h){
  if(Math.abs(w/h-1)<.0001){
-  const r=w*12.8629558/627,c=w*4.9840544/627;
+  const r=imageCornerRadius(w,h),c=w*4.9840544/627;
   return `M${r} 0H${w-r}C${w-c} 0 ${w} ${c} ${w} ${r}V${h-r}C${w} ${h-c} ${w-c} ${h} ${w-r} ${h}H${r}C${c} ${h} 0 ${h-c} 0 ${h-r}V${r}C0 ${c} ${c} 0 ${r} 0Z`;
  }
  const s=Math.min(w,h)/627;

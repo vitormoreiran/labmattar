@@ -220,6 +220,7 @@
     if(data.photoContrast===undefined)result.photoContrast=20;
     if(Number.isFinite(data.photoZoom))result.photoZoom=Math.max(100,Math.min(200,data.photoZoom));
     if(Number.isFinite(data.textInset))result.textInset=Math.max(4,Math.min(16,data.textInset));
+    if(data.hideSignature===true)result.hideSignature=true;
     if(data.textAlign==="center")result.textAlign="center";
     if(typeof data.readingDetail==="string")result.readingDetail=data.readingDetail.replace(/[\r\n]+/g," ").slice(0,80).trim();
     // M antigo expandido não tinha escala editável; conservar sua aparência ao migrar.
@@ -560,12 +561,13 @@
       if(image.getAttribute("src")!==src)image.src=src;
     }
     syncMarkerMask(markerActive&&effectiveBackground==="photo");
-    mark.hidden=state.symbol==="none";
+    mark.hidden=state.symbol==="none"||state.hideSignature===true;
     const symbolSrc="/identidade/"+state.symbol;
     if(!mark.hidden&&mark.getAttribute("src")!==symbolSrc)mark.src=symbolSrc;
     renderTitle();
     // One canonical signature is assembled separately from the M image mask.
     window.LabSignatureComposer?.render(state.signature);
+    by("labSignatureLayer").hidden=state.hideSignature===true;
     const caption=by("labMCaptionPreview");caption.textContent=state.mCaption;caption.hidden=state.mContent==="off"||state.mPresentation!=="elemento"||!state.mCaption.trim();
     by("labMPositionField").hidden=state.mContent==="off";
     by("labMExpandedPositionField").hidden=true;
@@ -616,6 +618,12 @@
     snapshot:()=>({state:JSON.parse(JSON.stringify(state)),photoCatalog:{...photos}}),
     alignReading:()=>alignTextBlock(),
     previewReading:position=>{alignTextBlock(position);syncSolidContrast();},
+    setSignatureVisible:visible=>{
+      if(typeof visible!=="boolean"||window.LabPages?.isBusy())return;
+      state.hideSignature=!visible;
+      render();
+      save();
+    },
     updateReadingDetail:value=>{
       if(typeof value!=="string"||window.LabPages?.isBusy())return;
       state.readingDetail=value.replace(/[\r\n]+/g," ").slice(0,80).trim();

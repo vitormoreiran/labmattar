@@ -1,9 +1,9 @@
 {
   "id": "project-939f919f-7e0d-473b-92fb-c0662ed76437",
-  "revision": "3",
+  "revision": "5",
   "pages": 40,
-  "images": 79,
-  "sha256": "e4bdec02dd74a4aebcbae5644b86767c863e386801641b2ec2ab94d5cc7d0888",
+  "images": 78,
+  "sha256": "563dd2f905ca78bad41fe178617690f335778ae901a695ca9999761fd6c6a695",
   "actPages": [
     "cpc-v2-08",
     "cpc-v2-12",

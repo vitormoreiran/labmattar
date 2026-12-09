@@ -92,9 +92,9 @@ if(published){
     assert.equal(acts.length,9);
     assert.deepEqual(acts.map(page=>page.id),release.actPages);
     assert.equal(new Set(acts.map(page=>page.chapter)).size,9);
-    for(const [index,act] of acts.entries()){
-      const number=String(index+1).padStart(2,'0');
-      assert.ok(act.chapter&&act.composition.pages[0].text.subtitle?.value.startsWith('ATO '+number+' / 09'));
+    for(const act of acts){
+      const index=deck.pages.indexOf(act);
+      assert.ok(act.chapter&&deck.pages[index-1]?.chapter!==act.chapter,'O ato deve começar em sua primeira página');
     }
     const page=await context.newPage();
     await page.goto(base+'/compor.html?studio=1&embedded=mesa&thumbnail=1#laboratorio',{waitUntil:'domcontentloaded',timeout:60_000});

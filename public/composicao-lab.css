@@ -205,6 +205,12 @@ body.lm-studio-open #laboratorio .lm-lab-mini-actions:has(#labSaveState[data-sta
   width:calc((100cqw - 2 * var(--lab-reading-inset)) * var(--lab-reading-width-factor));
   max-width:none;
 }
+.lm-lab-board[data-centered-reading] .lm-lab-main-copy{
+  align-self:center!important;
+  margin-inline-start:0;
+  text-align:center!important;
+}
+.lm-lab-reading-detail{margin:0 0 calc(-.55 * var(--lab-copy-gap))}
 .lm-lab-m-photo{
   left:var(--lab-m-x)!important;
   top:var(--lab-m-y)!important;

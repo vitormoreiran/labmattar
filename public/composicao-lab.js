@@ -220,6 +220,8 @@
     if(data.photoContrast===undefined)result.photoContrast=20;
     if(Number.isFinite(data.photoZoom))result.photoZoom=Math.max(100,Math.min(200,data.photoZoom));
     if(Number.isFinite(data.textInset))result.textInset=Math.max(4,Math.min(16,data.textInset));
+    if(data.textAlign==="center")result.textAlign="center";
+    if(typeof data.readingDetail==="string")result.readingDetail=data.readingDetail.replace(/[\r\n]+/g," ").slice(0,80).trim();
     // M antigo expandido não tinha escala editável; conservar sua aparência ao migrar.
     if(data.mContinuousVersion!==1&&result.mPresentation==='completo'){
       result.mScale=200;
@@ -253,6 +255,10 @@
   let mScaleRange=null;
   const previewImg=by("labAmbientPhoto"),maskImg=by("labMaskPhoto"),markerImg=by("labMarkerPhoto"),mark=by("labSignature");
   const title=by("labRenderedTitle"),subtitle=by("labRenderedSubtitle"),body=by("labRenderedBody"),copyArea=by("labCopy");
+  const pageDetail=document.createElement("small");
+  pageDetail.className="lm-lab-reading-detail";
+  pageDetail.dataset.lmTextRole="detail";
+  title.before(pageDetail);
   const bodyFields=document.createElement("dl");
   bodyFields.className="lm-lab-body-fields";
   bodyFields.hidden=true;
@@ -462,6 +468,7 @@
   }
   function renderTitle(){
     renderTitleLines();syncTitleWords();
+    renderReadingDetail();
     subtitle.textContent=state.subtitle;
     subtitle.hidden=!state.subtitle.trim();
     body.textContent=state.body;
@@ -471,6 +478,10 @@
     kicker.textContent=state.kicker;
     footerLeft.textContent=state.footerLeft;
     footerRight.textContent=state.footerRight;
+  }
+  function renderReadingDetail(){
+    pageDetail.textContent=state.readingDetail??"";
+    pageDetail.hidden=!pageDetail.textContent;
   }
   function renderBodyFields(){
     bodyFields.hidden=body.hidden||!state.bodyFields?.length;
@@ -520,6 +531,7 @@
     board.style.setProperty("--lab-pad",state.margin+"%");
     board.style.setProperty("--lab-text-width",state.textWidth+"%");
     board.toggleAttribute("data-reading-ruler",state.textInset!==undefined);
+    board.toggleAttribute("data-centered-reading",state.textAlign==="center");
     board.style.setProperty("--lab-reading-inset",(state.textInset??state.margin)+"cqw");
     board.style.setProperty("--lab-page-inset",state.margin+"cqw");
     board.style.setProperty("--lab-reading-width-factor",String(state.textWidth/100));
@@ -604,6 +616,13 @@
     snapshot:()=>({state:JSON.parse(JSON.stringify(state)),photoCatalog:{...photos}}),
     alignReading:()=>alignTextBlock(),
     previewReading:position=>{alignTextBlock(position);syncSolidContrast();},
+    updateReadingDetail:value=>{
+      if(typeof value!=="string"||window.LabPages?.isBusy())return;
+      state.readingDetail=value.replace(/[\r\n]+/g," ").slice(0,80).trim();
+      renderReadingDetail();
+      save();
+      requestMeasurement();
+    },
     updatePhotoZoom:value=>{
       if(!Number.isFinite(value)||window.LabPages?.isBusy())return;
       state.photoZoom=Math.max(100,Math.min(200,value));
@@ -726,7 +745,7 @@
     const column=copyArea.getBoundingClientRect();
     const kickerRect=kicker.getBoundingClientRect();
     const footerRect=footer.getBoundingClientRect();
-    if(!state.title.trim()&&subtitle.hidden&&bodyFields.hidden&&(body.hidden||!state.body.trim())){
+    if(!state.title.trim()&&pageDetail.hidden&&subtitle.hidden&&bodyFields.hidden&&(body.hidden||!state.body.trim())){
       const info=by('labTitleFitInfo');
       if(info){info.dataset.adjusted='false';info.textContent='Sem texto principal visível. Confira a legenda e as identificações na página.';}
       board.dataset.typeFit='natural';
@@ -749,7 +768,7 @@
            rect.top<safe.top-sideRoom||rect.bottom>safe.bottom+sideRoom)ok=false;
       }
     }
-    for(const block of [subtitle,body].filter(el=>!el.hidden&&el.getClientRects().length)){
+    for(const block of [pageDetail,subtitle,body].filter(el=>!el.hidden&&el.getClientRects().length)){
       const b=block.getBoundingClientRect();
       if(textExceedsColumn(block)||
          b.left<left-sideRoom||b.right>right+sideRoom||
@@ -889,6 +908,7 @@
     const mPhoto=state.mContent==="photo";
     const hasPhoto=backgroundPhoto||mPhoto;
     const candidates=[...board.querySelectorAll(".lm-lab-kicker,.lm-lab-title-line,.lm-lab-bottom span,.lm-lab-signature-caption,#labMCaptionPreview")];
+    if(!pageDetail.hidden)candidates.push(pageDetail);
     if(!subtitle.hidden)candidates.push(subtitle);
     if(!body.hidden)candidates.push(body);
     if(!bodyFields.hidden)candidates.push(bodyFields);
@@ -903,6 +923,7 @@
     // still receive the selected photographic treatment, but do not create a false
     // "separate image/text" conflict beside an otherwise intact title.
     const editorialText=[...board.querySelectorAll(".lm-lab-title-line")];
+    if(!pageDetail.hidden)editorialText.push(pageDetail);
     if(!subtitle.hidden)editorialText.push(subtitle);
     if(!body.hidden)editorialText.push(body);
     if(!bodyFields.hidden)editorialText.push(bodyFields);
@@ -916,7 +937,7 @@
       [...title.querySelectorAll(".lm-lab-title-line")].some(n=>n.scrollWidth>n.clientWidth+3);
     const caption=by("labMCaptionPreview"),captionBox=caption.getBoundingClientRect();
     const captionOverflow=!caption.hidden&&(captionBox.bottom>rect.bottom-state.margin*rect.width/100+2||caption.scrollWidth>caption.clientWidth+2);
-    const hasEditorial=Boolean(state.title.trim()||!subtitle.hidden||!bodyFields.hidden||(!body.hidden&&state.body.trim()));
+    const hasEditorial=Boolean(state.title.trim()||!pageDetail.hidden||!subtitle.hidden||!bodyFields.hidden||(!body.hidden&&state.body.trim()));
     const fieldsOverflow=!bodyFields.hidden&&[...bodyFields.querySelectorAll("dt,dd")].some(textExceedsColumn);
     const signatureOverlap=state.signature.folio&&hasEditorial&&
       [...board.querySelectorAll("#labSignatureLayer > .lm-lab-signature-slot")].some(slot=>intersects(copyRect,slot.getBoundingClientRect()));

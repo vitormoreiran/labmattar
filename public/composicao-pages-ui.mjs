@@ -36,26 +36,29 @@ function nativePage(id=uid('page'),pageName='Página 1',motions=[],clips=[],back
   if(sections)result.sectionId=pages[current]?.sectionId||sections[0].id;return result;
 }
 function readingGeometry(page){
-  const {reading,text:{title,subtitle,body}}=page.composition.pages[0];
-  return JSON.stringify([reading,title,subtitle,body]);
+  const {reading,text:{title,subtitle,body,detail}}=page.composition.pages[0];
+  return JSON.stringify([reading,title,subtitle,body,detail.label]);
 }
 function readingRuler(){
   const page=pages.find(page=>page.composition.pages[0].reading.insetPercent!==undefined);
   if(!page)return null;
   const {reading,text}=page.composition.pages[0];
-  return {inset:reading.insetPercent,width:reading.widthPercent,scale:text.title.scalePercent};
+  return {inset:reading.insetPercent,width:reading.widthPercent,scale:text.title.scalePercent,alignment:reading.alignment??'left'};
 }
-function withReadingRuler(page,{inset,width,scale}){
+function withReadingRuler(page,{inset,width,scale,alignment='left'}){
   const native=page.composition.pages[0];
-  if(native.reading.insetPercent===inset&&native.reading.widthPercent===width&&native.text.title.scalePercent===scale)return page;
-  const updated={...native,reading:{...native.reading,insetPercent:inset,widthPercent:width},
+  if(native.reading.insetPercent===inset&&native.reading.widthPercent===width&&native.text.title.scalePercent===scale&&
+    (native.reading.alignment??'left')===alignment)return page;
+  const reading={...native.reading,insetPercent:inset,widthPercent:width};
+  if(alignment==='center')reading.alignment='center';else delete reading.alignment;
+  const updated={...native,reading,
     text:{...native.text,title:{...native.text.title,scalePercent:scale}}};
   return {...page,composition:{...page.composition,pages:[updated]}};
 }
 async function applyReadingRuler(ruler){
   if(!mesaGalleryEditor||deliveryBusy())return false;
-  const {inset,width,scale}=ruler;
-  if(![inset,width,scale].every(Number.isFinite)||inset<4||inset>16||width<40||width>100||scale<70||scale>140)
+  const {inset,width,scale,alignment='left'}=ruler;
+  if(![inset,width,scale].every(Number.isFinite)||inset<4||inset>16||width<40||width>100||scale<70||scale>140||!['left','center'].includes(alignment))
     throw Error('Confira os valores da régua da apresentação.');
   commit();
   const original=current,previous=pages,context=bridge().snapshot();
@@ -237,7 +240,7 @@ function renderSectionControls(){
 }
 function sortSectionPages(){const id=pages[current]?.id;pages.sort((a,b)=>sections.findIndex(section=>section.id===a.sectionId)-sections.findIndex(section=>section.id===b.sectionId));current=pages.findIndex(page=>page.id===id);}
 function blankPage(state,photoCatalog,sectionId){
-  const value={...copy(state),title:'NOVA\nPÁGINA',titleFonts:[],subtitle:'',mCaption:'',body:'',bodyFields:undefined,bodyMode:'oculto'};
+  const value={...copy(state),title:'NOVA\nPÁGINA',titleFonts:[],subtitle:'',readingDetail:'',mCaption:'',body:'',bodyFields:undefined,bodyMode:'oculto'};
   const page=createPage({id:uid('page'),name:'Página '+(pages.length+1),state:value,photoCatalog,maxEdge:Number(by('labExportSize').value)});page.sectionId=sectionId;const video=sections?.find(section=>section.id===sectionId)?.background.video;if(video)page.backgroundVideo=copy(video);return page;
 }
 async function addPageToSection(sectionId){
@@ -900,7 +903,7 @@ async function init(){
       const source=verifyRoundTrip(target.composition,privatePhotoCatalog(target.composition,bridge().snapshot().photoCatalog));
       if(create&&!target.gallery&&(source.title.trim()||(source.bodyMode==='visivel'&&(source.body.trim()||source.bodyFields?.length)))){
         if(pages.length>=MAX_SEQUENCE_PAGES)throw Error(`Esta sequência já tem ${MAX_SEQUENCE_PAGES} páginas.`);
-        const state={...source,title:'',titleFonts:[],subtitle:'',body:'',bodyFields:undefined,bodyMode:'oculto',mContent:'off',mCaption:''};
+        const state={...source,title:'',titleFonts:[],subtitle:'',readingDetail:'',body:'',bodyFields:undefined,bodyMode:'oculto',mContent:'off',mCaption:''};
         const created=createPage({id:uid('page'),name:'Imagens',state,photoCatalog:bridge().snapshot().photoCatalog,maxEdge:target.composition.output.maxEdge,gallery:nextGallery,backgroundVideo:target.backgroundVideo||null});
         if(sections)created.sectionId=target.sectionId;const index=pages.indexOf(target)+1;pages.splice(index,0,created);imageAssets=nextAssets;enabled=true;await switchPage(index,{capture:false});
       }else{
@@ -983,7 +986,7 @@ async function init(){
   by('labPageName').addEventListener('change',event=>{pages[current].name=event.target.value.slice(0,120);enabled=true;commit();});
   by('labPageAdd').addEventListener('click',async()=>{
     if(pages.length>=MAX_SEQUENCE_PAGES){notify(`Esta sequência já tem ${MAX_SEQUENCE_PAGES} páginas.`,true);return;}
-    commit();const snapshot=bridge().snapshot(),state=copy(snapshot.state);state.title='NOVA\nPÁGINA';state.titleFonts=[];state.mCaption='';state.body='';state.bodyMode='oculto';delete state.bodyFields;
+    commit();const snapshot=bridge().snapshot(),state=copy(snapshot.state);state.title='NOVA\nPÁGINA';state.titleFonts=[];state.mCaption='';state.body='';state.bodyMode='oculto';delete state.bodyFields;delete state.readingDetail;
     const page=createPage({id:uid('page'),name:'Página '+(pages.length+1),state,photoCatalog:snapshot.photoCatalog,maxEdge:Number(by('labExportSize').value)});
     if(sections){page.sectionId=pages[current].sectionId;if(currentSection().background.video)page.backgroundVideo=copy(currentSection().background.video);}pages.splice(current+1,0,page);enabled=true;await switchPage(current+1);
   });

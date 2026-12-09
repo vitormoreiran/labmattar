@@ -189,6 +189,12 @@ export function installMesaCompor(host,setInspectorOpen) {
     rulerFields.append(row);
     return [key,input];
   }));
+  const alignmentField=make('label','','lm-lab-field');
+  const rulerAlignment=make('select');
+  rulerAlignment.add(new host.Option('À esquerda','left'));
+  rulerAlignment.add(new host.Option('Centralizado','center'));
+  alignmentField.append(make('span','Alinhamento do texto'),rulerAlignment);
+  rulerFields.prepend(alignmentField);
   const rulerStatus=make('output');
   rulerStatus.setAttribute('role','status');
   let applyingRuler=false,lastRulerValues='';
@@ -198,6 +204,7 @@ export function installMesaCompor(host,setInspectorOpen) {
     rulerStatus.textContent='Aplicando a régua…';
     try{
       const ruler=Object.fromEntries(Object.entries(rulerInputs).map(([key,input])=>[key,input.valueAsNumber]));
+      ruler.alignment=rulerAlignment.value;
       if(await host.LabPages.applyReadingRuler(ruler))rulerStatus.textContent='Régua aplicada a todas as páginas.';
     }catch(error){rulerStatus.textContent=error.message;}
     finally{applyingRuler=false;syncDocumentControls();}
@@ -377,6 +384,8 @@ export function installMesaCompor(host,setInspectorOpen) {
     caption.focus();
   });
   captionField.before(captionLink);
+  const readingDetail=labelledInput('Detalhe acima do título','mesa-reading-detail',80,detailPane);
+  readingDetail.addEventListener('input',()=>host.LabProductionBridge.updateReadingDetail(readingDetail.value));
   detailPane.append(captionField,galleryLink,documentSettings,signatureLink);
 
   function updateSignature(change) {
@@ -401,12 +410,14 @@ export function installMesaCompor(host,setInspectorOpen) {
     const {state} = host.LabProductionBridge.snapshot();
     const entries = state.bodyFields || [];
     const bodyVisible = state.bodyMode==='visivel';
-    dragCopy.hidden=!(state.title.trim()||state.subtitle?.trim()||bodyVisible&&(state.body.trim()||entries.length));
+    dragCopy.hidden=!(state.title.trim()||state.subtitle?.trim()||state.readingDetail||bodyVisible&&(state.body.trim()||entries.length));
+    if(doc.activeElement!==readingDetail)readingDetail.value=state.readingDetail??'';
     if(!applyingRuler){
       const ruler=host.LabPages.readingRuler()??{inset:state.margin,width:state.textWidth,scale:state.titleScale};
       const key=JSON.stringify(ruler);
       if(key!==lastRulerValues){
         for(const [name,input] of Object.entries(rulerInputs))input.value=String(ruler[name]);
+        rulerAlignment.value=ruler.alignment??'left';
         lastRulerValues=key;
       }
     }

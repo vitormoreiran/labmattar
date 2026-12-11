@@ -499,8 +499,8 @@ function renderMotions(){
   renderClips();
 }
 function placeMotions(){
-  if(!pages.length||!catalog)return;
-  for(const motion of pages[current].motions){
+  if(!pages.length)return;
+  for(const motion of catalog?pages[current].motions:[]){
     const video=by('labPageMotions').querySelector(`[data-motion-id="${motion.id}"]`);
     if(!video)continue;
     const asset=catalog.find(asset=>asset.id===motion.assetId),box=motionBox(motion,asset,board.offsetWidth,board.offsetHeight);
@@ -539,11 +539,13 @@ function placeClips(){
   const matrixPage=clips.length===1&&isMatrixTransition(clips[0]);
   board.toggleAttribute('data-matrix-transition',matrixPage);
   layer.style.mixBlendMode=matrixPage?clips[0].matrix?.blend||'':'normal';
+  layer.toggleAttribute('data-blended-clips',clips.some(clip=>clip.playback&&clip.playback.blend!=='normal'));
   for(const clip of clips){
     const video=[...layer.querySelectorAll('video')].find(node=>node.dataset.clipId===clip.id);
     if(!video)continue;
     const box=clipBox(clip,board.offsetWidth,board.offsetHeight);
     Object.assign(video.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'});
+    if(clip.playback)video.dataset.clipFrame=String(clip.frameSeconds);
   }
 }
 function renderClips(){
@@ -553,26 +555,38 @@ function renderClips(){
     video.pause();video.removeAttribute('src');video.load();
   }
   layer.replaceChildren();
-  for(const clip of pages[current].clips||[]){
+  const {id:pageId,clips=[]}=pages[current];
+  for(const clip of clips){
     const video=document.createElement('video');
     video.dataset.clipId=clip.id;video.setAttribute('aria-label',clip.name);
-    video.muted=true;video.defaultMuted=true;video.loop=clip.matrix?.loop??true;video.playsInline=true;
-    const autoplay=clipsPlaying&&(clip.matrix?.autoplay??true);
-    video.preload='metadata';video.autoplay=autoplay;
+    const playback=clip.playback;
+    video.muted=video.defaultMuted=playback?.autoplay??true;
+    video.loop=playback?.loop??clip.matrix?.loop??true;video.playsInline=true;
+    const autoplay=clipsPlaying&&(playback?.autoplay??clip.matrix?.autoplay??true);
+    video.preload=playback?'auto':'metadata';video.autoplay=autoplay;
+    if(playback){
+      video.dataset.clipAutoplay=String(playback.autoplay);
+      video.controls=playback.controls;
+      video.style.mixBlendMode=playback.blend;
+      for(const event of ['play','pause','ended'])video.addEventListener(event,()=>{
+        if(clip.id===selectedClip&&video.isConnected)syncClipPlay(clip);
+      });
+    }
     if(clip.matrix?.blend==='screen')video.style.filter='invert(1)';
     if(clip.provider==='local'){
       window.LabAcervo?.localVideoUrl?.(clip.fileId).then(src=>{
-        if(layer.contains(video)){video.src=src;if(clipsPlaying)video.play().catch(()=>{});}
+        if(layer.contains(video)){video.src=src;if(autoplay)video.play().catch(()=>{});}
       }).catch(()=>{
         if(layer.contains(video))
           by('labClipStatus').textContent='Vídeo local não encontrado neste navegador. Reimporte o arquivo original.';
       });
     }else video.src=privateClipUrl(clip);
     video.addEventListener('loadedmetadata',()=>{
-      if(pages[current]?.clips?.includes(clip)&&video.videoWidth&&video.videoHeight){
+      const active=pages[current]?.id===pageId&&pages[current].clips?.find(item=>item.id===clip.id);
+      if(active&&video.isConnected&&!deliveryBusy()&&video.videoWidth&&video.videoHeight){
         const aspect=video.videoWidth/video.videoHeight;
-        if(aspect>=.25&&aspect<=4&&Math.abs(aspect-clip.aspect)>.005){
-          clip.aspect=aspect;placeClips();commit();
+        if(aspect>=.25&&aspect<=4&&Math.abs(aspect-active.aspect)>.005){
+          active.aspect=aspect;placeClips();commit();
         }
       }
       if(autoplay)video.play().catch(()=>{});
@@ -596,13 +610,87 @@ function renderClipControls(){
   by('labClipSettings').hidden=!selectedClip;
   by('labClipEmpty').hidden=Boolean(clips.length);
   const clip=clips.find(item=>item.id===selectedClip);
+  const options=by('labClipPlaybackOptions');
+  if(options)options.hidden=!clip?.playback;
   if(!clip)return;
   select.value=selectedClip;
   for(const [input,field] of [['labClipX','x'],['labClipY','y'],['labClipWidth','width'],['labClipFrame','frameSeconds']]){
     by(input).value=String(clip[field]);
   }
-  by('labClipPlay').textContent=clipsPlaying?'PAUSAR VÍDEO':'REPRODUZIR VÍDEO';
-  by('labClipPlay').setAttribute('aria-pressed',String(clipsPlaying));
+  syncClipPlay(clip);
+}
+function selectedClipVideo(){
+  return [...by('labPageVideos').querySelectorAll('video')].find(video=>video.dataset.clipId===selectedClip);
+}
+function syncClipPlay(clip){
+  const video=clip.playback?selectedClipVideo():null;
+  const playing=video?!video.paused&&!video.ended:clipsPlaying;
+  by('labClipPlay').textContent=playing?'PAUSAR VÍDEO':'REPRODUZIR VÍDEO';
+  by('labClipPlay').setAttribute('aria-pressed',String(playing));
+}
+function installPageClipOptions(){
+  const dialog=document.createElement('dialog');
+  dialog.className='lab-page-clip-dialog';
+  dialog.setAttribute('aria-labelledby','labPageClipTitle');
+  dialog.innerHTML=`<form>
+    <h2 id="labPageClipTitle">Inserir vídeo na página</h2>
+    <p data-video-name></p>
+    <fieldset><legend>Reprodução</legend>
+      <label><input name="autoplay" type="checkbox" checked> Reprodução automática (Autoplay)</label>
+      <label><input name="loop" type="checkbox"> Repetir em loop</label>
+      <label><input name="controls" type="checkbox" checked> Mostrar controles</label>
+    </fieldset>
+    <label for="labPageClipBlend">Mesclagem</label>
+    <select name="blend" id="labPageClipBlend">
+      <option value="normal">Normal</option>
+      <option value="multiply">Multiplicar (Multiply)</option>
+      <option value="screen">Tela (Screen)</option>
+    </select>
+    <output role="status" hidden></output>
+    <div class="lab-page-clip-actions"><button type="button">Cancelar</button><button type="submit">Inserir vídeo</button></div>
+  </form>`;
+  document.body.append(dialog);
+  const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]'),output=form.querySelector('output');
+  let pending;
+  function open(clip,editing=false){
+    if(dialog.open||deliveryBusy())return;
+    pending={clip,pageId:pages[current].id,editing};
+    form.reset();output.hidden=true;
+    form.querySelector('h2').textContent=editing?'Opções do vídeo':'Inserir vídeo na página';
+    form.querySelector('[data-video-name]').textContent=clip.name;
+    submit.textContent=editing?'Aplicar':'Inserir vídeo';
+    if(clip.playback){
+      form.elements.blend.value=clip.playback.blend;
+      for(const field of ['autoplay','controls','loop'])form.elements[field].checked=clip.playback[field];
+    }
+    dialog.showModal();
+  }
+  form.querySelector('[type=button]').onclick=()=>dialog.close();
+  form.onsubmit=event=>{
+    event.preventDefault();
+    try{
+      if(deliveryBusy()||pages[current].id!==pending.pageId)throw Error('Selecione a página de destino e abra o vídeo novamente.');
+      commit();
+      const page=pages[current],clips=page.clips||[],values=new FormData(form);
+      const previous=pending.editing?clips.find(clip=>clip.id===pending.clip.id):pending.clip;
+      if(!previous)throw Error('O vídeo foi removido da página.');
+      if(!pending.editing&&clips.length>=8)throw Error('Use até oito vídeos por página.');
+      const clip={...previous,playback:{blend:values.get('blend'),autoplay:values.has('autoplay'),
+        controls:values.has('controls'),loop:values.has('loop')}};
+      page.clips=pending.editing?clips.map(item=>item.id===clip.id?clip:item):[...clips,clip];
+      selectedClip=clip.id;enabled=true;
+      dialog.close();renderClips();commit();
+      notify('Vídeo atualizado na página.');
+    }catch(error){output.textContent=error.message;output.hidden=false;}
+  };
+  const edit=document.createElement('button');
+  edit.type='button';edit.id='labClipPlaybackOptions';edit.textContent='Reprodução e mesclagem';edit.hidden=true;
+  edit.onclick=()=>{
+    const clip=pages[current]?.clips?.find(item=>item.id===selectedClip);
+    if(clip?.playback)open(clip,true);
+  };
+  by('labClipSettings').append(edit);
+  return open;
 }
 function installLayerOrder(select,field,title,render){
   const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div');
@@ -645,6 +733,8 @@ async function capturePrivateClips(width,height){
   for(const clip of pages[current].clips||[]){
     const video=[...layer.querySelectorAll('video')].find(node=>node.dataset.clipId===clip.id);
     if(!video)throw Error('Vídeo do projeto não encontrado: '+clip.name);
+    if(video.error)throw Error('Vídeo indisponível: '+clip.name);
+    video.preload='auto';
     if(video.readyState<2)await new Promise((resolve,reject)=>{
       const timeout=setTimeout(()=>{cleanup();reject(Error('Vídeo não carregou: '+clip.name));},15000);
       const done=()=>{cleanup();resolve();};
@@ -654,6 +744,7 @@ async function capturePrivateClips(width,height){
       video.addEventListener('error',fail,{once:true});
     });
     if(video.error)throw Error('Vídeo indisponível: '+clip.name);
+    const wasPlaying=!video.paused&&!video.ended;
     video.pause();
     const target=Math.max(0,Math.min(clip.frameSeconds,Number.isFinite(video.duration)?
       Math.max(0,video.duration-.05):clip.frameSeconds));
@@ -685,8 +776,9 @@ async function capturePrivateClips(width,height){
     const box=clipBox(clip,width,height);
     const frame=clip.provider==='mesa'?canvas.toDataURL('image/jpeg',.88):canvas.toDataURL('image/png');
     items.push({kind:'image',privateClipId:clip.id,source:frame,...(matrixPoster?{matrixPoster}:{}),
+      ...(clip.playback?{positionedVideo:true,blend:clip.playback.blend}:{}),
       sourceWidth:canvas.width,assetName:clip.name,...box});
-    if(clipsPlaying)video.play().catch(()=>{});
+    if(wasPlaying)video.play().catch(()=>{});
   }
   return items;
 }
@@ -1032,12 +1124,17 @@ async function init(){
     try{const photoCatalog=privatePhotoCatalog(pages[current].composition,bridge().snapshot().photoCatalog);registerPhotos(photoCatalog);bridge().restore(verifyRoundTrip(pages[current].composition,photoCatalog));await settled();}
     finally{switching=false;enabled=true;renderMotions();renderBackgroundVideo();commit();}
   });
-  // Acervo videos are backgrounds, never movable composition elements.
-  // Legacy clips are still rendered for previously saved projects.
+  const openPageClip=mesaGalleryEditor?installPageClipOptions():null;
   by('labClipOpen').addEventListener('click',event=>window.LabAcervo?.openPublic?.({kind:event.currentTarget.dataset.acervoKind}));
   window.addEventListener('labmattar:acervo-video-select',event=>{
     if(!pages.length||busy||switching)return;
     try{
+      if(event.detail.clipPageId&&openPageClip){
+        if(event.detail.clipPageId!==pages[current].id)throw Error('A página mudou. Escolha o vídeo novamente.');
+        if((pages[current].clips?.length||0)>=8)throw Error('Use até oito vídeos por página.');
+        openPageClip(createClip(event.detail,uid('clip')));
+        return;
+      }
       const backgroundVideo=createBackgroundVideo(event.detail,uid('background'));
       commit();pages[current].backgroundVideo=backgroundVideo;
       const state=bridge().snapshot().state;
@@ -1066,6 +1163,15 @@ async function init(){
     notify('Vídeo removido da página. O original permanece no acervo.');
   });
   by('labClipPlay').addEventListener('click',()=>{
+    const clip=pages[current]?.clips?.find(item=>item.id===selectedClip);
+    if(clip?.playback){
+      const video=selectedClipVideo();
+      if(!video||deliveryBusy())return;
+      if(video.paused)video.play().catch(()=>{});
+      else video.pause();
+      syncClipPlay(clip);
+      return;
+    }
     clipsPlaying=!clipsPlaying;
     for(const video of by('labPageVideos').querySelectorAll('video')){
       if(clipsPlaying)video.play().catch(()=>{});

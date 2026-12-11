@@ -98,6 +98,13 @@ export function normalizeClip(value){
       Object.keys(options).length===4,'opções da animação da Matriz');
     normalized.matrix={blend:options.blend,autoplay:options.autoplay,controls:options.controls,loop:options.loop};
   }
+  if(value.playback!==undefined){
+    const options=value.playback;
+    check(value.matrix===undefined&&options&&['normal','multiply','screen'].includes(options.blend)&&
+      ['autoplay','controls','loop'].every(key=>typeof options[key]==='boolean')&&
+      Object.keys(options).length===4,'opções de reprodução do vídeo');
+    normalized.playback={blend:options.blend,autoplay:options.autoplay,controls:options.controls,loop:options.loop};
+  }
   check(Object.keys(value).sort().join(',')===Object.keys(normalized).sort().join(','),'campos do vídeo');
   return normalized;
 }

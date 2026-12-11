@@ -148,6 +148,14 @@ export const animatedBackgroundCSS=".bg-photo-glass{position:absolute;inset:0;po
 const portfolioVideoCSS=`.portfolio-video{position:absolute;z-index:2;pointer-events:auto;overflow:hidden}
 .page-art[data-video-background]>.portfolio-video{z-index:4}
 .portfolio-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:auto}
+.portfolio-video[data-page-video],.portfolio-video[data-page-video] video:not([controls]){pointer-events:none}
+.portfolio-video[data-page-video]:not([data-blend=normal]){z-index:auto!important}
+.portfolio-video[data-page-video] video{z-index:2}
+.portfolio-video[data-page-video] .portfolio-video-error{z-index:3}
+.page-art[data-video-background]>.portfolio-video[data-page-video] video{z-index:4}
+.page-art[data-video-background]>.portfolio-video[data-page-video] .portfolio-video-error{z-index:5}
+.portfolio-video[data-page-video][data-blend=multiply] video{mix-blend-mode:multiply}
+.portfolio-video[data-page-video][data-blend=screen] video{mix-blend-mode:screen}
 .portfolio-video-play,.portfolio-video-error{position:absolute;left:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:22px;background:#171714e8;color:#fff;font:inherit;font-size:14px;text-align:center}
 .portfolio-video-play{top:50%;min-height:44px;border:1px solid #fff6;cursor:pointer;white-space:nowrap}
 .portfolio-video-error{top:74%;width:max-content;max-width:90%}
@@ -169,6 +177,37 @@ const portfolioVideoCSS=`.portfolio-video{position:absolute;z-index:2;pointer-ev
 function bindPortfolioVideos(){
   for(const wrapper of document.querySelectorAll('.portfolio-video')){
     const video=wrapper.querySelector('video'),play=wrapper.querySelector('button'),feedback=wrapper.querySelector('[role=status]');
+    if(wrapper.hasAttribute('data-page-video')){
+      const autoplay=wrapper.hasAttribute('data-autoplay'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+      const storyFrame=wrapper.closest('[data-native-page]');
+      let visible=typeof IntersectionObserver!=='function',active=false;
+      function syncPageVideo(){
+        const entering=visible&&getComputedStyle(wrapper).visibility==='visible';
+        if(entering===active)return;
+        active=entering;
+        if(!active){video.pause();return;}
+        if(autoplay&&!reduced.matches){
+          if(video.ended)video.currentTime=0;
+          video.play().catch(()=>{if(active&&video.error)feedback.hidden=false;});
+        }
+      }
+      if(typeof IntersectionObserver==='function'){
+        const observer=new IntersectionObserver(entries=>{
+          visible=entries.at(-1).intersectionRatio>=.55;
+          syncPageVideo();
+        },{threshold:.55});
+        observer.observe(wrapper);
+      }
+      if(storyFrame)new MutationObserver(syncPageVideo).observe(storyFrame,{attributes:true,attributeFilter:['style','hidden']});
+      reduced.addEventListener('change',()=>{
+        if(!autoplay)return;
+        if(reduced.matches)video.pause();
+        else {active=false;syncPageVideo();}
+      });
+      video.addEventListener('error',()=>{feedback.hidden=false;});
+      syncPageVideo();
+      continue;
+    }
     const transition=wrapper.classList.contains('matrix-video');
     const autoplay=wrapper.hasAttribute('data-autoplay');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -222,6 +261,11 @@ function webClip(scene,clip,review){
   const frame=scene.items.find(item=>item.privateClipId===clip.id);
   if(!frame)throw Error('Quadro de vídeo não encontrado: '+clip.name);
   const position=`left:${frame.x/scene.width*100}%;top:${frame.y/scene.height*100}%;width:${frame.w/scene.width*100}%;height:${frame.h/scene.height*100}%`;
+  if(clip.playback){
+    const {autoplay,loop,controls,blend}=clip.playback;
+    const source=review&&clip.provider==='mesa'?`src="${esc(portfolioVideoURL(clip.fileId))}"`:`data-asset="private:${esc(clip.id)}"`;
+    return `<div class="portfolio-video" data-page-video data-blend="${esc(blend)}"${autoplay?' data-autoplay':''} style="${position}"><video ${autoplay?' muted':''}${loop?' loop':''}${controls?' controls tabindex="0"':''} playsinline preload="metadata" aria-label="${esc(clip.name)}" ${source} poster="${esc(frame.source)}"></video><span class="portfolio-video-error" role="status" hidden>Não foi possível reproduzir o vídeo.</span></div>`;
+  }
   if(!['mesa','mesa-library'].includes(clip.provider))return `<video autoplay muted loop playsinline data-asset="private:${esc(clip.id)}" style="${position}" aria-hidden="true"></video>`;
   const source=review&&clip.provider==='mesa'?`src="${esc(portfolioVideoURL(clip.fileId))}"`:`data-asset="private:${esc(clip.id)}"`;
   const transition=isMatrixTransition(clip);
@@ -267,7 +311,7 @@ export async function webDocument(scenes,project,catalog,fonts,{review=false}={}
       return `<video data-motion-ink muted loop playsinline aria-label="${esc(catalog.find(a=>a.id===motion.assetId)?.title||'Motion')}" data-asset="${esc(motion.assetId)}" style="left:${op.x/scene.width*100}%;top:${op.y/scene.height*100}%;width:${op.w/scene.width*100}%;height:${op.h/scene.height*100}%" aria-hidden="true"></video>`;
     }),...(scene.clips||[]).map(clip=>webClip(scene,clip,review))].join('');
     const hasBackgroundVideo=Boolean(scene.backgroundVideo);
-    const screenBase={...base,items:base.items.filter(op=>!op.motionId&&!op.matrixPoster&&(!hasBackgroundVideo||!op.layer?.startsWith('video-bg-')))};
+    const screenBase={...base,items:base.items.filter(op=>!op.motionId&&!op.matrixPoster&&!op.positionedVideo&&(!hasBackgroundVideo||!op.layer?.startsWith('video-bg-')))};
     const lazy=chapterReader&&!hasBackgroundVideo&&!live;
     const view=(hasBackgroundVideo?animatedBackground(scene,scene.backgroundVideo):'')+
       '<div class="screen-scene">'+svg(screenBase,chapterReader)+'</div>'+live+
@@ -298,7 +342,7 @@ ${portfolioVideoCSS}
 .page-art[data-video-background] .print-scene{display:block;position:absolute;inset:0;width:100%;height:100%}
 .page-art[data-video-background] .print-scene svg{width:100%;height:100%}}
 </style></head><body><nav class="presentation-nav" aria-label="Apresentação"><strong>${esc(project.name)}</strong><button id="previous">ANTERIOR</button><span id="page-count">1 / ${scenes.length}</span><button id="next">PRÓXIMA</button>${review?'':'<button id="save-project">PROJETO JSON</button><button id="print">IMPRIMIR</button>'}</nav><main>${pages}</main>${review?'':`<script type="application/json" id="project">${json(project)}</script>`}<script type="application/json" id="clips">${json(videos)}</script><script type="application/json" id="clip-mimes">${json(videoTypes)}</script><script>
-(()=>{'use strict';const pages=[...document.querySelectorAll('.export-page')];let current=0;const show=index=>{current=Math.max(0,Math.min(index,pages.length-1));pages[current].scrollIntoView({block:'start'});document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;};document.getElementById('next').onclick=()=>show(current+1);document.getElementById('previous').onclick=()=>show(current-1);document.addEventListener('keydown',event=>{if(event.target.closest?.('video'))return;if(['ArrowRight','PageDown'].includes(event.key)){event.preventDefault();show(current+1);}if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();show(current-1);}});const printButton=document.getElementById('print'),saveButton=document.getElementById('save-project');if(printButton)printButton.onclick=()=>print();if(saveButton)saveButton.onclick=()=>{const blob=new Blob([document.getElementById('project').textContent],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='labmattar-projeto.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);};const clips=JSON.parse(document.getElementById('clips').textContent);const urls={};for(const[id,value]of Object.entries(clips)){const data=Uint8Array.from(atob(value),char=>char.charCodeAt(0));urls[id]=URL.createObjectURL(new Blob([data],{type:(JSON.parse(document.getElementById('clip-mimes').textContent)[id]||'video/mp4')}));}document.querySelectorAll('video[data-asset]').forEach(video=>{video.src=urls[video.dataset.asset];if(!video.controls&&!video.closest('.matrix-video')){video.muted=true;if(!video.hasAttribute('data-motion-ink'))video.play().catch(()=>{});}});if(!document.documentElement.hasAttribute('data-chapter-reader')&&'IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){current=pages.indexOf(entry.target);document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;}},{threshold:.5});pages.forEach(page=>observer.observe(page));}})();
+(()=>{'use strict';const pages=[...document.querySelectorAll('.export-page')];let current=0;const show=index=>{current=Math.max(0,Math.min(index,pages.length-1));pages[current].scrollIntoView({block:'start'});document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;};document.getElementById('next').onclick=()=>show(current+1);document.getElementById('previous').onclick=()=>show(current-1);document.addEventListener('keydown',event=>{if(event.target.closest?.('video'))return;if(['ArrowRight','PageDown'].includes(event.key)){event.preventDefault();show(current+1);}if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();show(current-1);}});const printButton=document.getElementById('print'),saveButton=document.getElementById('save-project');if(printButton)printButton.onclick=()=>print();if(saveButton)saveButton.onclick=()=>{const blob=new Blob([document.getElementById('project').textContent],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='labmattar-projeto.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);};const clips=JSON.parse(document.getElementById('clips').textContent);const urls={};for(const[id,value]of Object.entries(clips)){const data=Uint8Array.from(atob(value),char=>char.charCodeAt(0));urls[id]=URL.createObjectURL(new Blob([data],{type:(JSON.parse(document.getElementById('clip-mimes').textContent)[id]||'video/mp4')}));}document.querySelectorAll('video[data-asset]').forEach(video=>{video.src=urls[video.dataset.asset];if(!video.controls&&!video.closest('.matrix-video,[data-page-video]')){video.muted=true;if(!video.hasAttribute('data-motion-ink'))video.play().catch(()=>{});}});if(!document.documentElement.hasAttribute('data-chapter-reader')&&'IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){current=pages.indexOf(entry.target);document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;}},{threshold:.5});pages.forEach(page=>observer.observe(page));}})();
 (${installMotionInk.toString()})(document,${motionInkPixels.toString()});${videoRuntime}</script></body></html>`;
   if(chapterReader){
     const {chapterReaderHead}=await import('./lab-chapter-reader.mjs');

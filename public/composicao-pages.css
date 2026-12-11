@@ -134,6 +134,24 @@ body.lm-studio-open #laboratorio .lm-lab-inspector:is([data-workspace-context=pa
 #laboratorio .lab-page-videos{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 #laboratorio .lab-page-videos video{position:absolute;display:block;object-fit:contain;pointer-events:none;
   max-width:none;max-height:none;background:#000;aspect-ratio:auto}
+#laboratorio .lab-page-videos[data-blended-clips]{z-index:auto}
+#laboratorio .lab-page-videos[data-blended-clips] video{z-index:2}
+#laboratorio .lab-page-videos video[data-clip-autoplay]{background:transparent}
+.lab-page-clip-dialog{
+ width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;
+ color:var(--mesa-control-text,#181818);background:var(--mesa-field,#f7f6f2);border:1px solid var(--mesa-control-edge,#b8b5ae);
+}
+.lab-page-clip-dialog::backdrop{background:#18181888}
+.lab-page-clip-dialog form{display:grid;gap:12px}
+.lab-page-clip-dialog :is(h2,p,fieldset){margin:0}
+.lab-page-clip-dialog p{overflow-wrap:anywhere}
+.lab-page-clip-dialog fieldset{display:grid;gap:4px;border:0;padding:0;min-width:0}
+.lab-page-clip-dialog fieldset label{display:flex;gap:8px;align-items:center;min-height:32px}
+.lab-page-clip-dialog input[type=checkbox]{appearance:auto;flex:0 0 16px;width:16px;height:16px}
+.lab-page-clip-dialog select{width:100%;min-height:36px;color:inherit;background:inherit}
+.lab-page-clip-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.lab-page-clip-actions button{min-height:40px;padding:8px 12px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.lab-page-clip-actions button[type=submit]{background:var(--mesa-control-text,#181818);color:var(--mesa-field,#f7f6f2)}
 #laboratorio .lab-private-video-panel{border-top:1px solid #c9c8c2}
 #laboratorio #labClipSettings{display:grid;gap:9px;min-width:0}
 #laboratorio #labClipSettings[hidden]{display:none!important}

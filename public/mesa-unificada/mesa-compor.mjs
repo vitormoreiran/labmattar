@@ -616,7 +616,8 @@ export function installMesaCompor(host,setInspectorOpen) {
   const videoPanel = make('section','','lm-composition-module mesa-media-panel');
   videoPanel.id = 'mesa-compor-video';
   const videoGroup = make('div','','mesa-media-group');
-  const videoSources = actions(videoLaunch,get('labClipLocal'),'video');
+  const videoLocal = get('labClipLocal');
+  const videoSources = actions(videoLaunch,videoLocal,'video');
   const videoStatus = get('labBackgroundVideoStatus').parentElement;
   videoStatus.classList.add('mesa-media-current','mesa-compor-video-status');
   get('labBackgroundVideoRemove').textContent = 'Remover vídeo de fundo';
@@ -624,7 +625,16 @@ export function installMesaCompor(host,setInspectorOpen) {
   videoPanel.append(videoGroup);
   const legacyControls = get('labClipSettings');
   legacyControls.querySelectorAll('.lab-workflow-helper:not([role])').forEach(item=>item.remove());
-  const legacy = disclosure('Vídeos posicionados na página',legacyControls,'video');
+  const pageVideo = make('div','','mesa-media-group');
+  const pageVideoSources = make('div','','mesa-compor-sources');
+  const clipPageId=()=>host.LabPages.snapshot().currentPageId;
+  pageVideoSources.append(
+    button('Escolher do acervo','',()=>host.LabAcervo?.openPublic({kind:'video',clipPageId:clipPageId()})),
+    button('Do computador','',()=>host.LabAcervo?.chooseLocal('video',clipPageId()))
+  );
+  pageVideo.append(pageVideoSources,legacyControls);
+  const legacy = disclosure('Vídeos na página',pageVideo,'video');
+  videoLocal.setAttribute('aria-label','Adicionar vídeo de fundo do computador');
   videoControls.hidden = true;
 
   const references = photo.closest('.lm-photo-library-field');
@@ -716,7 +726,6 @@ export function installMesaCompor(host,setInspectorOpen) {
     videoStatus.hidden=!hasVideo;
     photoFraming.hidden=photoTone.hidden=!hasImage;
     videoFraming.hidden=videoTone.hidden=stillFrame.hidden=!hasVideo;
-    legacy.hidden=legacyControls.hidden;
     applyColor.hidden=background.value==='color';
     for(const candidate of references.querySelectorAll('[data-lab-choice="photo"]')){
       candidate.setAttribute('aria-pressed',String(hasImage&&candidate.dataset.value===photo.value));

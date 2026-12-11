@@ -41,7 +41,10 @@ export async function seekMedia(media,time,backgroundTime,signal){
   await Promise.all(media.map(async video=>{
     abort(signal);video.pause();
     const elapsed=video.classList.contains('lm-lab-background-video')?backgroundTime:time;
-    const target=Math.min(elapsed%video.duration,Math.max(0,video.duration-1/120));
+    const configured=video.hasAttribute('data-clip-autoplay');
+    const playbackTime=configured&&video.dataset.clipAutoplay==='false'?Number(video.dataset.clipFrame):
+      !configured||video.loop?elapsed%video.duration:elapsed;
+    const target=Math.min(playbackTime,Math.max(0,video.duration-1/120));
     if(Math.abs(video.currentTime-target)>1/1000)
       await mediaEvent(video,'seeked',()=>{video.currentTime=target;},signal);
     if(video.readyState<2)await mediaEvent(video,'loadeddata',null,signal);

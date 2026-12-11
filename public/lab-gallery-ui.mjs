@@ -26,6 +26,10 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  const rounded=element('input',{type:'checkbox'});
  const blend=element('select',{id:'labGalleryBlend'});
  const cropControls=element('div',{class:'lab-gallery-crop-controls',id:'labGalleryCrop'});
+ const snapGuides=element('div',{class:'lab-gallery-snap-guides','aria-hidden':'true',hidden:''});
+ const guideX=element('span',{class:'lab-gallery-snap-x',hidden:''});
+ const guideY=element('span',{class:'lab-gallery-snap-y',hidden:''});
+ const canvasTools=element('div',{class:'lab-gallery-canvas-tools',role:'group','aria-label':'Recorte da imagem na página',hidden:''});
  let editMode='position';
  function changeFrame(changes,id=selectedId){
   const next=structuredClone(getState().gallery),item=next?.items.find(item=>item.id===selectedId);
@@ -47,11 +51,18 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   cropButton.textContent=mode==='crop'?'Concluir':'Recortar';
   cropButton.setAttribute('aria-label',mode==='crop'?'Concluir recorte':'Recortar na página');
   cropButton.setAttribute('aria-expanded',String(mode==='crop'));
+  canvasCrop.textContent=mode==='crop'?'Concluir':'Recortar';
+  canvasCrop.setAttribute('aria-pressed',String(mode==='crop'));
+  canvasZoomOut.hidden=canvasZoomIn.hidden=mode!=='crop';
+  if(selectedId)position();
   if(restoreFocus)cropButton.focus({preventScroll:true});
  }
  const cropButton=control('Recortar','Recortar na página',()=>setMode(editMode==='crop'?'position':'crop'));
  const zoomOut=control('−','Afastar fotografia no recorte',()=>zoomCrop(-10));
  const zoomIn=control('+','Aproximar fotografia no recorte',()=>zoomCrop(10));
+ const canvasCrop=control('Recortar','Alternar recorte na página',()=>setMode(editMode==='crop'?'position':'crop'));
+ const canvasZoomOut=control('−','Afastar foto',()=>zoomCrop(-10));
+ const canvasZoomIn=control('+','Aproximar foto',()=>zoomCrop(10));
  const zoomValue=element('output',{'aria-label':'Aproximação da fotografia'});
  const reset=control('Voltar à grade','Voltar à posição da grade',()=>changeFrame({x:0,y:0}));
  const center=control('Centralizar foto','Centralizar recorte',()=>changeFrame({focusX:50,focusY:50}));
@@ -97,9 +108,13 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   frameOptions.append(notchLabel,roundedLabel,reset);
   frameEditor.append(toolbar,formats,frameOptions,blendControl,cropControls);
   tools.append(frameEditor);
+  for(const button of [canvasCrop,canvasZoomOut,canvasZoomIn])button.dataset.galleryControl='';
+  canvasTools.append(canvasCrop,canvasZoomOut,canvasZoomIn);
+  snapGuides.append(guideX,guideY);
+  board.append(snapGuides,canvasTools);
   setMode('position');
   board.addEventListener('click',event=>{
-   if(editMode==='crop'&&!event.target.closest('[data-gallery-occurrence]'))setMode('position');
+   if(editMode==='crop'&&!event.target.closest('[data-gallery-occurrence],.lab-gallery-canvas-tools'))setMode('position');
   });
   document.addEventListener('keydown',event=>{
    if(event.key==='Escape'&&editMode==='crop'&&board.hasAttribute('data-mesa-image-layout')&&
@@ -134,8 +149,8 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   center.hidden=Math.abs(frame.focusX-50)<.01&&Math.abs(frame.focusY-50)<.01;
   const zoom=frame.zoom??100;
   zoomValue.textContent=zoom+'%';
-  zoomOut.disabled=zoom<=100;
-  zoomIn.disabled=zoom>=200;
+  zoomOut.disabled=canvasZoomOut.disabled=zoom<=100;
+  zoomIn.disabled=canvasZoomIn.disabled=zoom>=200;
  }
  function sourceBox(asset,frame,w,h){
   const factor=Math.max(w/asset.width,h/asset.height)*(frame.zoom??100)/100;
@@ -217,8 +232,10 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   const startX=event.clientX,startY=event.clientY;
   const pointer=event.pointerId;
   surface.setPointerCapture(pointer);
+  const mode=editMode;
   function move(event){
-   if(event.pointerId!==pointer||id!==selectedId||pageId!==getState().pageId)return;
+   if(event.pointerId!==pointer||id!==selectedId||pageId!==getState().pageId||mode!==editMode||
+      !board.hasAttribute('data-mesa-image-layout'))return;
    const dx=event.clientX-startX,dy=event.clientY-startY;
    if(!dragFrame&&Math.hypot(dx,dy)<3)return;
    dragFrame={id,pageId,frame:calculate(dx,dy)};
@@ -232,13 +249,43 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
    surface.removeEventListener('lostpointercapture',end);
    const preview=dragFrame;
    dragFrame=null;
-   if(event.type==='pointerup'&&preview&&pageId===getState().pageId)changeFrame(preview.frame,id);
-   else if(preview)position();
+   showSnap();
+   if(event.type==='pointerup'&&preview&&pageId===getState().pageId&&mode===editMode&&board.hasAttribute('data-mesa-image-layout')){
+    changeFrame(preview.frame,id);
+   }else if(preview)position();
   }
   surface.addEventListener('pointermove',move);
   surface.addEventListener('pointerup',end);
   surface.addEventListener('pointercancel',end);
   surface.addEventListener('lostpointercapture',end);
+ }
+ function alignmentTargets(zoom){
+  const bounds=board.getBoundingClientRect();
+  const reading=board.querySelector('#labReading').getBoundingClientRect();
+  const copy=board.querySelector('#labCopy').getBoundingClientRect();
+  const text=hasReading(getState().state);
+  const xEdges=text?[reading.left,reading.right,copy.left,copy.right]:[reading.left,reading.right];
+  return {
+   x:{edges:xEdges.map(x=>(x-bounds.left)/zoom),center:board.offsetWidth/2},
+   y:{edges:[reading.top,reading.bottom].map(y=>(y-bounds.top)/zoom),center:board.offsetHeight/2}
+  };
+ }
+ function snapAxis(start,size,maximum,{edges,center},tolerance){
+  let best={start,line:null},distance=tolerance;
+  for(const anchor of [...edges.flatMap(line=>[{line,offset:0},{line,offset:size}]),{line:center,offset:size/2}]){
+   const target=anchor.line-anchor.offset,delta=Math.abs(target-start);
+   if(target<0||target>maximum||delta>distance)continue;
+   best={start:target,line:anchor.line};
+   distance=delta;
+  }
+  return best;
+ }
+ function showSnap(x=null,y=null){
+  guideX.hidden=x===null;
+  guideY.hidden=y===null;
+  if(x!==null)guideX.style.left=x+'px';
+  if(y!==null)guideY.style.top=y+'px';
+  snapGuides.hidden=x===null&&y===null;
  }
  function startImageDrag(event,figure){
   if(!board.hasAttribute('data-mesa-image-layout')||event.button!==0||event.target.closest('figcaption'))return;
@@ -253,9 +300,15 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
    return;
   }
   const corner=event.target.closest('.lab-gallery-resize')?.dataset.corner;
+  const targets=corner?null:alignmentTargets(zoom);
   const sx=corner?.endsWith('l')?-1:1,sy=corner?.startsWith('t')?-1:1;
   gesture(event,figure,(dx,dy)=>{
-   if(!corner)return placeImageOnPage(cell,asset,frame,{x:box.x+dx/zoom,y:box.y+dy/zoom,scale:layout.scale});
+   if(!corner){
+    const x=snapAxis(box.x+dx/zoom,box.w,cell.page.w-box.w-cell.captionRight,targets.x,8/zoom);
+    const y=snapAxis(box.y+dy/zoom,box.h,cell.page.h-box.h-cell.captionBottom,targets.y,8/zoom);
+    showSnap(x.line,y.line);
+    return placeImageOnPage(cell,asset,frame,{x:x.start,y:y.start,scale:layout.scale});
+   }
    const fraction=((sx*dx*box.w+sy*dy*box.h)/zoom)/(box.w**2+box.h**2);
    const scale=clamp(layout.scale*(1+fraction),25,max);
    const resized=placedImage(cell,asset,{...frame,placement:'page',scale});
@@ -302,6 +355,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   board.dataset.galleryOnly=String(Boolean(state.gallery)&&!hasReading(state.state));
   positionedCells.clear();
   positionedPageId=state.pageId;
+  canvasTools.hidden=true;
   if(!state.gallery){
    if(!loading){status.textContent='';status.dataset.state='idle';}
    return;
@@ -326,7 +380,16 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
      const outline=frame?box:placedImage(cell,asset);
      Object.assign(overlay.style,{left:(outline.x-box.x)+'px',top:(outline.y-box.y)+'px',width:outline.w+'px',height:outline.h+'px'});
     }
-    if(editFrames&&cell.item.id===selectedId)syncFrameControls(activeFrame(cell.item));
+    if(editFrames&&cell.item.id===selectedId){
+     syncFrameControls(activeFrame(cell.item));
+     if(!dragFrame&&board.hasAttribute('data-mesa-image-layout')){
+      canvasTools.hidden=false;
+      const toolbarW=canvasTools.offsetWidth/zoom,toolbarH=canvasTools.offsetHeight/zoom;
+      const left=clamp(box.x,0,Math.max(0,board.offsetWidth-toolbarW));
+      const top=box.y-toolbarH-4/zoom;
+      Object.assign(canvasTools.style,{left:left+'px',top:(top>=0?top:box.y+4/zoom)+'px',transform:'scale('+1/zoom+')'});
+     }
+    }
     const caption=figure.querySelector('figcaption');
     if(caption){
      Object.assign(caption.style,cell.captionH?
@@ -454,7 +517,10 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  };
  const observer=new ResizeObserver(position);observer.observe(board);const reading=board.querySelector('#labCopy');if(reading)observer.observe(reading);
  new MutationObserver(records=>{
-  if(editMode==='crop'&&records.some(record=>record.attributeName==='data-mesa-image-layout')&&!board.hasAttribute('data-mesa-image-layout'))setMode('position');
+  if(records.some(record=>record.attributeName==='data-mesa-image-layout')&&!board.hasAttribute('data-mesa-image-layout')){
+   if(editMode==='crop')setMode('position');
+   showSnap();
+  }
   requestAnimationFrame(position);
  }).observe(board,{attributes:true,attributeFilter:['data-format','style','data-mesa-image-layout']});
  render();

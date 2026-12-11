@@ -889,6 +889,11 @@ export function installMesaCompor(host,setInspectorOpen) {
     const geometry=host.LabExpandedMaskGeometry(w,h,Number(get('labMPositionY').value));
     return hitTest.isPointInPath(new host.Path2D(geometry.path),(x-left)*w/width,(y-top)*h/height,geometry.rule);
   }
+  board.addEventListener('pointerdown',event=>{
+    if(event.button===0&&event.target.closest('[data-gallery-occurrence]')&&!event.target.closest('figcaption')){
+      selectModule('images');
+    }
+  },true);
   board.addEventListener('click',event=>{
     const target=event.target;
     const inline=target.closest('[data-lab-inline]');

@@ -1,7 +1,7 @@
 # LABMATTAR — contrato de diagramação editorial
 
 **Status:** regra de construção para o manual de identidade (capítulos 00 a 07).
-**Escopo:** 00 Introdução, 01 Tipografia, 02 Cores, 03 Símbolos, 04 Motion, 05 Composição, 06 Redes Sociais, 07 Laboratório.
+**Escopo:** 00 Introdução, 01 Tipografia, 02 Cores, 03 Símbolos, 04 Motion, 05 Composição, 06 Redes Sociais, 07 Mesa Unificada.
 
 A Introdução preserva a abertura autoral aprovada e compartilha a navegação. O índice `/identidade.html` é uma página de recursos, não uma capa de capítulo. Essas exceções foram confirmadas na revisão de 06/11/2026; a capa de 01 Tipografia segue o modelo comum dos capítulos normativos.
 **Fontes da verdade:** este documento define a geometria; `public/manual-layout.css` executa a grade; `public/manual-headings.css` é a única fonte para tipografia.

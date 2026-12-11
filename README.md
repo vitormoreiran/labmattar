@@ -18,10 +18,10 @@ Este repositório contém código de dois produtos com **deploys independentes**
 
 ## Referências vigentes
 
-- Manual: capítulos 00 Introdução, 01 Tipografia, 02 Cores, 03 Símbolos, 04 Motion, 05 Composição, 06 Redes Sociais e 07 Laboratório. A ordem vem de [design/identity-system.json](design/identity-system.json).
+- Manual: capítulos 00 Introdução, 01 Tipografia, 02 Cores, 03 Símbolos, 04 Motion, 05 Composição, 06 Redes Sociais e 07 Mesa Unificada. A ordem vem de [design/identity-system.json](design/identity-system.json).
 - Matriz atual: /motion/matriz/index.html; código em tools/matriz-vetorial/. Os oito roteiros aprovados e suas geometrias são a referência. A interface não é reconstruída pelo Laboratório.
 - /editor/ e o editor de contornos são legados preservados para abrir trabalhos anteriores. Não são o acesso principal à Matriz atual.
-- Laboratório: /laboratorio.html é a entrada para a Mesa Unificada, mantida separadamente. A prévia atual é https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio. O endereço definitivo deverá ser confirmado antes da entrega oficial.
+- Mesa Unificada: /laboratorio.html é a entrada única do capítulo 07 para o ambiente de trabalho mantido separadamente. O caminho histórico é preservado. A prévia atual é https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio. O endereço definitivo deverá ser confirmado antes da entrega oficial.
 - Compor: /compor.html?studio=1. O acesso direto preserva a ferramenta e os trabalhos anteriores; não constitui uma segunda mesa no manual.
 - Cartão MATTAR: /assinatura-email.html, preservado no endereço direto e no menu Ferramentas do editor. Composição personalizada em PNG e GIF, com formatos para cartão digital e Gmail / Google Workspace. Começa com fundo Papel, texto e marca em Preto e forma em Vermelho. A paleta permite escolher as três tintas separadamente. O menu abre outras ferramentas em outra aba para preservar a edição atual.
 - Fontes vigentes: Univers LT Std 45 Light e Perpetua Titling MT Light. O manifesto content/identity-fonts.json registra os arquivos exatos; scripts/prepare-identity-kit.py verifica e prepara /identidade-kit/fontes-vigentes.zip.

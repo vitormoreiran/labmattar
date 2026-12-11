@@ -1,6 +1,6 @@
 # Motion e Matriz Vetorial
 
-A área `/motion.html` reúne a Matriz atual e os roteiros exportados. Motion tem acesso próprio logo após Símbolos e compartilha a grade editorial e os três tratamentos de texto do manual. O Laboratório de composição mantém seu próprio acesso e sua ferramenta. Em Símbolos, uma prévia Motion substitui a antiga demonstração de contornos.
+A área `/motion.html` reúne a Matriz atual e os roteiros exportados. Motion tem acesso próprio logo após Símbolos e compartilha a grade editorial e os quatro tratamentos de texto do manual: Título, Subtítulo, Corpo e Detalhe. O Laboratório de composição mantém seu próprio acesso e sua ferramenta. Em Símbolos, uma prévia Motion substitui a antiga demonstração de contornos.
 
 ## Fontes de verdade
 

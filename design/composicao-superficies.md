@@ -1,5 +1,7 @@
 # LABMATTAR — Composição aplicada: prova de página
 
+**Nota de vigência (04/12/2026):** as especificações anteriores deste documento que descrevem sangria ou recorte do M integral, acentos cromáticos isolados ou três tratamentos tipográficos são referências históricas, não regras atuais. Prevalece `design/identity-system.json`: M integral contido no formato; ao alcançar uma borda, utilizar superfícies derivadas da geometria dos entalhes; cor em superfícies e formas gráficas; quatro tratamentos (Título, Subtítulo, Corpo e Detalhe). Esta nota não altera a ferramenta nem as geometrias aprovadas.
+
 **Referência técnica:** o estudo de `04 / COMPOSIÇÃO` utiliza o mesmo núcleo de leitura do `05 / LABORATÓRIO`: `lm-lab-reading` → `lm-lab-kicker`, `lm-lab-main-copy` (Título + Corpo), `lm-lab-bottom`. O arquivo `public/composicao-lab.css` contém essa regra estrutural; `public/composicao-demo.css` apenas adapta o exemplo de imagem, estados e formato.
 
 ## Versão oficial — fontes de verdade

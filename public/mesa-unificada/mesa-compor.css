@@ -676,6 +676,12 @@ html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-conten
 html body.lm-studio-open[data-mesa-compor] main #laboratorio #mesa-compor-content .mesa-compor-adjust .mesa-compor-adjust {
   margin-block:4px 0 !important;
 }
+#mesa-reading-ruler .mesa-ruler-sizes {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+#mesa-reading-ruler output:empty { display:none; }
 body[data-mesa-compor] .mesa-text-motion {
   display:flex; flex-wrap:wrap; align-items:center; gap:8px;
 }

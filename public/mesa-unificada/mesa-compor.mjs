@@ -101,12 +101,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   guides.querySelector('.lm-inspector-extra').classList.remove('lm-inspector-extra');
   get('labFormatTitle').textContent = 'Proporção da página';
   surfacePanel.querySelector('[aria-labelledby="labFormatTitle"]').classList.add('mesa-page-options');
-  const margin = get('labMargin');
-  const marginField = margin.closest('.lm-lab-field');
-  renameRange('labMargin','margin','Margem de leitura');
-  const marginSection = make('section','','mesa-inspector-section mesa-page-margin');
-  marginSection.append(marginField,make('p','Define o espaço entre o texto e as bordas da página.','mesa-inspector-note'));
-  surfacePanel.querySelector('.lm-inspector-primary').before(marginSection);
+  get('labMargin').closest('.lm-lab-field').hidden = true;
   const signatureControls = signaturePanel.querySelector('.lm-signature-controls');
   const signaturePresets = signatureControls.querySelector('.lm-signature-presets-field');
   const cornerControls = make('div','','lm-lab-fields');
@@ -183,24 +178,35 @@ export function installMesaCompor(host,setInspectorOpen) {
   typography.append(font,wordFonts);
 
   const rulerFields = make('div','','lm-lab-fields');
-  const rulerInputs = Object.fromEntries([
-    ['inset','Recuo lateral da régua (%)',4,16],
-    ['width','Largura da caixa de texto (%)',40,100],
-    ['scale','Tamanho dos títulos (%)',70,140],
-  ].map(([key,label,min,max])=>{
+  const rulerSizes=make('div','','mesa-ruler-sizes');
+  function rulerInput(container,label,min,max){
     const row=make('label','','lm-lab-field');
     const input=make('input');
     Object.assign(input,{type:'number',min:String(min),max:String(max),step:'any',required:true});
     row.append(make('span',label),input);
-    rulerFields.append(row);
-    return [key,input];
-  }));
+    container.append(row);
+    return input;
+  }
+  const rulerInputs={
+    inset:rulerInput(rulerFields,'Margem da apresentação (%)',4,16),
+    width:rulerInput(rulerFields,'Largura da caixa de texto (%)',40,100),
+    scale:rulerInput(rulerSizes,'Título (%)',70,140),
+    subtitle:rulerInput(rulerSizes,'Subtítulo (%)',70,140),
+    body:rulerInput(rulerSizes,'Corpo (%)',70,140),
+    detail:rulerInput(rulerSizes,'Detalhe (%)',70,140),
+  };
   const alignmentField=make('label','','lm-lab-field');
   const rulerAlignment=make('select');
   rulerAlignment.add(new host.Option('À esquerda','left'));
   rulerAlignment.add(new host.Option('Centralizado','center'));
   alignmentField.append(make('span','Alinhamento do texto'),rulerAlignment);
-  rulerFields.prepend(alignmentField);
+  const signatureField=make('label','','lm-lab-field');
+  const rulerSignature=make('select');
+  const corners = {tl:'Superior esquerdo',tr:'Superior direito',bl:'Inferior esquerdo',br:'Inferior direito'};
+  rulerSignature.add(new host.Option('Sem marca na assinatura',''));
+  for(const [value,label] of Object.entries(corners))rulerSignature.add(new host.Option(label,value));
+  signatureField.append(make('span','Alinhamento da assinatura'),rulerSignature);
+  rulerFields.append(alignmentField,make('p','Tamanhos relativos à tipografia do Manual.','mesa-inspector-note'),rulerSizes,signatureField);
   const rulerStatus=make('output');
   rulerStatus.setAttribute('role','status');
   let applyingRuler=false,lastRulerValues='';
@@ -209,8 +215,8 @@ export function installMesaCompor(host,setInspectorOpen) {
     applyingRuler=true;
     rulerStatus.textContent='Aplicando a régua…';
     try{
-      const ruler=Object.fromEntries(Object.entries(rulerInputs).map(([key,input])=>[key,input.valueAsNumber]));
-      ruler.alignment=rulerAlignment.value;
+      const {inset,width,scale,subtitle,body,detail}=Object.fromEntries(Object.entries(rulerInputs).map(([key,input])=>[key,input.valueAsNumber]));
+      const ruler={inset,width,scale,roleScales:{subtitle,body,detail},alignment:rulerAlignment.value,signatureCorner:rulerSignature.value};
       if(await host.LabPages.applyReadingRuler(ruler))rulerStatus.textContent='Régua aplicada a todas as páginas.';
     }catch(error){rulerStatus.textContent=error.message;}
     finally{applyingRuler=false;syncDocumentControls();}
@@ -333,7 +339,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   bodyPane.append(editBody,bodyColumnsField,hideBody);
   blockPane.append(layout,ink);
   const blockSettings = disclosure('Ajustes do bloco',blockPane);
-  textSettings.replaceWith(copyTools,titlePane,subtitlePane,bodyPane,detailPane,blockSettings,rulerSettings);
+  textSettings.replaceWith(copyTools,titlePane,subtitlePane,bodyPane,detailPane,blockSettings);
   showCopy('title');
 
   function labelledInput(label,id,maxLength,container) {
@@ -420,11 +426,15 @@ export function installMesaCompor(host,setInspectorOpen) {
     dragCopy.hidden=!(state.title.trim()||state.subtitle?.trim()||state.readingDetail||bodyVisible&&(state.body.trim()||entries.length));
     if(doc.activeElement!==readingDetail)readingDetail.value=state.readingDetail??'';
     if(!applyingRuler){
-      const ruler=host.LabPages.readingRuler()??{inset:state.margin,width:state.textWidth,scale:state.titleScale};
+      const ruler=host.LabPages.rulerControls();
       const key=JSON.stringify(ruler);
       if(key!==lastRulerValues){
-        for(const [name,input] of Object.entries(rulerInputs))input.value=String(ruler[name]);
-        rulerAlignment.value=ruler.alignment??'left';
+        for(const [name,input] of Object.entries(rulerInputs))input.value=String(ruler[name]??ruler.roleScales[name]);
+        rulerAlignment.value=ruler.alignment;
+        rulerSignature.value=ruler.signatureCorner;
+        rulerSignature.disabled=!ruler.signatureCorner;
+        rulerSignature.options[0].hidden=Boolean(ruler.signatureCorner);
+        rulerSignature.querySelector('option[value="br"]').disabled=ruler.folio;
         lastRulerValues=key;
       }
     }
@@ -502,7 +512,6 @@ export function installMesaCompor(host,setInspectorOpen) {
     guideObserver.disconnect();
   },{once:true});
 
-  const corners = {tl:'Superior esquerdo',tr:'Superior direito',bl:'Inferior esquerdo',br:'Inferior direito'};
   const cornerButtons=[...cornerControls.querySelectorAll('[data-signature-corner]')];
   const activeCorner=()=>cornerButtons.find(control=>control.getAttribute('aria-pressed')==='true')?.dataset.signatureCorner;
   const destination=make('select');
@@ -771,7 +780,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   backgroundTools.id = 'mesa-background-tools';
   backgroundTools.lastElementChild.dataset.mesaVideo='';
   surfacePanel.before(scroll,study);
-  scroll.append(pageTools,backgroundTools,textPanel,mediaPanel,videoPanel,colorPanel,imagePanel,surfacePanel,signaturePanel);
+  scroll.append(rulerSettings,pageTools,backgroundTools,textPanel,mediaPanel,videoPanel,colorPanel,imagePanel,surfacePanel,signaturePanel);
   const panels = {texto:textPanel,fundo:mediaPanel,video:videoPanel,color:colorPanel,images:imagePanel,m:mediaPanel,superficie:surfacePanel,construcao:surfacePanel,assinatura:signaturePanel};
   for (const [name,button] of pageButtons) {
     button.setAttribute('aria-controls',panels[name].id);
@@ -795,7 +804,7 @@ export function installMesaCompor(host,setInspectorOpen) {
     selectModule(name);
   }
   function syncAdvanced() {
-    const fine = (currentModule==='texto'&&(blockSettings.open||rulerSettings.open||wordFonts.open&&!titlePane.hidden)) ||
+    const fine = (currentModule==='texto'&&(blockSettings.open||wordFonts.open&&!titlePane.hidden)) ||
       (currentModule==='fundo'&&photoFraming.open) || (currentModule==='video'&&videoFraming.open) || currentModule==='m';
     inspector.classList.toggle('lm-studio-details',fine);
   }

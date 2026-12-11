@@ -222,6 +222,10 @@
     if(Number.isFinite(data.textInset))result.textInset=Math.max(4,Math.min(16,data.textInset));
     if(data.hideSignature===true)result.hideSignature=true;
     if(data.textAlign==="center")result.textAlign="center";
+    if(data.roleScales)result.roleScales=Object.fromEntries(["subtitle","body","detail"].map(role=>{
+      const value=data.roleScales[role];
+      return [role,Number.isFinite(value)?Math.max(70,Math.min(140,value)):100];
+    }));
     if(typeof data.readingDetail==="string")result.readingDetail=data.readingDetail.replace(/[\r\n]+/g," ").slice(0,80).trim();
     // M antigo expandido não tinha escala editável; conservar sua aparência ao migrar.
     if(data.mContinuousVersion!==1&&result.mPresentation==='completo'){
@@ -404,6 +408,7 @@
     const next={...state};
     for(const [key,id] of Object.entries(fields)){
       if(key==='mScale'&&mesaPhotoPicker)continue;
+      if(state.roleScales&&['margin','textWidth','titleScale'].includes(key))continue;
       const value=by(id).value;
       next[key]=numeric.has(key)?(key==='mScale'?storedMScale(Number(value)):Number(value)):value;
     }
@@ -536,6 +541,10 @@
     board.style.setProperty("--lab-reading-inset",(state.textInset??state.margin)+"cqw");
     board.style.setProperty("--lab-page-inset",state.margin+"cqw");
     board.style.setProperty("--lab-reading-width-factor",String(state.textWidth/100));
+    const roleScales=state.roleScales?{title:state.titleScale,...state.roleScales}:{};
+    for(const role of ["title","subtitle","body","detail"]){
+      board.style.setProperty(`--lab-type-${role}-scale`,String((roleScales[role]??100)/100));
+    }
     board.style.setProperty("--lab-m-size",state.mScale+"%");
     board.style.setProperty("--lab-m-scale-factor",String(state.mScale/200));
     board.style.setProperty("--lab-m-element-fraction",String(state.mScale/199));
@@ -975,7 +984,8 @@
   function applyPreset(key){
     if(!Object.prototype.hasOwnProperty.call(presets,key))return;
     const signature=window.LabPages?.getSignature?.()||state.signature;
-    state=copy(presets[key]);
+    const {roleScales,margin,textInset,textWidth,textAlign,titleScale}=state;
+    state={...copy(presets[key]),...(roleScales?{roleScales,margin,textInset,textWidth,textAlign,titleScale}:{})};
     mScaleRange=null;
     state.signature=sanitizeSignature(signature||state.signature);
     rememberedReadingWidths.clear();

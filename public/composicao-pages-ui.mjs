@@ -16,6 +16,7 @@ import {moveSectionTo} from './lab-desk-model.mjs';
 const by=id=>document.getElementById(id),copy=value=>JSON.parse(JSON.stringify(value));
 const board=by('labArtboard'),bridge=()=>window.LabProductionBridge;
 const key='labmattar-pages-v1';
+const defaultRoleScales={subtitle:100,body:100,detail:100};
 const params=new URLSearchParams(location.search);
 const thumbnailMode=params.get('thumbnail')==='1';
 // Montar saves shared documents in the parent desk, not in localStorage.
@@ -40,34 +41,61 @@ function readingGeometry(page){
   return JSON.stringify([reading,title,subtitle,body,detail.label]);
 }
 function readingRuler(){
-  const page=pages.find(page=>page.composition.pages[0].reading.insetPercent!==undefined);
+  const page=pages.find(page=>page.composition.pages[0].reading.roleScales)||
+    pages.find(page=>page.composition.pages[0].reading.insetPercent!==undefined);
   if(!page)return null;
   const {reading,text}=page.composition.pages[0];
-  return {inset:reading.insetPercent,width:reading.widthPercent,scale:text.title.scalePercent,alignment:reading.alignment??'left'};
+  return {inset:reading.insetPercent,width:reading.widthPercent,scale:text.title.scalePercent,
+    alignment:reading.alignment??'left',roleScales:reading.roleScales};
 }
-function withReadingRuler(page,{inset,width,scale,alignment='left'}){
+function signatureMarkCorner(signature){
+  const corners=Object.keys(signature.slots).filter(corner=>corner!=='br'||!signature.folio);
+  return corners.find(corner=>signature.slots[corner].kind==='brand')??
+    corners.find(corner=>['symbol','symbol-label'].includes(signature.slots[corner].kind))??'';
+}
+function rulerControls(){
+  const {state}=bridge().snapshot(),ruler=readingRuler();
+  return {...(ruler??{inset:state.margin,width:state.textWidth,scale:state.titleScale,alignment:'left'}),
+    roleScales:ruler?.roleScales??defaultRoleScales,signatureCorner:signatureMarkCorner(documentSignature),
+    folio:Boolean(documentSignature.folio)};
+}
+function withReadingRuler(page,{inset,width,scale,alignment='left',roleScales}){
   const native=page.composition.pages[0];
   if(native.reading.insetPercent===inset&&native.reading.widthPercent===width&&native.text.title.scalePercent===scale&&
-    (native.reading.alignment??'left')===alignment)return page;
-  const reading={...native.reading,insetPercent:inset,widthPercent:width};
-  if(alignment==='center')reading.alignment='center';else delete reading.alignment;
-  const updated={...native,reading,
+    (native.reading.alignment??'left')===alignment&&(!roleScales||native.surface.marginPercent===inset&&
+      Object.keys(defaultRoleScales).every(role=>roleScales[role]===native.reading.roleScales?.[role])))return page;
+  const {positionYPercent}=native.reading;
+  const reading={widthPercent:width,positionYPercent,insetPercent:inset,
+    ...(alignment==='center'?{alignment}:{}),...(roleScales?{roleScales}:{})};
+  const surface=roleScales?{...native.surface,marginPercent:inset}:native.surface;
+  const updated={...native,surface,reading,
     text:{...native.text,title:{...native.text.title,scalePercent:scale}}};
   return {...page,composition:{...page.composition,pages:[updated]}};
 }
 async function applyReadingRuler(ruler){
   if(!mesaGalleryEditor||deliveryBusy())return false;
-  const {inset,width,scale,alignment='left'}=ruler;
-  if(![inset,width,scale].every(Number.isFinite)||inset<4||inset>16||width<40||width>100||scale<70||scale>140||!['left','center'].includes(alignment))
+  const {inset,width,scale,alignment='left',roleScales,signatureCorner}=ruler;
+  const scales=[scale,...Object.keys(defaultRoleScales).map(role=>roleScales?.[role])];
+  if(!Number.isFinite(inset)||inset<4||inset>16||!Number.isFinite(width)||width<40||width>100||
+    !scales.every(value=>Number.isFinite(value)&&value>=70&&value<=140)||!['left','center'].includes(alignment))
     throw Error('Confira os valores da régua da apresentação.');
   commit();
   const original=current,previous=pages,context=bridge().snapshot();
-  const updated=pages.map(page=>withReadingRuler(page,ruler));
+  const signature=copy(documentSignature),from=signatureMarkCorner(signature);
+  if(from&&signatureCorner!==from){
+    if(!Object.hasOwn(signature.slots,signatureCorner)||signatureCorner==='br'&&signature.folio)
+      throw Error('Escolha um canto disponível para a marca.');
+    const {slots}=signature;
+    [slots[from],slots[signatureCorner]]=[slots[signatureCorner],slots[from]];
+    signature.preset='custom';
+  }
+  const resized=pages.map(page=>withReadingRuler(page,ruler));
+  const updated=applyDocumentSignature(resized,signature,context.photoCatalog);
   switching=true;
   try{
     await document.fonts.ready;
     for(const [index,page] of previous.entries()){
-      if(page===updated[index]||!page.gallery||page.gallery.region)continue;
+      if(page===resized[index]||!page.gallery||page.gallery.region)continue;
       current=index;
       bridge().restore(verifyRoundTrip(page.composition,privatePhotoCatalog(page.composition,context.photoCatalog)));
       bridge().alignReading();
@@ -77,6 +105,7 @@ async function applyReadingRuler(ruler){
     current=original;
     bridge().restore(verifyRoundTrip(updated[current].composition,privatePhotoCatalog(updated[current].composition,context.photoCatalog)));
     pages=updated;
+    documentSignature=signature;
   }catch(error){
     current=original;
     bridge().restore(context.state);
@@ -881,7 +910,7 @@ async function init(){
     persist:commit,backupBeforeReset,undoReset,reloadMotionCatalog:loadMotionCatalog,
     snapshot:()=>({document:copy(sequenceDocument(name,pages,sections,documentSignature,imageAssets,story)),currentPageId:pages[current]?.id,busy:deliveryBusy()}),
     selectPage:id=>switchPage(pages.findIndex(page=>page.id===id)),
-    readingRuler,applyReadingRuler,
+    rulerControls,applyReadingRuler,
     pageNumber:()=>current+1,
     workspace:setWorkspaceView,thumbnail:deskThumbnail,isBusy:deliveryBusy,
     selectGalleryImage:id=>galleryEditor?.select(id),

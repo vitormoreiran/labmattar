@@ -124,6 +124,11 @@ function captureState(state,photoCatalog){
     textWidth:bounded(state.textWidth,40,100,"largura de leitura"),
     ...(state.textInset===undefined?{}:{textInset:bounded(state.textInset,4,16,"recuo da régua de leitura")}),
     ...(state.textAlign===undefined?{}:{textAlign:enumValue(state.textAlign,["center"],"alinhamento da leitura")}),
+    ...(state.roleScales===undefined?{}:{roleScales:{
+      subtitle:bounded(state.roleScales?.subtitle,70,140,"escala do subtítulo"),
+      body:bounded(state.roleScales?.body,70,140,"escala do corpo"),
+      detail:bounded(state.roleScales?.detail,70,140,"escala do detalhe")
+    }}),
     textPositionY:bounded(state.textPositionY??50,0,100,"posição vertical do texto"),
     titleScale:bounded(state.titleScale,70,140,"escala do título"),
     type:enumValue(state.type,CHOICES.type,"tratamento do título"),
@@ -185,7 +190,8 @@ export function createProductionDocument({state,photoCatalog,maxEdge=3840}){
       surface:{format:s.format,color:s.color,background:s.background,guides:s.guides,marginPercent:s.margin,
         ...(s.hideSignature?{hideSignature:true}:{})},
       reading:{widthPercent:s.textWidth,positionYPercent:s.textPositionY,
-        ...(s.textInset===undefined?{}:{insetPercent:s.textInset}),...(s.textAlign?{alignment:s.textAlign}:{})},
+        ...(s.textInset===undefined?{}:{insetPercent:s.textInset}),...(s.textAlign?{alignment:s.textAlign}:{}),
+        ...(s.roleScales?{roleScales:s.roleScales}:{})},
       text:{
         inkColor:s.inkColor,autoInkVersion:s.autoInkVersion,
         title:{role:"title",value:s.title,treatment:s.type,scalePercent:s.titleScale,wordFonts:s.titleFonts},
@@ -226,6 +232,7 @@ export function readProductionDocument(doc,photoCatalog){
     ...(page.surface.hideSignature===undefined?{}:{hideSignature:page.surface.hideSignature}),
     ...(page.reading?.insetPercent===undefined?{}:{textInset:page.reading.insetPercent}),
     ...(page.reading?.alignment===undefined?{}:{textAlign:page.reading.alignment}),
+    ...(page.reading?.roleScales===undefined?{}:{roleScales:page.reading.roleScales}),
     titleScale:t.title?.scalePercent,titleFonts:t.title?.wordFonts??[],type:t.title?.treatment,background:page.surface.background,
     mContent:m.content,mPresentation:m.presentation,mContinuousVersion:m.continuousVersion===1?1:undefined,photo:media.photoKey,mScale:m.scalePercent,mPositionY:m.positionYPercent??50,mExpandedPositionY:m.expandedPositionYPercent??50,mCaption:m.caption??"",
     focusX:media.focalPoint?.x,focusY:media.focalPoint?.y,photoZoom:media.photoZoomPercent,symbol:m.legacySymbol,

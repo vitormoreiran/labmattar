@@ -66,7 +66,7 @@ html body :is(nav,header,footer,button,input,textarea,select,option,label,legend
  * Text elements get one of the four roles from manual-type-roles.js. */
 html body [data-lm-text-role="title"]:not(#__lm_type_guard__){
  font-family:var(--lm-type-univers)!important;
- font-size:var(--lm-type-title-size)!important;
+ font-size:calc(var(--lm-type-title-size) * var(--lab-type-title-scale,1))!important;
  font-weight:300!important;
  font-style:normal!important;
  line-height:var(--lm-type-title-leading)!important;
@@ -76,7 +76,7 @@ html body [data-lm-text-role="title"]:not(#__lm_type_guard__){
 }
 html body [data-lm-text-role="subtitle"]:not(#__lm_type_guard__){
  font-family:var(--lm-type-univers)!important;
- font-size:var(--lm-type-subtitle-size)!important;
+ font-size:calc(var(--lm-type-subtitle-size) * var(--lab-type-subtitle-scale,1))!important;
  font-weight:300!important;
  font-style:normal!important;
  line-height:var(--lm-type-subtitle-leading)!important;
@@ -86,7 +86,7 @@ html body [data-lm-text-role="subtitle"]:not(#__lm_type_guard__){
 }
 html body [data-lm-text-role="body"]:not(#__lm_type_guard__){
  font-family:var(--lm-type-univers)!important;
- font-size:var(--lm-type-body-size)!important;
+ font-size:calc(var(--lm-type-body-size) * var(--lab-type-body-scale,1))!important;
  font-weight:300!important;
  font-style:normal!important;
  line-height:var(--lm-type-body-leading)!important;
@@ -96,7 +96,7 @@ html body [data-lm-text-role="body"]:not(#__lm_type_guard__){
 }
 html body [data-lm-text-role="detail"]:not(#__lm_type_guard__){
  font-family:var(--lm-type-univers)!important;
- font-size:var(--lm-type-detail-size)!important;
+ font-size:calc(var(--lm-type-detail-size) * var(--lab-type-detail-scale,1))!important;
  font-weight:300!important;
  font-style:normal!important;
  line-height:var(--lm-type-detail-leading)!important;

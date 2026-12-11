@@ -168,7 +168,7 @@ try {
         if(area==='laboratorio.html'){
           assert.equal(await areaPage.locator('#labArtboard, #labStudioToggle,.lm-lab-tool,.lm-lab-presentation').count(),0,'Laboratory is a single gateway, not a parallel workspace');
           assert.equal((await areaPage.locator('main h1').innerText()).replace(/\s+/g,' ').trim(),'MESA UNIFICADA','Chapter 07 visible title');
-          assert.equal((await areaPage.locator('nav.lm-site-nav a[data-area="laboratorio"] span:last-child').innerText()).trim(),'Mesa Unificada','Chapter 07 navigation label');
+          assert.equal((await areaPage.locator('nav.lm-site-nav a[data-area="laboratorio"] span:last-child').innerText()).trim(),'MESA UNIFICADA','Chapter 07 navigation label');
           assert.deepEqual(await areaPage.locator('main > section').evaluateAll(sections=>sections.map(section=>section.id)),['inicio','ferramentas']);
           assert.equal(await areaPage.locator('main a[href="https://labmattar-mesa-previa.vitormoreiran.workers.dev/mesa-unificada#portfolio"]').count(),1,'Access to the separately maintained Mesa Unificada preview');
         }

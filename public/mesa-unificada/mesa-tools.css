@@ -61,7 +61,7 @@ body[data-mesa-tool="apresentacao"] #projectTitle {
 .montar-back:hover { background:var(--mesa-control-hover); }
 #montar-source { display:block; max-width:100%; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--muted); }
 body[data-mesa-tool="apresentacao"] .top-actions { justify-content:flex-end; gap:7px; }
-body[data-mesa-tool="apresentacao"] .top-actions :is(#present,.montar-files) { flex:none; }
+body[data-mesa-tool="apresentacao"] .top-actions :is(#montar-save-changes,#present,.montar-files) { flex:none; }
 body[data-mesa-tool="apresentacao"] .top-actions #present svg { width:14px; height:14px; fill:none; stroke:currentColor; }
 body[data-mesa-tool="apresentacao"] #saveState { margin-right:4px; text-align:right; }
 body[data-mesa-tool="apresentacao"] #engine {
@@ -223,7 +223,7 @@ body[data-mesa-tool="apresentacao"] #montar-outline-backdrop { display:none; }
     gap:6px; min-height:52px; padding:4px 9px 4px 4px;
   }
   body[data-mesa-tool="apresentacao"] .top-actions {
-    display:grid; grid-template-columns:repeat(3,max-content); gap:2px 4px; width:auto;
+    display:grid; grid-template-columns:repeat(4,max-content); gap:2px 4px; width:auto;
   }
   body[data-mesa-tool="apresentacao"] .top-actions #saveState {
     grid-column:1/-1; display:block; font-size:12px; text-align:end;

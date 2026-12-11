@@ -541,7 +541,7 @@ if(requested&&STORY_PRESETS.some(p=>p.id===requested)){const url=new URL(locatio
 }
 function connectMesaLibrary(){
   $('import').textContent='Abrir arquivo';
-  $('save').textContent='Baixar projeto';
+  $('save').textContent='Baixar projeto editável';
   const source=document.createElement('a');
   source.id='montar-source';
   source.target='_top';
@@ -618,10 +618,13 @@ function connectMesaLibrary(){
   const files=document.createElement('details'), filesLabel=document.createElement('summary'), filesMenu=document.createElement('div');
   files.className='montar-files';filesLabel.append('Arquivo',makeIcon('down'));
   const saveChangesButton=document.createElement('button');
-  saveChangesButton.id='montar-save-changes';saveChangesButton.type='button';saveChangesButton.textContent='Salvar alterações';
+  saveChangesButton.id='montar-save-changes';
+  saveChangesButton.type='button';
+  saveChangesButton.textContent='Salvar';
+  saveChangesButton.setAttribute('aria-label','Salvar alterações');
+  saveChangesButton.setAttribute('aria-describedby','saveState');
   saveChangesButton.onclick=()=>run(saveChanges);
-  filesMenu.append(saveChangesButton,$('import'),$('save'),$('export'),$('presentationSettings'));
-  syncSaveState();
+  filesMenu.append($('import'),$('save'),$('export'),$('presentationSettings'));
   if(teamAccount){
     const refresh=document.createElement('button');
     refresh.type='button';refresh.textContent='Reabrir versão do espaço';
@@ -648,7 +651,8 @@ function connectMesaLibrary(){
       return blob;
     },
   });
-  actions.append(files,review,$('present'));
+  actions.append(saveChangesButton,files,review,$('present'));
+  syncSaveState();
   renderGallery();
   for(const [id,direction] of [['montar-prev-page',-1],['montar-next-page',1]]){
     $(id).onclick=()=>run(()=>select(()=>rows[row()?.index+direction]?.id));

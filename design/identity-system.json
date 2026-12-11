@@ -56,7 +56,7 @@
     },
     {
       "id": "laboratory",
-      "label": "Laboratório",
+      "label": "Mesa Unificada",
       "path": "/laboratorio.html",
       "stage": "experimental",
       "editor": "/compor.html?studio=1#laboratorio",

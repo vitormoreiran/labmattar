@@ -147,7 +147,7 @@ def apply_social_images(source):
 
 def add_chapter_footer(source,filename,area):
     from html import escape
-    chapter_names={"introducao":"INTRODUÇÃO","tipografia":"TIPOGRAFIA","cores":"CORES","simbolos":"SÍMBOLOS","motion":"MOTION","composicao":"COMPOSIÇÃO","redes":"REDES SOCIAIS","laboratorio":"LABORATÓRIO"}
+    chapter_names={"introducao":"INTRODUÇÃO","tipografia":"TIPOGRAFIA","cores":"CORES","simbolos":"SÍMBOLOS","motion":"MOTION","composicao":"COMPOSIÇÃO","redes":"REDES SOCIAIS","laboratorio":"MESA UNIFICADA"}
     if filename=="compor.html" or area not in chapter_names:
         return source
     before,sep,after=source.partition("</main>")
@@ -220,7 +220,7 @@ for filename,area in areas.items():
    'Variações tridimensionais para observação':'PESQUISAS E EXPERIMENTAÇÕES GRÁFICAS.'
   }
   for old,new in replacements.items(): s=s.replace(old,new)
-  s=re.sub(r'>(Símbolos|Motion|Tipografia|Cores|Composição|Laboratório|Redes sociais) ↗<', lambda m:'>'+m.group(1).upper()+' ↗<', s)
+  s=re.sub(r'>(Símbolos|Motion|Tipografia|Cores|Composição|Laboratório|Mesa Unificada|Redes sociais) ↗<', lambda m:'>'+m.group(1).upper()+' ↗<', s)
   s=s.replace('>Ver capítulo<','>VER CAPÍTULO ↗<').replace('>Abrir ferramentas<','>ABRIR FERRAMENTAS ↗<')
   s=re.sub(r'<a class="archive-card" href="/aplicacoes-validadas\.html">.*?</a>', '', s, flags=re.S)
   intro_style='<style>main[aria-label="00 / Introdução"] .hero{justify-content:center;gap:0}main[aria-label="00 / Introdução"] .hero-end{display:block;margin-top:clamp(24px,4vw,55px)}main[aria-label="00 / Introdução"] .hero-end p{max-width:57ch}</style>'

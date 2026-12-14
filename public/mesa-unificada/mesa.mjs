@@ -1,3 +1,4 @@
+import {linkDraftVideosInBulk} from '/lab-local-video-batch.mjs';
 import { findModel } from '/mesa-editor/modelos-data.mjs';
 import { libraryChange, libraryChangeCard, libraryCopyToPreview, libraryDraftCatalog, libraryGet, libraryHistory, libraryList, librarySyncPreviewDrafts, requireMesaWorkspace } from '/lab-project-library.mjs';
 import { installMesaTeam, makeDialog } from './team.mjs';
@@ -48,6 +49,7 @@ const draftForm = get('mesa-create-draft'), draftName = get('draft-name');
 const references = new Set(['aleteia','poiesis','cada-corpo-abre-um-mundo']);
 const draftManager=makeDialog('mesa-draft-manager-title','Gerenciar rascunho');
 const draftDelete=makeDialog('mesa-draft-delete-title','Excluir rascunho?');
+const draftVideos=makeDialog('mesa-draft-videos-title','Enviar vídeos locais ao Acervo');
 const draftDate=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'});
 let shownHash=location.hash, navigating=false, exitDecision;
 const openDesk=()=>frames.get('montar')?.contentWindow?.LabDesk;
@@ -529,6 +531,39 @@ function showDraftActionNotice(message,focus=false){
   status.textContent=message;
   if(focus)status.focus({preventScroll:true});
 }
+
+get('montar-link-draft-videos').onclick=async event=>{
+  const trigger=event.currentTarget;
+  if(trigger.disabled||draftVideos.dialog.open)return;
+  const close=draftVideos.dialog.querySelector('header button');
+  const blockCancel=event=>event.preventDefault();
+  close.disabled=trigger.disabled=true;
+  draftVideos.dialog.addEventListener('cancel',blockCancel);
+  draftVideos.body.replaceChildren(node('p','Rascunhos ativos, arquivados e deste navegador.'));
+  draftVideos.status.textContent='Lendo os rascunhos…';
+  draftVideos.dialog.showModal();
+  try{
+    const {updated,files,errors}=await linkDraftVideosInBulk(message=>{draftVideos.status.textContent=message;});
+    const summary=updated
+      ? (updated===1?'1 rascunho atualizado.':updated+' rascunhos atualizados.')+' '+(files===1?'1 vídeo vinculado ao Acervo.':files+' vídeos vinculados ao Acervo.')
+      : errors.length?'O envio terminou com pendências.':'Nenhum vídeo local encontrado nos rascunhos.';
+    if(errors.length){
+      const list=node('ul');
+      for(const {name,message} of errors)list.append(node('li',name+' — '+message));
+      draftVideos.body.append(node('h3','Pendências'),list);
+    }
+    draftVideos.status.textContent=summary;
+    if(updated&&route().screen==='montar-inicio'){
+      await showDrafts('montar-inicio',{sync:false});
+      showDraftActionNotice(summary);
+    }
+  }catch(error){draftVideos.status.textContent=error.message;}
+  finally{
+    draftVideos.dialog.removeEventListener('cancel',blockCancel);
+    close.disabled=trigger.disabled=false;
+    if(draftVideos.dialog.open)close.focus({preventScroll:true});
+  }
+};
 
 async function changeDraftFromCard(draft,action,trigger){
   trigger.disabled=true;

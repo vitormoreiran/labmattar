@@ -1,3 +1,5 @@
+import {localVideoSources,linkLocalVideos} from './lab-local-video-model.mjs';
+
 const name='labmattar-presentation-library-v1';
 const versions=new Map(),writes=new Map();
 let opening,session,workspaceSession;
@@ -77,7 +79,7 @@ export function libraryCopyToPreview(id){
 }
 
 let syncingPreview;
-const withPreviewDraftLock=task=>navigator.locks?navigator.locks.request('mesa-draft-sync',task):task();
+export const withPreviewDraftLock=task=>navigator.locks?navigator.locks.request('mesa-draft-sync',task):task();
 export function librarySyncPreviewDrafts(knownIds,local){
   if(syncingPreview)return syncingPreview;
   syncingPreview=withPreviewDraftLock(async()=>{
@@ -165,6 +167,40 @@ export async function libraryGet(id,{local=false,trackVersion=true,localFallback
   }
   if(trackVersion)versions.set(id,{record:draft,serialized:JSON.stringify(draft.document)});
   return draft;
+}
+
+export async function libraryDraftLocalVideos(draft){
+  if(draft.shared)return request('/mesa-api/drafts/'+encodeURIComponent(draft.id)+'/local-videos');
+  const record=await localGet(draft.id);
+  if(!record)throw Error('Rascunho indisponível neste navegador.');
+  return {sources:localVideoSources(record.document)};
+}
+
+export async function libraryLinkDraftVideos(draft,etag,links){
+  if(draft.shared){
+    const saved=await request('/mesa-api/drafts/'+encodeURIComponent(draft.id)+'/local-videos',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({etag,links}),
+    });
+    versions.delete(draft.id);
+    return saved.linked>0;
+  }
+  const db=await database();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('projects','readwrite');
+    const projects=tx.objectStore('projects'),read=projects.get(draft.id);
+    let changed=false;
+    read.onsuccess=()=>{
+      const record=read.result;
+      if(!record||record.recoveryOf){tx.abort();return;}
+      const sources=new Map(links.map(({localId,fileId,mimeType})=>[localId,{fileId,mimeType}]));
+      const document=linkLocalVideos(record.document,sources);
+      if(document===record.document)return;
+      changed=true;
+      projects.put({...record,document,updatedAt:Date.now()});
+    };
+    tx.oncomplete=()=>resolve(changed);
+    tx.onabort=tx.onerror=()=>reject(Error('Não foi possível atualizar o rascunho neste navegador.'));
+  });
 }
 
 export async function libraryRecovery(id){

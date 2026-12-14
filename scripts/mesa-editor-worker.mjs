@@ -797,7 +797,7 @@ export class MesaEditorSession extends DurableObject {
     try {
       const encodedActor=request.headers.get('x-mesa-workspace-actor');
       const actor=encodedActor?JSON.parse(decodeURIComponent(encodedActor)):null;
-      const top=/^\/mesa-api\/(drafts|approvals|approval-items)(?:\/([^/]+))?(?:\/(history|import))?$/.exec(path);
+      const top=/^\/mesa-api\/(drafts|approvals|approval-items)(?:\/([^/]+))?(?:\/(history|import|local-videos))?$/.exec(path);
       const view=method==='GET'&&(url.searchParams.has('mesa-versao')||url.searchParams.has('mesa-solicitacao'));
       if(top||view){
         if(!actor)throw error('Entre na sua conta para acessar este espaço.',401);
@@ -811,6 +811,8 @@ export class MesaEditorSession extends DurableObject {
             });
             return json({drafts});
           }
+          if(id&&action==='local-videos'&&method==='GET')return json(workspace.draftLocalVideos(id));
+          if(id&&action==='local-videos'&&method==='POST')return json(workspace.linkDraftVideos(id,await readJSON(request,256*1024),actor,key=>this.mediaMime(key)));
           if(id&&action==='history'&&method==='GET')return json(workspace.draftHistory(id));
           if(id&&action==='history'&&method==='POST')return json(workspace.changeDraft(id,await readJSON(request,4096),actor));
           if(id&&action==='import'&&method==='POST')return json(await this.importDraft(request,workspace,id,actor),201);

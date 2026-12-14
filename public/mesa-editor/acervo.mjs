@@ -2,6 +2,7 @@ import { assetURL } from './acervo-reference.mjs';
 
 const imageTypes = ['image/jpeg','image/png','image/webp','image/avif'];
 const videoTypes = ['video/mp4','video/webm'];
+export const mesaVideoUploadLimit = 24*1024*1024;
 const supported = [...imageTypes,...videoTypes];
 let style;
 
@@ -52,7 +53,7 @@ async function request(path,init) {
 export async function uploadMesaMedia(file) {
   const kind=imageTypes.includes(file.type)?'image':videoTypes.includes(file.type)?'video':null;
   if(!kind)throw Error('Use um arquivo de imagem, MP4 ou WebM.');
-  if(!file.size||file.size>(kind==='image'?8:24)*1024*1024)
+  if(!file.size||file.size>(kind==='image'?8*1024*1024:mesaVideoUploadLimit))
     throw Error(kind==='video'?'Use um vídeo de até 24 MB.':'Use uma imagem de até 8 MB.');
   return request('/upload?type='+kind,{method:'POST',headers:{
     'Content-Type':file.type,'X-Mesa-File-Name':encodeURIComponent(file.name),

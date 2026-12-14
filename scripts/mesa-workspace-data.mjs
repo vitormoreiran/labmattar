@@ -1,3 +1,5 @@
+import {localVideoSources,linkLocalVideos} from '../public/lab-local-video-model.mjs';
+
 const groups={site:['gastro','chapter','invitation-copy','contact'],portfolio:['portfolio']};
 const knownGroup=value=>Object.hasOwn(groups,value);
 const draftId=/^project-[a-z0-9-]{1,110}$/;
@@ -93,8 +95,39 @@ export class MesaWorkspace {
   draft(id){
     const row=this.draftRow(id);
     if(row.archivedAt)throw problem('Este rascunho está arquivado. Reative-o em Montar.',409);
+    return {...this.draftMeta(row),document:this.draftDocument(id)};
+  }
+
+  draftDocument(id){
     const parts=this.sql.exec('SELECT body FROM draft_parts WHERE draft=? ORDER BY part',id).toArray();
-    return {...this.draftMeta(row),document:JSON.parse(parts.map(part=>part.body).join(''))};
+    return JSON.parse(parts.map(part=>part.body).join(''));
+  }
+
+  draftLocalVideos(id){
+    const row=this.draftRow(id);
+    const sources=localVideoSources(this.draftDocument(id)).map(({fileId,name,mimeType})=>({fileId,name,mimeType}));
+    return {etag:String(row.rev),sources};
+  }
+
+  linkDraftVideos(id,body,actor,mediaMime){
+    const row=this.draftRow(id),meta=this.draftMeta(row);
+    if(meta.etag!==body?.etag)throw problem('Outra versão foi salva. Execute o envio em lote novamente.',409);
+    const document=this.draftDocument(id),sources=new Set(localVideoSources(document).map(video=>video.fileId));
+    if(!Array.isArray(body.links)||body.links.length>sources.size)throw problem('Os vídeos do rascunho mudaram.',409);
+    const links=new Map();
+    for(const entry of body.links){
+      const {localId,fileId}=entry||{};
+      if(!sources.has(localId)||links.has(localId)||typeof fileId!=='string'||!/^acervo\/[a-f0-9]{64}\.(?:mp4|webm)$/.test(fileId)){
+        throw problem('Vínculo de vídeo inválido.');
+      }
+      const mimeType=fileId.endsWith('.webm')?'video/webm':'video/mp4';
+      if(mediaMime(fileId)!==mimeType)throw problem('Vídeo indisponível no Acervo deste espaço.',422);
+      links.set(localId,{fileId,mimeType});
+    }
+    const next=linkLocalVideos(document,links);
+    if(next===document)return {...meta,linked:0};
+    const saved=this.saveDraft(id,{etag:meta.etag,record:{id,document:next,source:meta.source}},actor,undefined,{allowArchived:true});
+    return {...saved,...(meta.archivedAt?{archivedAt:meta.archivedAt}:{}),linked:links.size};
   }
 
   checkpoint(id,row){
@@ -149,7 +182,7 @@ export class MesaWorkspace {
     });
   }
 
-  saveDraft(id,body,actor,writeAssets){
+  saveDraft(id,body,actor,writeAssets,{allowArchived=false}={}){
     const record=body?.record, document=record?.document;
     const name=typeof document?.name==='string'?document.name.trim():'';
     if(!draftId.test(id)||record?.id!==id||!name||name.length>120||document.kind!=='labmattar.presentation'||
@@ -164,7 +197,7 @@ export class MesaWorkspace {
       const prior=this.sql.exec('SELECT rev,meta,stamp FROM drafts WHERE id=?',id).toArray()[0];
       const revision=prior?.rev||0;
       if(String(revision)!==body.etag)throw problem('Outra pessoa salvou uma versão mais recente. Guarde sua cópia ou abra a versão do espaço.',409);
-      if(this.sql.exec('SELECT 1 FROM draft_archives WHERE draft=?',id).toArray().length)throw problem('Este rascunho está arquivado.',409);
+      if(!allowArchived&&this.sql.exec('SELECT 1 FROM draft_archives WHERE draft=?',id).toArray().length)throw problem('Este rascunho está arquivado.',409);
       const updatedAt=Date.now(),rev=revision+1;
       if(prior){this.checkpoint(id,prior);this.trimDraftHistory(id);}
       this.sql.exec('INSERT OR REPLACE INTO drafts VALUES (?,?,?,?)',id,JSON.stringify(meta),rev,updatedAt);

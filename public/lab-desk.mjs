@@ -15,6 +15,7 @@ import {libraryGet,libraryList,libraryRecovery,librarySave,requireMesaWorkspace}
 import {installMesaCompor} from './mesa-unificada/mesa-compor.mjs?v=imagem-simples';
 import {resizePane} from './mesa-unificada/mesa-pane-resize.mjs';
 import {createThumbnailEngine,waitForPageEngine} from './mesa-unificada/mesa-thumbnail.mjs';
+import {localVideoSources,uploadLocalVideos,linkLocalVideos} from './lab-local-video-links.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inMesa=new URLSearchParams(location.search).get('mesa')==='1'&&window.parent!==window;
 const frame=$('engine'),hadDraft=Boolean(localStorage.getItem('labmattar-pages-v1'));
@@ -624,6 +625,58 @@ attachEvents();loading=false;render();await saveCurrent();window.LabDesk={ready:
 if(inMesa)connectMesaLibrary();
 if(requested&&STORY_PRESETS.some(p=>p.id===requested)){const url=new URL(location.href);url.searchParams.delete('modelo');window.history.replaceState(null,'',url);}
 }
+function installLocalVideoLinkAction(files,menu){
+  const launch=document.createElement('button');
+  launch.type='button';launch.id='montar-link-local-videos';launch.textContent='Enviar vídeos locais ao Acervo';launch.hidden=true;
+  menu.append(launch);
+  files.addEventListener('toggle',()=>{
+    if(files.open)launch.hidden=!currentKey.startsWith('project-')||!localVideoSources(documentValue).length;
+  });
+  const dialog=document.createElement('dialog');
+  dialog.id='montar-local-video-links';dialog.setAttribute('aria-labelledby','montar-local-video-title');
+  dialog.innerHTML=`<h2 id="montar-local-video-title">Enviar vídeos locais ao Acervo</h2>
+    <p role="status" aria-live="polite"></p>
+    <ul hidden></ul>
+    <div class="main-actions"><button type="button">Fechar</button></div>`;
+  document.body.append(dialog);
+  const status=dialog.querySelector('p'),failures=dialog.querySelector('ul'),close=dialog.querySelector('button');
+  close.onclick=()=>dialog.close();
+  dialog.addEventListener('cancel',event=>{if(close.disabled)event.preventDefault();});
+  launch.onclick=()=>run(async()=>{
+    if(dialog.open||loading||!currentKey.startsWith('project-'))return;
+    const draft=currentKey;
+    await flushText();
+    const sources=await native(()=>{
+      if(draft!==currentKey)throw Error('Abra o rascunho novamente para enviar os vídeos.');
+      return localVideoSources(api.snapshot().document);
+    });
+    if(!sources.length){launch.hidden=true;return;}
+    failures.replaceChildren();failures.hidden=true;
+    status.textContent='Preparando os vídeos deste navegador…';close.disabled=true;
+    dialog.showModal();
+    try{
+      const {uploaded,errors}=await uploadLocalVideos(sources,
+        id=>host.LabAcervo.localVideoBlob(id),
+        (index,total,name)=>{status.textContent='Enviando '+index+' de '+total+' · '+name;});
+      const applied=uploaded.size&&await native(async()=>{
+        if(!dialog.isConnected||draft!==currentKey||loading)
+          throw Error('Os arquivos foram enviados ao Acervo. Abra o rascunho original para atualizar os vínculos.');
+        const snapshot=api.snapshot(),next=linkLocalVideos(snapshot.document,uploaded);
+        if(next===snapshot.document)return false;
+        await apply(next,snapshot.currentPageId);
+        return true;
+      });
+      for(const {name,message} of errors){
+        const item=document.createElement('li');item.textContent=name+' — '+message;failures.append(item);
+      }
+      failures.hidden=!errors.length;
+      status.textContent=applied
+        ? (uploaded.size===1?'1 vídeo foi vinculado ao Acervo.':uploaded.size+' vídeos foram vinculados ao Acervo.')+' Feche esta janela e clique em Salvar.'
+        : uploaded.size?'Os vídeos enviados já não estão neste rascunho.':'Confira os arquivos listados abaixo.';
+    }catch(error){status.textContent=error.message;}
+    finally{close.disabled=false;close.focus({preventScroll:true});}
+  });
+}
 function connectMesaLibrary(){
   $('import').textContent='Abrir arquivo';
   $('save').textContent='Baixar projeto editável';
@@ -710,6 +763,7 @@ function connectMesaLibrary(){
   saveChangesButton.setAttribute('aria-describedby','saveState');
   saveChangesButton.onclick=()=>run(saveChanges);
   filesMenu.append($('import'),$('save'),$('export'),$('presentationSettings'));
+  installLocalVideoLinkAction(files,filesMenu);
   if(teamAccount){
     const refresh=document.createElement('button');
     refresh.type='button';refresh.textContent='Reabrir versão do espaço';

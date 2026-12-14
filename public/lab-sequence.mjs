@@ -80,7 +80,6 @@ export function normalizeClip(value){
   check(typeof value.fileId==='string'&&(
     value.provider==='mesa'?Boolean(portfolioVideoURL(value.fileId)):
     value.provider==='mesa-library'?Boolean(libraryVideoURL(value.fileId)):
-    value.provider==='mesa-library'?libraryVideoMatches(value.fileId,value.mimeType):
     value.provider==='local'?/^local-[a-f0-9-]{36}$/.test(value.fileId):
     value.provider==='dropbox'?/^id:[A-Za-z0-9_=-]{5,200}$/.test(value.fileId):
       /^[A-Za-z0-9_-]{5,200}$/.test(value.fileId)),'identificador privado do vídeo');
@@ -124,11 +123,13 @@ export function normalizeBackgroundVideo(value){
   check(value&&identifier(value.id),'identificador do vídeo de fundo');
   check(['google','dropbox','public','local','mesa-library'].includes(value.provider),'origem do vídeo de fundo');
   check(typeof value.fileId==='string'&&(
+    value.provider==='mesa-library'?Boolean(libraryVideoURL(value.fileId)):
     value.provider==='local'?/^local-[a-f0-9-]{36}$/.test(value.fileId):
     value.provider==='dropbox'?/^id:[A-Za-z0-9_=-]{5,200}$/.test(value.fileId):
       /^[A-Za-z0-9_-]{5,200}$/.test(value.fileId)),'arquivo do vídeo de fundo');
   if(value.provider==='public')check(/^[A-Za-z0-9_-]{5,200}$/.test(value.projectId||''),'pasta do vídeo de fundo');
-  check(['video/mp4','video/webm','video/quicktime'].includes(value.mimeType),'formato do vídeo de fundo');
+  check(value.provider==='mesa-library'?libraryVideoMatches(value.fileId,value.mimeType):
+    ['video/mp4','video/webm','video/quicktime'].includes(value.mimeType),'formato do vídeo de fundo');
   const clean={id:value.id,provider:value.provider,fileId:value.fileId,
     ...(value.provider==='public'?{projectId:value.projectId}:{}),
     name:title(value.name),mimeType:value.mimeType,

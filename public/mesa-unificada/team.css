@@ -4,12 +4,16 @@ body[data-mesa-controls] #mesa-account { display:block; max-width:min(155px,100%
 .mesa-team-dialog { width:min(620px,calc(100% - 28px)); max-height:calc(100dvh - 28px); padding:0; }
 .mesa-team-dialog > header { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:12px; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--rule); background:var(--mesa-control-fill); }
 .mesa-team-dialog h2,.mesa-team-dialog h3 { margin:0; font-weight:300; }
-.mesa-team-dialog h2 { font-size:1.4rem; }
+body[data-mesa-controls] .mesa-team-dialog > header > h2 {
+  min-width:0;
+  font:300 1.375rem/1.2 var(--mesa-sans);
+  letter-spacing:0;
+  text-transform:none;
+  overflow-wrap:anywhere;
+}
+.mesa-team-dialog > header > button { flex:none; }
 .mesa-team-dialog h3 { font-size:1.1rem; }
 .mesa-montar-exit { width:min(480px,calc(100% - 28px)); }
-.mesa-montar-exit #mesa-montar-exit-title {
-  font:300 22px/1.2 var(--mesa-sans) !important; letter-spacing:0 !important; text-transform:none !important;
-}
 .mesa-montar-exit .mesa-team-body > p { margin:0; color:var(--mesa-control-muted); overflow-wrap:anywhere; }
 .mesa-montar-exit-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 @media(max-width:520px){

@@ -70,6 +70,9 @@ export function motionBox(motion,asset,width,height){
   const h=w*asset.height/asset.width;
   return {x:Math.min(width*motion.x/100,width-w),y:Math.min(height*motion.y/100,height-h),w,h};
 }
+const libraryVideoMatches=(fileId,mimeType)=>Boolean(libraryVideoURL(fileId))&&
+  mimeType===(fileId.endsWith('.webm')?'video/webm':'video/mp4');
+
 // Clips retain typed references to the library or to MP4s from the published portfolio.
 export function normalizeClip(value){
   check(value&&identifier(value.id),'identificador do vídeo');
@@ -77,12 +80,14 @@ export function normalizeClip(value){
   check(typeof value.fileId==='string'&&(
     value.provider==='mesa'?Boolean(portfolioVideoURL(value.fileId)):
     value.provider==='mesa-library'?Boolean(libraryVideoURL(value.fileId)):
+    value.provider==='mesa-library'?libraryVideoMatches(value.fileId,value.mimeType):
     value.provider==='local'?/^local-[a-f0-9-]{36}$/.test(value.fileId):
     value.provider==='dropbox'?/^id:[A-Za-z0-9_=-]{5,200}$/.test(value.fileId):
       /^[A-Za-z0-9_-]{5,200}$/.test(value.fileId)),'identificador privado do vídeo');
   if(value.provider==='public')
     check(/^[A-Za-z0-9_-]{5,200}$/.test(value.projectId||''),'projeto do vídeo');
-  check(['mesa','mesa-library'].includes(value.provider)?value.mimeType==='video/mp4':['video/mp4','video/webm','video/quicktime'].includes(value.mimeType),'formato do vídeo');
+  check(value.provider==='mesa-library'?libraryVideoMatches(value.fileId,value.mimeType):
+    value.provider==='mesa'?value.mimeType==='video/mp4':['video/mp4','video/webm','video/quicktime'].includes(value.mimeType),'formato do vídeo');
   const normalized={id:value.id,provider:value.provider,fileId:value.fileId,
     ...(value.provider==='public'?{projectId:value.projectId}:{}),
     name:title(value.name),mimeType:value.mimeType,
@@ -93,7 +98,7 @@ export function normalizeClip(value){
     frameSeconds:number(value.frameSeconds,0,3600,'quadro do vídeo')};
   if(value.matrix!==undefined){
     const options=value.matrix;
-    check(value.provider==='mesa-library'&&options&&['multiply','screen'].includes(options.blend)&&
+    check(value.provider==='mesa-library'&&value.mimeType==='video/mp4'&&options&&['multiply','screen'].includes(options.blend)&&
       ['autoplay','controls','loop'].every(key=>typeof options[key]==='boolean')&&
       Object.keys(options).length===4,'opções da animação da Matriz');
     normalized.matrix={blend:options.blend,autoplay:options.autoplay,controls:options.controls,loop:options.loop};
@@ -117,7 +122,7 @@ export function createClip(media,id){
 }
 export function normalizeBackgroundVideo(value){
   check(value&&identifier(value.id),'identificador do vídeo de fundo');
-  check(['google','dropbox','public','local'].includes(value.provider),'origem do vídeo de fundo');
+  check(['google','dropbox','public','local','mesa-library'].includes(value.provider),'origem do vídeo de fundo');
   check(typeof value.fileId==='string'&&(
     value.provider==='local'?/^local-[a-f0-9-]{36}$/.test(value.fileId):
     value.provider==='dropbox'?/^id:[A-Za-z0-9_=-]{5,200}$/.test(value.fileId):
@@ -139,13 +144,13 @@ export function createBackgroundVideo(media,id){
 }
 export function backgroundVideoUrl(video){
   const safe=normalizeBackgroundVideo(video);
-  return safe.provider==='public'?
+  return safe.provider==='mesa-library'?libraryVideoURL(safe.fileId):safe.provider==='public'?
     '/api/acervo/public-media?project='+encodeURIComponent(safe.projectId)+'&id='+encodeURIComponent(safe.fileId):
     safe.provider==='local'?'/api/acervo/local-placeholder?id='+encodeURIComponent(safe.fileId):
     '/api/acervo/media?provider='+safe.provider+'&id='+encodeURIComponent(safe.fileId);
 }
 export function isMatrixTransition(clip){
-  return clip?.provider==='mesa-library'&&clip.width===100&&clip.x===0&&clip.y===0&&Math.abs(clip.aspect-16/9)<.005;
+  return clip?.provider==='mesa-library'&&clip.mimeType==='video/mp4'&&!clip.playback&&clip.width===100&&clip.x===0&&clip.y===0&&Math.abs(clip.aspect-16/9)<.005;
 }
 
 export function clipBox(clip,width,height){

@@ -16,7 +16,7 @@ export function portfolioVideoURL(key) {
 }
 
 export function libraryVideoURL(key) {
-  return typeof key==='string'&&/^acervo\/[a-f0-9]{64}\.mp4$/.test(key)?assetURL(key):null;
+  return typeof key==='string'&&/^acervo\/[a-f0-9]{64}\.(?:mp4|webm)$/.test(key)?assetURL(key):null;
 }
 
 export function mesaPhotoKey(uri) {

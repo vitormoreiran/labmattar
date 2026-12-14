@@ -137,6 +137,17 @@ body.lm-studio-open #laboratorio .lm-lab-inspector:is([data-workspace-context=pa
 #laboratorio .lab-page-videos[data-blended-clips]{z-index:auto}
 #laboratorio .lab-page-videos[data-blended-clips] video{z-index:2}
 #laboratorio .lab-page-videos video[data-clip-autoplay]{background:transparent}
+#labArtboard[data-mesa-clip-layout] #labPageVideos video:not([controls]){cursor:grab;touch-action:none}
+.lab-clip-outline{position:absolute;z-index:8;pointer-events:none;box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 2px #181818}
+.lab-clip-outline[hidden]{display:none!important}
+html body #labArtboard .lab-clip-outline button{
+ position:absolute;display:grid;place-items:center;width:28px;height:28px;padding:0;
+ color:#fff;background:#222;border:1px solid #777;border-radius:2px;
+ pointer-events:auto;touch-action:none;transform:scale(var(--clip-handle-zoom,1));
+}
+.lab-clip-outline .lab-clip-move{top:0;left:0;transform-origin:top left;cursor:grab}
+.lab-clip-outline .lab-clip-resize{bottom:0;right:0;transform-origin:bottom right;cursor:nwse-resize}
+
 .lab-page-clip-dialog{
  width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;
  color:var(--mesa-control-text,#181818);background:var(--mesa-field,#f7f6f2);border:1px solid var(--mesa-control-edge,#b8b5ae);

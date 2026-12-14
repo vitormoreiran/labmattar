@@ -49,6 +49,16 @@ async function request(path,init) {
   return value;
 }
 
+export async function uploadMesaMedia(file) {
+  const kind=imageTypes.includes(file.type)?'image':videoTypes.includes(file.type)?'video':null;
+  if(!kind)throw Error('Use um arquivo de imagem, MP4 ou WebM.');
+  if(!file.size||file.size>(kind==='image'?8:24)*1024*1024)
+    throw Error(kind==='video'?'Use um vídeo de até 24 MB.':'Use uma imagem de até 8 MB.');
+  return request('/upload?type='+kind,{method:'POST',headers:{
+    'Content-Type':file.type,'X-Mesa-File-Name':encodeURIComponent(file.name),
+  },body:file});
+}
+
 function mount(root,{type,select}) {
   root.classList.add('asset-library');
   const tools = element('div','','asset-library-tools');
@@ -105,11 +115,7 @@ function mount(root,{type,select}) {
     for (const entry of files) {
       status.textContent = 'Enviando '+entry.name+'…';
       try {
-        const kind = imageTypes.includes(entry.type) ? 'image' : videoTypes.includes(entry.type) ? 'video' : null;
-        if (!kind || entry.size > (kind === 'image' ? 8 : 24)*1024*1024) throw Error('Formato ou tamanho fora do limite.');
-        const result = await request('/upload?type='+kind,{method:'POST',headers:{
-          'Content-Type':entry.type,'X-Mesa-File-Name':encodeURIComponent(entry.name),
-        },body:entry});
+        const result = await uploadMesaMedia(entry);
         if (result.duplicate) duplicates++;
         else sent++;
       } catch(error) {

@@ -1,3 +1,4 @@
+import {alignmentTargets,snapAxis,mountSnapGuides} from './lab-ruler-snap.mjs';
 import { relativeIndex, sortable, sortGrip } from './mesa-unificada/mesa-sort.mjs';
 import {galleryCells,placedImage,placeImageOnPage,imageFrameDefaults,imageNotchPath,imageBlendModes,imageCornerRadius} from './lab-gallery-model.mjs';
 const element=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);if(text!==undefined)node.textContent=text;return node;};
@@ -26,9 +27,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
  const rounded=element('input',{type:'checkbox'});
  const blend=element('select',{id:'labGalleryBlend'});
  const cropControls=element('div',{class:'lab-gallery-crop-controls',id:'labGalleryCrop'});
- const snapGuides=element('div',{class:'lab-gallery-snap-guides','aria-hidden':'true',hidden:''});
- const guideX=element('span',{class:'lab-gallery-snap-x',hidden:''});
- const guideY=element('span',{class:'lab-gallery-snap-y',hidden:''});
+ const showSnap=editFrames?mountSnapGuides(board):()=>{};
  const canvasTools=element('div',{class:'lab-gallery-canvas-tools',role:'group','aria-label':'Recorte da imagem na página',hidden:''});
  let editMode='position';
  function changeFrame(changes,id=selectedId){
@@ -110,8 +109,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   tools.append(frameEditor);
   for(const button of [canvasCrop,canvasZoomOut,canvasZoomIn])button.dataset.galleryControl='';
   canvasTools.append(canvasCrop,canvasZoomOut,canvasZoomIn);
-  snapGuides.append(guideX,guideY);
-  board.append(snapGuides,canvasTools);
+  board.append(canvasTools);
   setMode('position');
   board.addEventListener('click',event=>{
    if(editMode==='crop'&&!event.target.closest('[data-gallery-occurrence],.lab-gallery-canvas-tools'))setMode('position');
@@ -259,34 +257,6 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
   surface.addEventListener('pointercancel',end);
   surface.addEventListener('lostpointercapture',end);
  }
- function alignmentTargets(zoom){
-  const bounds=board.getBoundingClientRect();
-  const reading=board.querySelector('#labReading').getBoundingClientRect();
-  const copy=board.querySelector('#labCopy').getBoundingClientRect();
-  const text=hasReading(getState().state);
-  const xEdges=text?[reading.left,reading.right,copy.left,copy.right]:[reading.left,reading.right];
-  return {
-   x:{edges:xEdges.map(x=>(x-bounds.left)/zoom),center:board.offsetWidth/2},
-   y:{edges:[reading.top,reading.bottom].map(y=>(y-bounds.top)/zoom),center:board.offsetHeight/2}
-  };
- }
- function snapAxis(start,size,maximum,{edges,center},tolerance){
-  let best={start,line:null},distance=tolerance;
-  for(const anchor of [...edges.flatMap(line=>[{line,offset:0},{line,offset:size}]),{line:center,offset:size/2}]){
-   const target=anchor.line-anchor.offset,delta=Math.abs(target-start);
-   if(target<0||target>maximum||delta>distance)continue;
-   best={start:target,line:anchor.line};
-   distance=delta;
-  }
-  return best;
- }
- function showSnap(x=null,y=null){
-  guideX.hidden=x===null;
-  guideY.hidden=y===null;
-  if(x!==null)guideX.style.left=x+'px';
-  if(y!==null)guideY.style.top=y+'px';
-  snapGuides.hidden=x===null&&y===null;
- }
  function startImageDrag(event,figure){
   if(!board.hasAttribute('data-mesa-image-layout')||event.button!==0||event.target.closest('figcaption'))return;
   select(figure.dataset.galleryOccurrence);
@@ -300,7 +270,7 @@ export function installGalleryEditor({board,container,getState,onChange,onError,
    return;
   }
   const corner=event.target.closest('.lab-gallery-resize')?.dataset.corner;
-  const targets=corner?null:alignmentTargets(zoom);
+  const targets=corner?null:alignmentTargets(board,zoom,hasReading(getState().state));
   const sx=corner?.endsWith('l')?-1:1,sy=corner?.startsWith('t')?-1:1;
   gesture(event,figure,(dx,dy)=>{
    if(!corner){

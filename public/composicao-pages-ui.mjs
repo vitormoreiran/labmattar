@@ -2,6 +2,7 @@ import {sceneCanvas} from './lab-scene.mjs';
 import {installMotionInk} from './lab-motion-ink.mjs';
 import {normalizeImageAssets,normalizeGallery} from './lab-gallery-model.mjs';
 import {installGalleryEditor} from './lab-gallery-ui.mjs';
+import {installClipPlacement} from './lab-clip-placement.mjs';
 import {lowContrastPages} from './lab-application-rules.mjs';
 import {createPage,createMotion,motionBox,createClip,clipBox,isMatrixTransition,privateClipUrl,createBackgroundVideo,backgroundVideoUrl,readSequence,sequenceDocument,movePage,SEQUENCE_KIND,privatePhotoCatalog,createSection,sectionState,hasSectionText,applyDocumentSignature,MAX_SEQUENCE_PAGES} from './lab-sequence.mjs?v=20261118-apresentacoes';
 import {createProductionDocument,formatRatioFor,verifyRoundTrip} from './composicao-document.mjs';
@@ -25,7 +26,7 @@ const usesLocalDraft=!thumbnailMode&&!parentPersistence;
 const mesaGalleryEditor=params.get('embedded')==='mesa'&&params.get('workspace')==='edit';
 const uid=prefix=>prefix+'-'+crypto.randomUUID();
 const notify=(message,error=false)=>{by('labPagesStatus').textContent=message;by('labPagesStatus').dataset.state=error?'error':'idle';by('labExportStatus').textContent=message;by('labExportStatus').dataset.state=error?'error':busy?'busy':'idle';};
-let imageAssets=[],galleryEditor=null,story=null,storyEditor=null;
+let imageAssets=[],galleryEditor=null,clipPlacement=null,story=null,storyEditor=null;
 let documentSignature=null,sections=null,pages=[],current=0,name='Apresentação LABMATTAR',catalog=null,catalogLoading=false,switching=false,busy=false,timer=0,enabled=false,still=true,selectedMotion='',selectedClip='',clipsPlaying=true;
 const panel=by('labPages');
 // Inicializar após as variáveis do módulo, sem depender de uma requisição
@@ -372,6 +373,7 @@ async function settled(){
 }
 async function switchPage(index,{capture=true}={}){
   if(busy||index<0||index>=pages.length)return;
+  clipPlacement?.cancel();
   if(capture)commit();switching=true;
   try{
     const ruler=readingRuler();
@@ -517,7 +519,7 @@ function renderMotionControls(){
     by('labMotionOpen').textContent=catalogLoading?'CARREGANDO MOTION…':'RECARREGAR CATÁLOGO MOTION';by('labMotionOpen').disabled=catalogLoading;
     return;
   }
-  by('labMotionOpen').disabled=false;by('labMotionOpen').textContent='ADICIONAR MOTION';
+  by('labMotionOpen').disabled=false;by('labMotionOpen').textContent=mesaGalleryEditor?'Adicionar motion':'ADICIONAR MOTION';
   by('labMotionEmpty').textContent='Adicione uma animação da Matriz à página atual.';
   for(const motion of pages[current].motions){const asset=catalog.find(asset=>asset.id===motion.assetId);list.add(new Option(asset.title,motion.id));}
   motionOrder?.([...list.options]);
@@ -531,7 +533,7 @@ function renderMotionControls(){
   by('labMotionPreview').setAttribute('aria-pressed',String(still));
 }
 
-function placeClips(){
+function placeClips(preview){
   if(!pages.length)return;
   const layer=by('labPageVideos');
   if(!layer)return;
@@ -543,10 +545,11 @@ function placeClips(){
   for(const clip of clips){
     const video=[...layer.querySelectorAll('video')].find(node=>node.dataset.clipId===clip.id);
     if(!video)continue;
-    const box=clipBox(clip,board.offsetWidth,board.offsetHeight);
+    const box=clipBox(preview?.id===clip.id?preview:clip,board.offsetWidth,board.offsetHeight);
     Object.assign(video.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'});
     if(clip.playback)video.dataset.clipFrame=String(clip.frameSeconds);
   }
+  clipPlacement?.position();
 }
 function renderClips(){
   const layer=by('labPageVideos');
@@ -612,6 +615,7 @@ function renderClipControls(){
   const clip=clips.find(item=>item.id===selectedClip);
   const options=by('labClipPlaybackOptions');
   if(options)options.hidden=!clip?.playback;
+  clipPlacement?.position();
   if(!clip)return;
   select.value=selectedClip;
   for(const [input,field] of [['labClipX','x'],['labClipY','y'],['labClipWidth','width'],['labClipFrame','frameSeconds']]){
@@ -1034,6 +1038,21 @@ async function init(){
       }
       notify('Imagens da página atualizadas.');
     }});
+  if(mesaGalleryEditor)clipPlacement=installClipPlacement(board,{
+    current:()=>{
+      const page=pages[current],text=page?.composition.pages[0].text;
+      return {pageId:page?.id,clip:page?.clips?.find(clip=>clip.id===selectedClip),
+        hasText:Boolean(text&&(text.title.value.trim()||text.subtitle?.value||text.detail.label||text.body.visible&&(text.body.value.trim()||text.body.fields?.length)))};
+    },
+    select:id=>{if(id!==selectedClip){selectedClip=id;renderClipControls();}},
+    preview:placeClips,
+    apply:(pageId,next)=>{
+      const page=pages[current],clip=page?.clips?.find(clip=>clip.id===next.id);
+      if(page?.id!==pageId||!clip||deliveryBusy()){placeClips();return;}
+      Object.assign(clip,{x:next.x,y:next.y,width:next.width});
+      placeClips();renderClipControls();commit();
+    },
+  });
   const pageList=by('labPageList');
   pageSort=sortable(pageList,{
     selector:'[data-page-index]',key:row=>row.dataset.pageId,
@@ -1129,6 +1148,8 @@ async function init(){
   window.addEventListener('labmattar:acervo-video-select',event=>{
     if(!pages.length||busy||switching)return;
     try{
+      if(event.detail.destinationPageId&&event.detail.destinationPageId!==pages[current].id)
+        throw Error('O vídeo foi enviado ao acervo. Volte à página de destino para inseri-lo.');
       if(event.detail.clipPageId&&openPageClip){
         if(event.detail.clipPageId!==pages[current].id)throw Error('A página mudou. Escolha o vídeo novamente.');
         if((pages[current].clips?.length||0)>=8)throw Error('Use até oito vídeos por página.');

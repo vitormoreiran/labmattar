@@ -22,7 +22,8 @@
   const filterBar=by("labAcervoFilters"),localDialog=by("labAcervoLocalDialog");
   let publicIndex=null,publicTrail=[],publicCurrent=null,mediaFilter="all",currentPublicItems=[];
   let publicMediaKind="all",localMediaKind="all";
-  let acervoClipPage="",localClipPage="";
+  let acervoClipPage="",localClipPage="",localDestinationPage="";
+  const sharedDraft=new URLSearchParams(location.search).get('persistence')==='parent';
   const localMultiple=localInput.multiple;
   let publicRenderRevision=0;
   const publicProjects=new Map(),localVideoUrls=new Map();
@@ -592,7 +593,7 @@
       return data;
     }finally{bitmap.close?.();}
   }
-  async function addLocalFiles(files,clipPageId){
+  async function addLocalFiles(files,clipPageId,destinationPageId){
     let inserted=0,failed=[];
     for(const file of files){
       try{
@@ -605,11 +606,20 @@
           window.dispatchEvent(new CustomEvent("labmattar:acervo-select",{detail:descriptor}));
           inserted++;
         }else if(["video/mp4","video/webm","video/quicktime"].includes(file.type)){
-          const id="local-"+crypto.randomUUID();
-          await saveLocalVideo(file,id);
+          let id,provider;
+          if(sharedDraft){
+            by("labAcervoCurrent").textContent="Enviando "+file.name+"…";
+            notify("Enviando "+file.name+" ao acervo…");
+            const {uploadMesaMedia}=await import('./mesa-editor/acervo.mjs');
+            ({key:id}=await uploadMesaMedia(file));provider="mesa-library";
+          }else{
+            id="local-"+crypto.randomUUID();provider="local";
+            await saveLocalVideo(file,id);
+          }
           if(clipPageId&&!overlay.hidden)closeDialog();
           window.dispatchEvent(new CustomEvent("labmattar:acervo-video-select",{detail:{
-            kind:"video",provider:"local",id,name:file.name,mimeType:file.type,...(clipPageId?{clipPageId}:{})
+            kind:"video",provider,id,name:file.name,mimeType:file.type,...(clipPageId?{clipPageId}:{}),
+            ...(destinationPageId?{destinationPageId}:{})
           }}));
           inserted++;
         }else throw Error("Formato não suportado: "+file.name);
@@ -617,10 +627,11 @@
     }
     const message=inserted?inserted+" arquivo(s) local(is) adicionados. "+
       (files.some(file=>file.type.startsWith("image/"))?"Salve o projeto JSON para preservar as fotografias. ":"")+
-      (files.some(file=>file.type.startsWith("video/"))?"Vídeos locais permanecem neste navegador. ":""):
+      (!sharedDraft&&files.some(file=>file.type.startsWith("video/"))?"Vídeos locais permanecem neste navegador. ":""):
       "Nenhum arquivo foi adicionado. ";
     const result=message+failed.join(" ");
-    const localNotice=inserted&&files.some(file=>file.type.startsWith("video/"))?"Vídeos locais ficam neste navegador.":"";
+    const localNotice=inserted&&files.some(file=>file.type.startsWith("video/"))?
+      (sharedDraft?"Vídeo disponível no acervo deste espaço.":"Vídeos locais ficam neste navegador."):"";
     by("labAcervoCurrent").textContent=document.body.hasAttribute('data-mesa-compor')?
       [localNotice,...failed].filter(Boolean).join(" "):result;
     notify(result);
@@ -628,10 +639,11 @@
   }
   function chooseLocal(kind="all",clipPageId=""){
     localMediaKind=kind===true||kind==="video"?"video":kind==="image"?"image":"all";
-    const images="image/jpeg,image/png,image/webp,image/gif", videos="video/mp4,video/webm,video/quicktime";
+    const images="image/jpeg,image/png,image/webp,image/gif", videos="video/mp4,video/webm"+(sharedDraft?"":",video/quicktime");
     localInput.accept=localMediaKind==="video"?videos:localMediaKind==="image"?images:images+","+videos;
     localClipPage=clipPageId;
-    localInput.multiple=localMultiple&&!clipPageId;
+    localDestinationPage=sharedDraft&&localMediaKind!=='image'?(window.LabPages?.snapshot().currentPageId||''):'';
+    localInput.multiple=localMultiple&&!clipPageId&&!(sharedDraft&&localMediaKind==='video');
     localInput.value="";
     localInput.click();
   }
@@ -644,7 +656,7 @@
       const message=localMediaKind==="image"?"Escolha um arquivo de imagem.":"Escolha um arquivo de vídeo.";
       by("labAcervoCurrent").textContent=message;notify(message);return;
     }
-    if(files.length)addLocalFiles(files,localClipPage).catch(error=>{
+    if(files.length)addLocalFiles(files,localClipPage,localDestinationPage).catch(error=>{
       by("labAcervoCurrent").textContent=error.message;
     });
   });

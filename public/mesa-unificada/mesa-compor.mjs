@@ -621,19 +621,20 @@ export function installMesaCompor(host,setInspectorOpen) {
   const videoStatus = get('labBackgroundVideoStatus').parentElement;
   videoStatus.classList.add('mesa-media-current','mesa-compor-video-status');
   get('labBackgroundVideoRemove').textContent = 'Remover vídeo de fundo';
+  videoLocal.textContent = 'Enviar do computador';
   videoGroup.append(videoStatus,videoSources);
   videoPanel.append(videoGroup);
-  const legacyControls = get('labClipSettings');
-  legacyControls.querySelectorAll('.lab-workflow-helper:not([role])').forEach(item=>item.remove());
-  const pageVideo = make('div','','mesa-media-group');
+  const clipSettings = get('labClipSettings');
+  clipSettings.querySelectorAll('.lab-workflow-helper:not([role])').forEach(item=>item.remove());
+  const pageVideo = make('section','','lm-composition-module mesa-media-panel');
+  pageVideo.id = 'mesa-compor-clips';
   const pageVideoSources = make('div','','mesa-compor-sources');
   const clipPageId=()=>host.LabPages.snapshot().currentPageId;
   pageVideoSources.append(
     button('Escolher do acervo','',()=>host.LabAcervo?.openPublic({kind:'video',clipPageId:clipPageId()})),
-    button('Do computador','',()=>host.LabAcervo?.chooseLocal('video',clipPageId()))
+    button('Enviar do computador','',()=>host.LabAcervo?.chooseLocal('video',clipPageId()))
   );
-  pageVideo.append(pageVideoSources,legacyControls);
-  const legacy = disclosure('Vídeos na página',pageVideo,'video');
+  pageVideo.append(pageVideoSources,clipSettings);
   videoLocal.setAttribute('aria-label','Adicionar vídeo de fundo do computador');
   videoControls.hidden = true;
 
@@ -711,7 +712,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   const frameField = get('labBackgroundFrameField');
   frameField.querySelector('label').textContent = 'Tempo do quadro';
   const stillFrame = disclosure('Quadro para PNG e PDF',frameField,'video');
-  videoPanel.append(videoFraming,videoTone,stillFrame,legacy);
+  videoPanel.append(videoFraming,videoTone,stillFrame);
   let previousMedia = '';
   function syncMediaControls(){
     const hasVideo=board.dataset.videoBackground==='true';
@@ -743,14 +744,17 @@ export function installMesaCompor(host,setInspectorOpen) {
   }
   const mediaObserver=new MutationObserver(syncMediaControls);
   mediaObserver.observe(board,{attributeFilter:['data-video-background','data-format']});
-  mediaObserver.observe(legacyControls,{attributeFilter:['hidden']});
   host.addEventListener('pagehide',()=>mediaObserver.disconnect(),{once:true});
 
   const workflow = inspector.querySelector('.lab-workflow-switch');
   const backToComposition = workflow.querySelector('[data-workspace-view="edit"]');
-  const motion = workflow.querySelector('[data-workspace-view="motion"]');
+  const motionPanel = make('section','','lm-composition-module mesa-media-panel');
+  motionPanel.id = 'mesa-compor-motion';
+  const motionSettings = get('labMotionOpen').closest('.lab-motion-assets');
+  motionSettings.querySelector(':scope > .lm-lab-field-title').remove();
+  motionPanel.append(motionSettings);
+  lab.append(get('labMotionLibrary'));
   backToComposition.textContent = 'Voltar à composição';
-  motion.textContent = 'Motion';
   const previewHeading = lab.querySelector('.lm-lab-preview-head > span');
   previewHeading.textContent = 'Prévia da página';
   get('labOpenDelivery').setAttribute('aria-label','Revisar e exportar');
@@ -767,17 +771,17 @@ export function installMesaCompor(host,setInspectorOpen) {
   scroll.id = 'mesa-compor-content';
   scroll.dataset.mesaInspectorScroll = '';
   const studyActions = make('div','','mesa-compor-study-actions');
-  studyActions.append(get('labTourStudioHelp'),motion,get('labReset'),get('labUndoReset'));
+  studyActions.append(get('labTourStudioHelp'),get('labReset'),get('labUndoReset'));
   const study = disclosure('Ações do estudo',studyActions);
   study.classList.add('mesa-compor-study');
-  let pageModule = 'superficie';
+  let pageModule = 'superficie',mediaModule = 'images';
   const destinations = {
     text:()=>nativeModule('texto').click(),
     background:openBackground,
-    images:()=>selectModule('images'),
+    media:()=>selectModule(mediaModule),
     page:()=>nativeModule(pageModule).click(),
   };
-  const mainSections = switcher('Seções do inspetor',[['text','Texto'],['background','Fundo'],['images','Imagens'],['page','Página']],
+  const mainSections = switcher('Seções do inspetor',[['text','Texto'],['background','Fundo'],['media','Mídia'],['page','Página']],
     section=>destinations[section]());
   mainSections.id = 'mesa-inspector-sections';
   const context = make('div','','mesa-flow-context');
@@ -788,9 +792,11 @@ export function installMesaCompor(host,setInspectorOpen) {
   const backgroundTools = switcher('Tipo de fundo',[['color','Cor'],['fundo','Imagem'],['video','Vídeo']],selectBackground);
   backgroundTools.id = 'mesa-background-tools';
   backgroundTools.lastElementChild.dataset.mesaVideo='';
+  const mediaTools = switcher('Mídia da página',[['images','Imagens'],['clips','Vídeos'],['motion','Motion']],selectModule);
+  mediaTools.id='mesa-media-tools';
   surfacePanel.before(scroll,study);
-  scroll.append(rulerSettings,pageTools,backgroundTools,textPanel,mediaPanel,videoPanel,colorPanel,imagePanel,surfacePanel,signaturePanel);
-  const panels = {texto:textPanel,fundo:mediaPanel,video:videoPanel,color:colorPanel,images:imagePanel,m:mediaPanel,superficie:surfacePanel,construcao:surfacePanel,assinatura:signaturePanel};
+  scroll.append(rulerSettings,pageTools,backgroundTools,mediaTools,textPanel,mediaPanel,videoPanel,colorPanel,imagePanel,pageVideo,motionPanel,surfacePanel,signaturePanel);
+  const panels = {texto:textPanel,fundo:mediaPanel,video:videoPanel,color:colorPanel,images:imagePanel,clips:pageVideo,motion:motionPanel,m:mediaPanel,superficie:surfacePanel,construcao:surfacePanel,assinatura:signaturePanel};
   for (const [name,button] of pageButtons) {
     button.setAttribute('aria-controls',panels[name].id);
     button.addEventListener('click',()=>nativeModule(name).click());
@@ -800,7 +806,7 @@ export function installMesaCompor(host,setInspectorOpen) {
   function scopeOf(module) {
     if(module==='texto')return 'text';
     if(['color','fundo','video'].includes(module))return 'background';
-    if(module==='images')return 'images';
+    if(['images','clips','motion'].includes(module))return 'media';
     return 'page';
   }
   function openBackground() {
@@ -830,12 +836,15 @@ export function installMesaCompor(host,setInspectorOpen) {
         mediaFeedback.textContent = '';
         (name==='video'?videoGroup:imageGroup).append(mediaFeedback);
       }
+      if(name==='clips')pageVideoSources.after(mediaFeedback);
       if(name==='fundo'&&(background.value!=='photo'||board.dataset.videoBackground==='true'))referenceImages.open=true;
     }
     const scope = scopeOf(name);
     if(scope==='page')pageModule=name==='construcao'?'superficie':name;
+    if(scope==='media')mediaModule=name;
     inspector.dataset.mesaModule = name;
     board.toggleAttribute('data-mesa-image-layout',name==='images');
+    board.toggleAttribute('data-mesa-clip-layout',name==='clips');
     for(const panel of new Set(Object.values(panels))){
       const active = panel===panels[name];
       panel.hidden = !active;
@@ -844,8 +853,10 @@ export function installMesaCompor(host,setInspectorOpen) {
     for(const [value,button] of pageButtons)button.setAttribute('aria-pressed',String(pageModule===value));
     pageTools.hidden = scope!=='page';
     backgroundTools.hidden = scope!=='background';
+    mediaTools.hidden = scope!=='media';
     markChoice(mainSections,scope);
     markChoice(backgroundTools,name);
+    markChoice(mediaTools,name);
     if(name==='construcao')guides.open=true;
     syncAdvanced();
   }
@@ -899,9 +910,9 @@ export function installMesaCompor(host,setInspectorOpen) {
     return hitTest.isPointInPath(new host.Path2D(geometry.path),(x-left)*w/width,(y-top)*h/height,geometry.rule);
   }
   board.addEventListener('pointerdown',event=>{
-    if(event.button===0&&event.target.closest('[data-gallery-occurrence]')&&!event.target.closest('figcaption')){
-      selectModule('images');
-    }
+    if(event.button!==0)return;
+    if(event.target.closest('[data-gallery-occurrence]')&&!event.target.closest('figcaption'))selectModule('images');
+    if(event.target.closest('#labPageVideos [data-clip-id]'))selectModule('clips');
   },true);
   board.addEventListener('click',event=>{
     const target=event.target;
@@ -929,14 +940,12 @@ export function installMesaCompor(host,setInspectorOpen) {
     }else if(element('#labMCaptionPreview')){
       openTextRole('detail');
     }else if(clip){
-      selectBackground('video');
+      selectModule('clips');
       const control=get('labClipInstance');
       control.value=clip.dataset.clipId;
       control.dispatchEvent(new host.Event('change',{bubbles:true}));
-      legacy.hidden=false;
-      legacy.open=true;
     }else if(animation){
-      motion.click();
+      selectModule('motion');
       const control=get('labMotionInstance');
       control.value=animation.dataset.motionId;
       control.dispatchEvent(new host.Event('change',{bubbles:true}));
@@ -965,7 +974,6 @@ export function installMesaCompor(host,setInspectorOpen) {
       step.target='#mesa-background-tools';
     }
   });
-  motion.addEventListener('click',()=>backToComposition.focus());
   doc.addEventListener('keydown',event=>{
     if (event.key !== 'Escape' || event.defaultPrevented ||
         doc.querySelector('dialog[open]') || doc.body.classList.contains('lm-acervo-open')) return;

@@ -762,8 +762,9 @@ export class MesaEditorSession extends DurableObject {
       for(const asset of Array.isArray(page.composition?.assets)?page.composition.assets:[]){
         if(typeof asset?.uri==='string'&&asset.uri.startsWith('/mesa-media/'))keys.set(asset.uri.slice('/mesa-media/'.length),'image');
       }
-      for(const clip of Array.isArray(page.clips)?page.clips.slice(0,8):[]){
-        if(clip?.provider==='mesa-library'&&typeof clip.fileId==='string'&&/^acervo\/[a-f0-9]{64}\.mp4$/.test(clip.fileId))keys.set(clip.fileId,'video');
+      const videos=[...(Array.isArray(page.clips)?page.clips.slice(0,8):[]),page.backgroundVideo];
+      for(const video of videos){
+        if(video?.provider==='mesa-library'&&typeof video.fileId==='string'&&/^acervo\/[a-f0-9]{64}\.(?:mp4|webm)$/.test(video.fileId))keys.set(video.fileId,'video');
       }
     }
     const files=[];
@@ -775,7 +776,7 @@ export class MesaEditorSession extends DurableObject {
       const source=this.env.MESA_EDITOR.get(this.env.MESA_EDITOR.idFromName(legacy));
       const response=await source.fetch('https://mesa-media.invalid/mesa-media/'+key);
       const length=Number(response.headers.get('content-length')),mime=response.headers.get('content-type');
-      if(!response.ok||(type==='video'?mime!=='video/mp4':!imageTypes.has(mime))||!Number.isSafeInteger(length)||length<1){
+      if(!response.ok||(type==='video'?!videoTypes.has(mime)||!key.endsWith('.'+videoTypes.get(mime)):!imageTypes.has(mime))||!Number.isSafeInteger(length)||length<1){
         await response.body?.cancel();
         throw error('Uma mídia do rascunho precisa ser vinculada novamente na sessão de origem.',422);
       }

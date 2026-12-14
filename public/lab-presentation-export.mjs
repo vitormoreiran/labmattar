@@ -344,11 +344,16 @@ ${portfolioVideoCSS}
 </style></head><body><nav class="presentation-nav" aria-label="Apresentação"><strong>${esc(project.name)}</strong><button id="previous">ANTERIOR</button><span id="page-count">1 / ${scenes.length}</span><button id="next">PRÓXIMA</button>${review?'':'<button id="save-project">PROJETO JSON</button><button id="print">IMPRIMIR</button>'}</nav><main>${pages}</main>${review?'':`<script type="application/json" id="project">${json(project)}</script>`}<script type="application/json" id="clips">${json(videos)}</script><script type="application/json" id="clip-mimes">${json(videoTypes)}</script><script>
 (()=>{'use strict';const pages=[...document.querySelectorAll('.export-page')];let current=0;const show=index=>{current=Math.max(0,Math.min(index,pages.length-1));pages[current].scrollIntoView({block:'start'});document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;};document.getElementById('next').onclick=()=>show(current+1);document.getElementById('previous').onclick=()=>show(current-1);document.addEventListener('keydown',event=>{if(event.target.closest?.('video'))return;if(['ArrowRight','PageDown'].includes(event.key)){event.preventDefault();show(current+1);}if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();show(current-1);}});const printButton=document.getElementById('print'),saveButton=document.getElementById('save-project');if(printButton)printButton.onclick=()=>print();if(saveButton)saveButton.onclick=()=>{const blob=new Blob([document.getElementById('project').textContent],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='labmattar-projeto.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);};const clips=JSON.parse(document.getElementById('clips').textContent);const urls={};for(const[id,value]of Object.entries(clips)){const data=Uint8Array.from(atob(value),char=>char.charCodeAt(0));urls[id]=URL.createObjectURL(new Blob([data],{type:(JSON.parse(document.getElementById('clip-mimes').textContent)[id]||'video/mp4')}));}document.querySelectorAll('video[data-asset]').forEach(video=>{video.src=urls[video.dataset.asset];if(!video.controls&&!video.closest('.matrix-video,[data-page-video]')){video.muted=true;if(!video.hasAttribute('data-motion-ink'))video.play().catch(()=>{});}});if(!document.documentElement.hasAttribute('data-chapter-reader')&&'IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){current=pages.indexOf(entry.target);document.getElementById('page-count').textContent=(current+1)+' / '+pages.length;}},{threshold:.5});pages.forEach(page=>observer.observe(page));}})();
 (${installMotionInk.toString()})(document,${motionInkPixels.toString()});${videoRuntime}</script></body></html>`;
+  let presentation=html;
+  if(review&&/^Como Penso Como(?:$|\s*[·—])/i.test(project.name)){
+    const {addCpcYoutubePages,cpcYoutubePages}=await import('./lab-cpc-youtube.mjs');
+    presentation=addCpcYoutubePages(html,cpcYoutubePages(project));
+  }
   if(chapterReader){
     const {chapterReaderHead}=await import('./lab-chapter-reader.mjs');
-    return html.replace('</head>',()=>chapterReaderHead+'</head>');
+    return presentation.replace('</head>',()=>chapterReaderHead+'</head>');
   }
   if(!review)return html;
   const {guestReaderHead}=await import('./lab-guest-reader.mjs');
-  return html.replace('</head>',()=>guestReaderHead+'</head>');
+  return presentation.replace('</head>',()=>guestReaderHead+'</head>');
 }

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex">
+  <title>Vídeo do YouTube</title>
+  <style>
+    html,body{height:100%;margin:0;background:#161615;color:#fff;font:14px system-ui,sans-serif}
+    iframe{display:block;width:100%;height:100%;border:0}
+  </style>
+</head>
+<body>
+  <script>
+    const query=new URLSearchParams(location.search);
+    const id=query.get('id')||'';
+    if(/^[A-Za-z0-9_-]{11}$/.test(id)){
+      const url=new URL('https://www.youtube-nocookie.com/embed/'+id);
+      url.searchParams.set('autoplay','1');
+      url.searchParams.set('playsinline','1');
+      const start=Number(query.get('start'));
+      if(Number.isSafeInteger(start)&&start>0)url.searchParams.set('start',String(start));
+      const player=document.createElement('iframe');
+      player.title='Player do YouTube';
+      player.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+      player.allowFullscreen=true;
+      player.referrerPolicy='strict-origin-when-cross-origin';
+      player.src=url.href;
+      document.body.append(player);
+    }else{
+      document.body.textContent='Vídeo indisponível.';
+    }
+  </script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {addPublishedCpcYoutubePages} from '../public/lab-cpc-youtube.mjs';
 
 const base='https://labmattar-mesa-previa.vitormoreiran.workers.dev';
 const route='/capitulo-4/como-penso-como/';
@@ -16,7 +17,9 @@ const digest=content=>createHash('sha256').update(content).digest('hex');
 
 async function install(html,assets){
   assert.ok(html.includes(stamp)&&html.includes(sourceStamp),'HTML da revisão incorreta');
-  assert.ok(Buffer.byteLength(html)<assetLimit,'Página acima do limite de arquivos do Worker');
+  const presentation=addPublishedCpcYoutubePages(html);
+  assert.ok(presentation.includes('id="cpc-youtube-styles"'),'Vídeos do Capítulo 4 indisponíveis no HTML');
+  assert.ok(Buffer.byteLength(presentation)<assetLimit,'Página acima do limite de arquivos do Worker');
   await mkdir(output+'assets',{recursive:true});
   for(const [name,bytes] of assets){
     assert.match(name,mediaName);
@@ -24,7 +27,7 @@ async function install(html,assets){
     await writeFile(output+name,bytes);
   }
   await writeFile(output+mediaManifest,JSON.stringify({revision:release.revision,source:release.sha256,assets:[...assets.keys()]}));
-  await writeFile(output+'index.html',html);
+  await writeFile(output+'index.html',presentation);
 }
 
 function separateMedia(html){

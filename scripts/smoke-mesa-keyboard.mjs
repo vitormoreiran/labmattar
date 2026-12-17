@@ -95,8 +95,8 @@ export async function testMesaKeyboard(browser,base=preview){
     await assertFocus(background);
     console.log('Montar e Compor: seleção, reordenação e foco verificados por teclado em Páginas, Arquivo e Inspetor.');
 
-    await page.getByRole('link',{name:'Início',exact:true}).press('Enter');
-    const editWork=page.getByRole('link',{name:'Editar ficha da Aleteia',exact:true});
+    await page.getByRole('link',{name:'Portfólio',exact:true}).press('Enter');
+    const editWork=page.locator('#mesa-projects').getByRole('link',{name:/^Editar Aleteia$/i});
     await editWork.press('Enter');
     const portfolio=frame(page,'Editor do Portfólio');
     await portfolio.getByRole('heading',{name:'ALETEIA',exact:true}).waitFor();

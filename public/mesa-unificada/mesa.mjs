@@ -327,7 +327,17 @@ function showChapter4Drafts(drafts,error){
     const edit=node('a','Editar apresentação','index-action');
     edit.href='#montar/rascunho/'+draft.id;
     edit.setAttribute('aria-label','Editar '+draft.name);
-    row.append(label,edit);
+    const actions=node('div','','mesa-index-actions');
+    actions.append(edit);
+    if(draft.id===releasedCpcDraft){
+      const preview=node('a','Abrir apresentação ↗','index-action');
+      preview.href='/capitulo-4/como-penso-como/';
+      preview.target='_blank';
+      preview.rel='noopener';
+      preview.setAttribute('aria-label','Abrir '+draft.name+' na prévia');
+      actions.append(preview);
+    }
+    row.append(label,actions);
     return row;
   }));
 }

@@ -47,9 +47,18 @@
     <section id="mesa-inicio" class="mesa-screen mesa-area" data-mesa-refined aria-labelledby="mesa-title">
       <header class="mesa-area-heading home-intro">
         <h1 id="mesa-title" class="screen-title">Mesa <span>Unificada</span></h1>
-        <p>Crie apresentações, organize as obras e edite o site de Simone Mattar.</p>
+        <p>Edite o site de Simone Mattar e prepare apresentações, documentos e composições da identidade.</p>
       </header>
       <div class="home-layout">
+        <section class="home-section" aria-labelledby="home-tasks-title">
+          <header class="home-section-heading"><h2 id="home-tasks-title">O que você quer fazer?</h2></header>
+          <div class="home-tasks">
+            <a class="home-task home-task-primary" href="#site"><span class="mesa-icon" data-icon="site" aria-hidden="true"></span><span><strong>Editar o site</strong><small>Capítulos, textos e Portfólio.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            <a class="home-task" href="#site/capitulo-4"><span class="mesa-icon" data-icon="gallery" aria-hidden="true"></span><span><strong>Apresentações do Capítulo 4</strong><small>Crie, retome ou prepare um convite.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            <a class="home-task" href="#acervo/documentos"><span class="mesa-icon" data-icon="pages" aria-hidden="true"></span><span><strong>Documentos e PDF</strong><small>Propostas e documentos editáveis.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+            <a class="home-task" href="#acervo/composicoes"><span class="mesa-icon" data-icon="pages" aria-hidden="true"></span><span><strong>Composições fixas</strong><small>Páginas de abertura e leitura.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+          </div>
+        </section>
         <section class="home-section" aria-labelledby="resume-title">
           <header class="home-section-heading"><h2 id="resume-title">Em andamento</h2></header>
           <article class="home-feature" aria-labelledby="home-aleteia-title" id="home-current" hidden>
@@ -74,59 +83,31 @@
             </div>
           </article>
         </section>
-        <section class="home-section" aria-labelledby="home-tasks-title">
-          <header class="home-section-heading"><h2 id="home-tasks-title">O que você quer fazer?</h2></header>
-          <div class="home-tasks">
-            <a class="home-task home-task-primary" href="#montar/nova/apresentacao"><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span><span><strong>Nova apresentação</strong><small>Comece com capa e introdução.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
-            <a class="home-task" href="#acervo"><span class="mesa-icon" data-icon="pages" aria-hidden="true"></span><span><strong>Modelos do Acervo</strong><small>Use uma página ou um documento como base.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
-            <a class="home-task" href="#site"><span class="mesa-icon" data-icon="site" aria-hidden="true"></span><span><strong>Editar o site</strong><small>Acesse os capítulos e veja a composição.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
-            <a class="home-task" href="#portfolio"><span class="mesa-icon" data-icon="gallery" aria-hidden="true"></span><span><strong>Organizar as obras</strong><small>Edite fichas, capas e galerias.</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
-          </div>
-        </section>
       </div>
       <section class="home-section home-recent" aria-labelledby="home-drafts-title">
         <header class="home-section-heading"><h2 id="home-drafts-title">Rascunhos recentes</h2><a class="text-action" href="#montar" id="home-drafts-all" aria-label="Ver todos os rascunhos">Ver todos</a></header>
         <p class="home-meta home-draft-status" id="home-draft-status" role="status">Carregando rascunhos…</p>
         <ul class="home-drafts" id="home-drafts" hidden></ul>
       </section>
-      <section class="home-section home-works" aria-labelledby="home-works-title">
-        <header class="home-section-heading"><h2 id="home-works-title">Obras de referência</h2></header>
-        <div class="home-works-list">
-          <article>
-            <a class="home-work" href="#portfolio/aleteia" aria-label="Editar ficha da Aleteia"><img src="/presentation-models/covers/aleteia.webp" alt="" loading="lazy"><span>Aleteia<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></span></a>
-            <a class="home-work-link" href="#montar/referencia/aleteia">Abrir apresentação</a>
-          </article>
-          <article>
-            <a class="home-work" href="#portfolio/poiesis"><img src="/presentation-models/covers/poiesis.webp" alt="" loading="lazy"><span>Poiésis<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></span></a>
-            <a class="home-work-link" href="#montar/referencia/poiesis" aria-label="Abrir apresentação de Poiésis">Abrir apresentação</a>
-          </article>
-          <article>
-            <a class="home-work" href="#portfolio/cada-corpo-abre-um-mundo-7fd88076"><img src="/presentation-models/covers/cada-corpo-abre-um-mundo.webp" alt="" loading="lazy"><span>Cada Corpo Abre um Mundo<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></span></a>
-            <a class="home-work-link" href="#montar/referencia/cada-corpo-abre-um-mundo" aria-label="Abrir apresentação de Cada Corpo Abre um Mundo">Abrir apresentação</a>
-          </article>
-        </div>
-      </section>
       <section class="home-section" id="mesa-approval-queue" aria-labelledby="mesa-queue-title" hidden>
         <header class="home-section-heading"><h2 id="mesa-queue-title">Em revisão</h2></header>
         <div id="mesa-pending-reviews"></div>
       </section>
-      <a class="home-chapter text-action" href="#site/como-trabalhamos" aria-label="Editar Como trabalhamos">Como trabalhamos <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
     </section>
 
     <section id="mesa-montar" class="mesa-screen" aria-labelledby="montar-title" hidden>
       <header class="mesa-area-heading"><div><h1 class="screen-title" id="montar-title">Montar</h1><p>Comece uma criação ou retome um rascunho.</p></div></header>
       <div class="create-entry" aria-label="Começar uma criação">
         <a class="index-action primary" href="#montar/nova/apresentacao"><span><strong>Nova apresentação</strong><small>Capa e introdução</small></span><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span></a>
-        <a class="index-action" href="#acervo"><span><strong>Modelos do Acervo</strong><small>Páginas e documentos editáveis</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
-        <a class="index-action" href="#montar/cartao"><span><strong>Cartão MATTAR</strong><small>Assinatura de e-mail e cartão digital</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
-        <a class="index-action" href="#montar/matriz"><span><strong>Matriz Vetorial</strong><small>Formas, transições e exportação</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+        <a class="index-action" href="#site/capitulo-4"><span><strong>Capítulo 4</strong><small>Apresentações por convite</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+        <a class="index-action" href="#acervo/documentos"><span><strong>Documentos e PDF</strong><small>Modelos editáveis</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
+        <a class="index-action" href="#acervo/composicoes"><span><strong>Composições fixas</strong><small>Páginas no sistema da identidade</small></span><span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a>
       </div>
       <p id="mesa-matrix-ready" role="status" hidden>Animação da Matriz pronta. Abra uma apresentação e escolha “Inserir página de animação da Matriz” em Mais ações. A passagem entra depois da página selecionada.</p>
       <div class="creation-library">
         <section aria-labelledby="drafts-title">
           <h2 class="screen-section-title" id="drafts-title">Rascunhos</h2>
           <p id="montar-workspace-name"></p>
-          <button type="button" class="text-action" id="montar-link-draft-videos">Enviar vídeos locais em lote</button>
           <p id="montar-draft-status" role="status" tabindex="-1" hidden></p>
           <div id="montar-drafts"></div>
           <div id="montar-draft-tools" hidden>
@@ -142,6 +123,14 @@
           </div>
         </section>
       </div>
+      <details class="montar-utilities">
+        <summary>Ferramentas auxiliares</summary>
+        <div>
+          <a class="index-action" href="#montar/cartao">Cartão MATTAR</a>
+          <a class="index-action" href="#montar/matriz">Matriz Vetorial</a>
+          <button type="button" class="index-action" id="montar-link-draft-videos">Enviar vídeos locais em lote</button>
+        </div>
+      </details>
     </section>
 
     <section id="mesa-nova" class="mesa-screen" aria-labelledby="creation-title" hidden>
@@ -169,9 +158,28 @@
         <li><img class="chapter-cover" src="/assets/chapter1-opening-first-frame-20261022.jpg" alt=""><span class="chapter-number" aria-label="Capítulo 01">01</span><div><strong>Gastroperformance</strong><small>Manifesto, conceito e biografia</small></div><a class="index-action" aria-label="Editar capítulo Gastroperformance" href="#site/gastroperformance">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
         <li><img class="chapter-cover" src="/presentation-models/covers/aleteia.webp" alt=""><span class="chapter-number" aria-label="Capítulo 02">02</span><div><strong>Portfólio</strong><small>Obras, capas e galerias</small></div><a class="index-action" href="#portfolio">Abrir Portfólio<span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
         <li><img class="chapter-cover" src="/assets/casa-das-palmeiras.jpg" alt=""><span class="chapter-number" aria-label="Capítulo 03">03</span><div><strong>Como trabalhamos</strong><small>Abertura, obras comissionadas e processo criativo</small></div><a class="index-action" aria-label="Editar capítulo Como trabalhamos" href="#site/como-trabalhamos">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
-        <li><span class="chapter-number" aria-hidden="true">04</span><div><strong>Apresentação por convite</strong><small>Texto de entrada e códigos da prévia</small></div><a class="index-action" aria-label="Editar capítulo Apresentação por convite" href="#site/apresentacao-por-convite">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
+        <li><span class="chapter-number" aria-hidden="true">04</span><div><strong>Apresentações por convite</strong><small>Apresentações editáveis, página de entrada e códigos</small></div><a class="index-action" href="#site/capitulo-4">Abrir Capítulo 4 <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
         <li><span class="chapter-number" aria-hidden="true">05</span><div><strong>Contato</strong><small>Texto, canais e assinatura</small></div><a class="index-action" aria-label="Editar capítulo Contato" href="#site/contato">Editar capítulo <span class="mesa-icon" data-icon="next" aria-hidden="true"></span></a></li>
       </ol>
+    </section>
+
+    <section id="mesa-capitulo-4" class="mesa-screen mesa-area" data-mesa-refined aria-labelledby="mesa-capitulo-4-title" hidden>
+      <header class="mesa-area-heading">
+        <div><h1 id="mesa-capitulo-4-title">Capítulo 4</h1><p>Apresentações por convite</p></div>
+        <div class="mesa-index-actions"><a class="index-action primary" href="#montar/nova/capitulo-4"><span class="mesa-icon" data-icon="plus" aria-hidden="true"></span>Nova apresentação</a></div>
+      </header>
+      <section class="chapter-4-section" aria-labelledby="chapter-4-drafts-title">
+        <h2 class="screen-section-title" id="chapter-4-drafts-title">Apresentações editáveis</h2>
+        <div id="chapter-4-drafts" aria-live="polite">Carregando apresentações…</div>
+        <p>Em Montar, abra <strong>Revisão</strong> para gerar o link e o código de convite da versão que vai enviar.</p>
+      </section>
+      <section class="chapter-4-section" aria-labelledby="chapter-4-entry-title">
+        <h2 class="screen-section-title" id="chapter-4-entry-title">Entrada e prévia</h2>
+        <div class="mesa-index-actions">
+          <a class="index-action" href="#site/apresentacao-por-convite">Editar página de entrada</a>
+          <a class="index-action" href="/capitulo-4/" target="_blank" rel="noopener">Abrir Capítulo 4 na prévia ↗</a>
+        </div>
+      </section>
     </section>
 
     <section id="mesa-portfolio" class="mesa-screen mesa-area" data-mesa-refined aria-labelledby="portfolio-title" hidden>

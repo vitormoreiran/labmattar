@@ -48,6 +48,7 @@ async function testPinnedCardWhileTyping(page,card){
 
 export async function testMesaCard(page,base,{downloads=true}={}){
   await page.goto(base+'/mesa-unificada#montar',{waitUntil:'domcontentloaded'});
+  await page.getByText('Ferramentas auxiliares',{exact:true}).click();
   const entry=page.getByRole('link',{name:/^Cartão MATTAR/});
   await entry.click();
   const card=page.frameLocator('iframe[title="Cartão MATTAR"]');
@@ -109,14 +110,14 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
     await go(page,'inicio');
     await heading(page,'Em andamento').waitFor();
     await page.getByText('Nenhum trabalho em andamento.',{exact:false}).waitFor();
-    await heading(page,'Obras de referência').waitFor();
     await page.getByText('Os rascunhos salvos em Montar aparecem aqui.',{exact:true}).waitFor();
-    assert.equal(await link(page,'Abrir apresentação').getAttribute('href'),'#montar/referencia/aleteia');
-    assert.equal(await link(page,'Editar Como trabalhamos').getAttribute('href'),'#site/como-trabalhamos');
-    await page.getByRole('link',{name:/^Nova apresentação/}).click();
-    await heading(page,'Nova apresentação').waitFor();
+    assert.equal(await page.getByRole('link',{name:/^Ver referência/}).getAttribute('href'),'#montar/referencia/aleteia');
+    await page.getByRole('link',{name:/^Apresentações do Capítulo 4/}).click();
+    await heading(page,'Capítulo 4').waitFor();
+    await link(page,'Nova apresentação').click();
+    await heading(page,'Nova apresentação do Capítulo 4').waitFor();
     await link(page,'Início').click();
-    await page.getByRole('link',{name:/^Modelos do Acervo/}).click();
+    await page.getByRole('link',{name:/^Documentos e PDF/}).click();
     const acervo=frame(page,'Acervo de modelos');
     await heading(acervo,'Acervo').waitFor();
     const appearance=page.getByLabel('Aparência',{exact:true});
@@ -154,7 +155,7 @@ export async function testMesaAreas(browser,base,{checkChapter=true}={}){
 
     await link(page,'Site').click();
     await heading(page,'Site').waitFor();
-    await page.getByText('Edite os capítulos e confira as mudanças na composição do site.',{exact:true}).waitFor();
+    await page.getByText('Edite os capítulos na prévia ou abra o editor do site público.',{exact:true}).waitFor();
     const site=frame(page,'Editor de Como trabalhamos');
     const chapter=site.frameLocator('#chapter-frame');
     let releaseEditor;

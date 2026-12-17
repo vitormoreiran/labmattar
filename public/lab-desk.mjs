@@ -964,11 +964,12 @@ function connectMesaLibrary(){
       return;
     }
     if(event.data?.type==='mesa:new-draft'){
-      const {name,request}=event.data;
+      const {name,request,chapter4}=event.data;
       let error;
       try{
         if(typeof name!=='string'||!name.trim()||name.length>120)throw Error('Informe o nome da apresentação.');
-        await createDraft(()=>createStoryTemplate({...context(),name:name.trim(),signature:draftSignature(),minimal:true,solid:true}));
+        const key=chapter4===true?'project-capitulo-4-'+crypto.randomUUID():undefined;
+        await createDraft(()=>createStoryTemplate({...context(),name:name.trim(),signature:draftSignature(),minimal:true,solid:true}),key);
       }catch(exception){error=exception.message;}
       window.parent.postMessage({type:'mesa:draft-result',request,error,id:currentKey},location.origin);
       return;

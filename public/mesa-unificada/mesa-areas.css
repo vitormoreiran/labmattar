@@ -496,3 +496,14 @@ body[data-mesa-refined] :is(#chapter-frame,#portfolio-site-frame) { color-scheme
   body[data-mesa-area=portfolio] #gallery { grid-template-columns:repeat(2,minmax(0,1fr)); }
   body[data-mesa-area=portfolio] .mesa-gallery-add .insert-options { inset-inline:0 auto; max-width:calc(100vw - 40px); }
 }
+
+.montar-utilities { margin-top:var(--section-gap); border-top:1px solid var(--mesa-control-line); padding-top:12px; }
+.montar-utilities summary { cursor:pointer; min-height:36px; }
+.montar-utilities > div { display:flex; flex-wrap:wrap; gap:8px; }
+.chapter-4-section { margin-top:var(--section-gap); }
+.chapter-4-section > p, .chapter-4-draft small { color:var(--mesa-control-muted); }
+.chapter-4-section .mesa-index-actions { justify-content:flex-start; }
+.chapter-4-draft { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 20px; padding:12px 0; border-top:1px solid var(--mesa-control-line); }
+.chapter-4-draft:last-child { border-bottom:1px solid var(--mesa-control-line); }
+.chapter-4-draft-name { min-width:0; overflow-wrap:anywhere; }
+.chapter-4-draft-name > :is(strong,small) { display:block; }

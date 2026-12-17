@@ -14,7 +14,9 @@ const previewImage = get('model-image');
 const expandedPreview = get('model-preview-dialog');
 const previous = get('model-prev'), next = get('model-next');
 const options = new Map();
-let selected = models[0], pageIndex = 0, pending;
+const groupFromRoute={documentos:'Documentos',composicoes:'Páginas'};
+const group=groupFromRoute[new URLSearchParams(location.search).get('grupo')];
+let selected = models.find(model=>model.group===group)??models[0], pageIndex = 0, pending;
 const previewURL = (model,page) => '/mesa-editor/modelos/'+model.id+'-'+page+'.webp?format='+model.format+'&rev=20261202';
 
 function element(tag,text,className) {

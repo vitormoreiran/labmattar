@@ -8,7 +8,7 @@ import { createThumbnailEngine } from './mesa-thumbnail.mjs';
 
 const get = id => document.getElementById(id);
 const workspaces = get('mesa-workspaces');
-const screens = {inicio:get('mesa-inicio'),site:get('mesa-site'),portfolio:get('mesa-portfolio'),
+const screens = {inicio:get('mesa-inicio'),site:get('mesa-site'),chapter4:get('mesa-capitulo-4'),portfolio:get('mesa-portfolio'),
   'montar-inicio':get('mesa-montar'),nova:get('mesa-nova')};
 const tools = {
   acervo:{src:'/mesa-editor/acervo.html',title:'Acervo de modelos'},
@@ -47,6 +47,8 @@ const projectCategory = get('mesa-project-category');
 const chapterReviewTargets = {gastro:'gastro',capitulo:'chapter',convite:'invitation-copy',contato:'contact'};
 const draftForm = get('mesa-create-draft'), draftName = get('draft-name');
 const references = new Set(['aleteia','poiesis','cada-corpo-abre-um-mundo']);
+const chapter4DraftPrefix='project-capitulo-4-';
+const releasedCpcDraft='project-939f919f-7e0d-473b-92fb-c0662ed76437';
 const draftManager=makeDialog('mesa-draft-manager-title','Gerenciar rascunho');
 const draftDelete=makeDialog('mesa-draft-delete-title','Excluir rascunho?');
 const draftVideos=makeDialog('mesa-draft-videos-title','Enviar vídeos locais ao Acervo');
@@ -57,10 +59,10 @@ const openDesk=()=>frames.get('montar')?.contentWindow?.LabDesk;
 function route() {
   const [place,arg,id] = location.hash.slice(1).split('/');
   switch (place) {
-    case 'acervo': return {area:'acervo',screen:'acervo'};
+    case 'acervo': return {area:'acervo',screen:'acervo',action:{group:['documentos','composicoes'].includes(arg)?arg:undefined}};
     case 'montar':
       if(arg==='cartao'||arg==='matriz')return {area:'montar',screen:arg};
-      if(arg==='nova'&&id!=='pagina')return {area:'montar',screen:'nova'};
+      if(arg==='nova'&&id!=='pagina')return {area:'montar',screen:'nova',action:{chapter4:id==='capitulo-4'}};
       if(arg==='editar')return {area:'montar',screen:'montar'};
       if(arg==='rascunho' && /^project-[a-z0-9-]+$/i.test(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-draft',id}};
       if(arg==='referencia' && references.has(id))return {area:'montar',screen:'montar',action:{type:'mesa:open-reference',id}};
@@ -75,7 +77,7 @@ function route() {
       {area:'portfolio',screen:'obra',action:arg==='nova' ? {create:true} : {id:arg}} :
       {area:'portfolio',screen:'portfolio'};
     case 'como-trabalhamos': return {area:'site',screen:'capitulo'};
-    case 'site': return {area:'site',screen:({'como-trabalhamos':'capitulo',contato:'contato',gastroperformance:'gastro','apresentacao-por-convite':'convite'})[arg]||'site'};
+    case 'site': return {area:'site',screen:({'como-trabalhamos':'capitulo',contato:'contato',gastroperformance:'gastro','apresentacao-por-convite':'convite','capitulo-4':'chapter4'})[arg]||'site'};
     default: return {area:'inicio',screen:'inicio'};
   }
 }
@@ -257,12 +259,18 @@ function styleTool(frame,screen) {
 }
 
 function frameFor(screen) {
-  if (frames.has(screen)) return frames.get(screen);
+  const existing=frames.get(screen);
+  if(existing&&screen!=='acervo')return existing;
+  const src=new URL(tools[screen].src,location.origin);
+  const action=route().action;
+  if(screen==='obra'&&action?.id)src.searchParams.set('obra',action.id);
+  if(screen==='acervo'&&action?.group)src.searchParams.set('grupo',action.group);
+  if(existing){
+    if(existing.src!==src.href)existing.src=src.href;
+    return existing;
+  }
   const frame = document.createElement('iframe');
   frame.title = tools[screen].title;
-  const src=new URL(tools[screen].src,location.origin);
-  const work=screen==='obra'?route().action?.id:null;
-  if(work)src.searchParams.set('obra',work);
   frame.src = src.href;
   frame.allow = screen==='cartao'?'clipboard-write':'fullscreen';
   frame.addEventListener('load', () => styleTool(frame,screen));
@@ -292,6 +300,8 @@ async function showDrafts(screen,{sync=true}={}) {
     get('montar-archives').hidden=!archivedDrafts.length&&catalog.status==='fulfilled';
     get('montar-draft-tools').hidden=get('montar-archives').hidden;
     fillDraftRows('montar-archived-drafts',archivedDrafts,catalog.status==='fulfilled'?'Nenhum rascunho arquivado.':'Não foi possível carregar os arquivados.');
+  }else if(screen==='chapter4'){
+    showChapter4Drafts(drafts,unavailable);
   }else if(homeRequest===homeDraftRequest){
     showHomeDrafts(drafts,unavailable,space?.guest);
   }
@@ -301,6 +311,25 @@ async function showDrafts(screen,{sync=true}={}) {
         route().screen===screen)await showDrafts(screen,{sync:false});
     }catch{/* A lista atual segue disponível se a sincronização não completar. */}
   }
+}
+
+function showChapter4Drafts(drafts,error){
+  const list=get('chapter-4-drafts');
+  const projects=drafts.filter(draft=>draft.id===releasedCpcDraft||draft.id.startsWith(chapter4DraftPrefix));
+  if(!projects.length){
+    list.replaceChildren(node('p',error||'Nenhuma apresentação neste espaço.'));
+    return;
+  }
+  list.replaceChildren(...projects.map(draft=>{
+    const row=node('article','','chapter-4-draft');
+    const label=node('div','','chapter-4-draft-name');
+    label.append(node('strong',draft.name),node('small',draftCaption(draft)));
+    const edit=node('a','Editar apresentação','index-action');
+    edit.href='#montar/rascunho/'+draft.id;
+    edit.setAttribute('aria-label','Editar '+draft.name);
+    row.append(label,edit);
+    return row;
+  }));
 }
 
 function node(tag,text,className) {
@@ -809,8 +838,8 @@ function forwardDraft() {
   if(!compositionReady||!pendingDraft||pendingDraft.sent)return;
   pendingDraft.sent=true;
   clearTimeout(pendingDraft.timer);
-  const {request,name}=pendingDraft;
-  post('montar',{type:'mesa:new-draft',request,name});
+  const {request,name,chapter4}=pendingDraft;
+  post('montar',{type:'mesa:new-draft',request,name,chapter4});
 }
 function finishDraft(error,id) {
   if(!pendingDraft)return;
@@ -830,7 +859,7 @@ draftForm.addEventListener('submit',event=>{
   event.preventDefault();
   const name=draftName.value.trim();
   if(!name||pendingDraft)return;
-  pendingDraft={name,request:crypto.randomUUID(),timer:setTimeout(()=>finishDraft('Montar demorou para abrir. Tente novamente.'),45_000)};
+  pendingDraft={name,chapter4:route().action?.chapter4===true,request:crypto.randomUUID(),timer:setTimeout(()=>finishDraft('Montar demorou para abrir. Tente novamente.'),45_000)};
   draftName.disabled=get('start-draft').disabled=true;
   get('draft-feedback').textContent='Criando rascunho…';
   prepareDraftFrame();
@@ -848,7 +877,9 @@ function setContext(screen,action) {
   if(editorReview)editorReview.hidden=!target;
   detail.hidden=screen!=='nova';
   if (screen==='nova') {
-    back.href='#montar';label.textContent='Criações';get('mesa-destination').textContent='Nova criação';
+    back.href=action?.chapter4?'#site/capitulo-4':'#montar';
+    label.textContent=action?.chapter4?'Capítulo 4':'Montar';
+    get('mesa-destination').textContent='Nova apresentação';
     return;
   }
 }
@@ -868,13 +899,16 @@ function renderScreen(event,{area,screen,action}) {
   for (const [name,section] of Object.entries(screens)) section.hidden = name!==screen;
   for (const [name,frame] of frames) frame.hidden = name!==screen;
   if ((pendingDraft||pendingWork) && screen!=='montar') prepareDraftFrame();
-  if (screen==='nova') drawStarter();
+  if (screen==='nova') {
+    get('creation-title').textContent=action?.chapter4?'Nova apresentação do Capítulo 4':'Nova apresentação';
+    drawStarter();
+  }
   for (const link of document.querySelectorAll('.mesa-nav a')) {
     if (link.hash==='#'+area) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
   setContext(screen,action);
-  document.title = (tools[screen]?.title || ({site:'Capítulos do site',portfolio:'Obras do Portfólio'})[screen] || 'Mesa Unificada')+' · LABMATTAR';
+  document.title = (tools[screen]?.title || ({site:'Capítulos do site',chapter4:'Apresentações do Capítulo 4',portfolio:'Obras do Portfólio'})[screen] || 'Mesa Unificada')+' · LABMATTAR';
   window.scrollTo(0,0);
   if(event && previousFocus?.closest('[hidden]')){
     const heading=screens[screen]?.querySelector('h1');
@@ -886,7 +920,7 @@ function renderScreen(event,{area,screen,action}) {
   forwardPortfolio();
   forwardCreation();
   forwardMatrixVideo();
-  if (screen==='inicio'||screen==='montar-inicio') showDrafts(screen);
+  if (screen==='inicio'||screen==='montar-inicio'||screen==='chapter4') showDrafts(screen,{sync:screen!=='chapter4'});
   if (screen==='portfolio') loadCatalog();
 }
 

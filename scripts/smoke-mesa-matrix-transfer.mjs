@@ -30,6 +30,7 @@ export async function testMesaMatrixTransfer(browser,base){
     await page.waitForURL(/#montar\/rascunho\/project-/);
     const draftHash=new URL(page.url()).hash;
     await link(page,'Montar').click();
+    await page.getByText('Ferramentas auxiliares',{exact:true}).click();
     await page.getByRole('link',{name:/Matriz Vetorial/}).click();
     await matrix.locator('.lm-root:not(.lm-startup)[aria-busy=false]').waitFor();
     // Use the official M and one vessel for a short round-trip transition.
